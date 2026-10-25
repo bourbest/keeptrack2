@@ -60,12 +60,12 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 4. ✅ [**Clients**](doc/plan/step-4.md) : liste, création/édition, fiche (synthèse, champs ajoutés au modèle), archivage/restauration/suppression, export ; retour par `location.state.from`.
 4.5. ✅ [**Lint : oxlint + tsgolint**](doc/plan/step-4.5.md) : ESLint remplacé (parité + `correctness`, config en TS, JS plugins, ≈ 5 s au lieu de 97) ; `typescript` 7 reporté.
 5. ✅ [**Dossier client**](doc/plan/step-5.md) : onglets en routes filles (notes, documents, fichiers), page du document (lecture seule si non modifiable), envoi de fichiers par dialogue, liens gérés dans la fiche ; retour chaîné (`backState`).
-6. ⬜ **Saisie rapide et raccourcis** : page fill-form (reprend `DocumentForm` de `containers/Documents/`), CRUD des raccourcis, liens dans la navigation.
-7. ⬜ **Tableau de bord, suivi et notifications** : mes clients, documents incomplets, abonnements, compteurs, marquage lu.
-8. ⬜ [**Éditeur de modèles de formulaire**](doc/plan/step-8.md) : palette, arbre, glisser-déposer, attributs, propriétés, champs verrouillés.
-9. ⬜ **Impression** du dossier client complet.
-10. ⬜ **Administration** : comptes et rôles, dossiers bloqués, purge.
-11. ⬜ **Rapports et mon compte** : génération de rapport, changement de mot de passe.
+6. ✅ [**Saisie rapide et raccourcis**](doc/plan/step-6.md) : `/fill-form/:formId` en série (reprend `DocumentForm`), recherche de client ouverte à tout compte dès la première lettre, CRUD des raccourcis, liens dans la navigation.
+7. 🟨 [**Tableau de bord, suivi et notifications**](doc/plan/step-7.md) : dossiers suivis (notifications par catégorie, liées à l'onglet), documents à compléter, bouton Suivre, pastilles, marquage « lu » comme l'ancienne app, orphelines nettoyées.
+8. 🟨 [**Éditeur de modèles de formulaire**](doc/plan/step-8.md) : liste, palette, sections, glisser-déposer (pragmatic), attributs, propriétés, aperçu ; champs système figés, ids uniques.
+9. 🟨 [**Impression**](doc/plan/step-9.md) : page dédiée et CSS d'impression (PDF écarté), dossier complet comme l'ancienne app, coquille masquée et colonnes conservées à l'impression, schéma clair forcé.
+10. 🟨 [**Administration**](doc/plan/step-10.md) : comptes (droits décrits, code figé à l'édition, garde-fou sur soi), dossiers bloqués (archivés compris), purge confirmée avec le nombre.
+11. 🟨 [**Rapports et mon compte**](doc/plan/step-11.md) : rapport téléchargé dans l'app (erreur en page), « Participant » retiré de la liste, case « Exclure les brouillons », mot de passe en page avec refus sur le champ.
 12. ⬜ [**Backend**](doc/plan/backend.md) : une fois le front testé contre le mock, traiter la liste `backend.md` dans l'Express existant ; schéma Mongo figé.
 13. ⬜ **Retirer l'exception `minimumReleaseAge`** de `@hookform/resolvers@6.0.0` dans `pnpm-workspace.yaml` (possible dès le 2026-10-26 ~05:35 UTC), puis vérifier que `pnpm check` passe sans elle.
 
@@ -73,12 +73,10 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 
 🔬 = à trancher par spike.
 
-- **Notifications** (étape 7) : moment du marquage « lu » (ouverture du document, de l'onglet, clic sur un fichier) ; transport et modèle tranchés à l'étape 2.
-- **Rôles par organisme** (horizon lointain, ne pas bloquer) : rôles = regroupements de droits configurés par organisme ; écran de gestion (étape 10) et multi-organisme (login, données, modèles) à cadrer le moment venu.
+- **Rôles par organisme** (horizon lointain, ne pas bloquer) : rôles = regroupements de droits configurés par organisme ; écran de gestion (hors étape 10) et multi-organisme (login, données, modèles) à cadrer le moment venu.
 - **Durée et renouvellement de session** côté backend (étape 12) ; l'ancienne app : JWT 24 h.
 - **Fichiers** (étape 12) : limite de taille à fixer côté serveur puis à reprendre dans le front ; progression d'upload non émise à travers MSW, à vérifier contre le vrai backend.
 - **Brouillon à deux boutons** (« Enregistrer le brouillon » / « Terminer ») : seulement si le serveur accepte un brouillon incomplet (`backend.md` `[3]`, étape 12).
-- 🔬 **Impression** : CSS print sur une page dédiée vs génération PDF.
 - **`typescript` 7** (sans échéance) : quand les JS plugins d'oxlint (`import-x`, `@eslint-react`) se chargent sans l'API JS de `typescript` et que l'IDE suit (`typescript.tsdk`) ; inférence des génériques sans source différente de TS 6 (`TemplateForm`, voir l'étape 4.5).
 - **Restauration du défilement** (sans échéance) : revenir d'une page à une liste ou à un onglet ramène en haut ; `ScrollRestoration` de react-router à évaluer (étape 5).
-- **Tests** : niveau visé au-delà du minimum (vitest en place depuis l'étape 2 : conversions DTO, `DateOnly`, règles du mock ; moteur de formulaires à l'étape 3 : vitest seulement, Testing Library à revoir à l'étape 8).
+- **Tests** : niveau visé au-delà du minimum (vitest en place depuis l'étape 2 : conversions DTO, `DateOnly`, règles du mock ; moteur de formulaires à l'étape 3 et éditeur de modèles à l'étape 8 : vitest sur la logique pure, pas de Testing Library).

@@ -28,6 +28,15 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [5] `GET /client-documents/:id` (`makeFindById`) sans contrôle : un compte sans `canInteractWithClient` lit n'importe quel document par son id (la liste, elle, est restreinte aux siens) → même règle que la liste, dossiers bloqués compris.
 - [5] Envoi de fichiers sans limite de taille ni contrôle de type (`multiparty` sans `maxFilesSize`) : disque saturable par tout compte `canInteractWithClient` → limite serveur, 413 explicite (le front l'affiche sur la ligne du fichier), constante reprise ensuite dans le front.
 - [5] `POST /uploaded-files` ne vérifie pas que `clientId` existe ni qu'il n'est pas bloqué → 400 / 403.
+- [6] `POST /client-documents` ne vérifie pas que le client n'est pas bloqué pour l'auteur (la recherche les exclut, pas l'écriture) → 403.
+- [6] Recherche de dossiers (`contains`) : doit rester ouverte à tout compte (saisie rapide d'un modèle lié à un client par un compte sans droit) alors que la liste complète passe sous `canCreateClientFiles` → séparer les deux : recherche légère (voir le mode léger `[5]`) pour tous, `contains` non vide, actifs seulement, bloqués exclus ; liste et fiche sous le droit. Le mock applique déjà cette règle (`contains` vide → 403 sans le droit).
+- [8] PUT d'un modèle système sans garde-fou : champs système supprimables, verrous (`lock*`) et attributs verrouillés modifiables, lien client / brouillon / date du document modifiables (note d'évolution sans client, modèle client « obligatoire ») → comparer au modèle stocké : champs système présents et inchangés sur leurs attributs verrouillés, propriétés figées.
+- [7] `/client-documents/my-incomplete/list` ignore les dossiers bloqués : un brouillon d'un dossier bloqué depuis reste listé, avec le dossier joint (et s'ouvre, voir `[5]`) → appliquer les blocages.
+- [10] Un gestionnaire peut archiver son propre compte ou se retirer `usersManager` (seul gestionnaire = réparation en base) → refuser (400) ; le front l'empêche déjà.
+- [10] Archiver un compte n'invalide pas son JWT : la personne garde l'accès jusqu'à 24 h (voir le JWT `[2]`) → relire l'état du compte à chaque requête.
+- [10] `POST /accounts/:userId/blocked-files` insère le `userId` du body et ignore celui de l'URL, sans vérifier que le compte existe → prendre `userId` de l'URL, 404 si le compte n'existe pas.
+- [10] Purge : le POST recalcule les candidats au lieu de supprimer ceux affichés (un dossier devenu purgeable entre l'aperçu et la confirmation part sans avoir été vu) et ignore les dossiers bloqués pour l'utilisateur (listés et purgés) → recevoir les ids confirmés, revérifier chacun (toujours candidat, non bloqué).
+- [11] Changer son mot de passe n'invalide ni les autres sessions ni le JWT en cours (voir le JWT `[2]`) : une session volée survit au changement → invalider les autres sessions.
 
 ## Contrat et comportement
 
@@ -46,6 +55,17 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [2] Unicités assurées par des index Mongo (`username`, abonnement `userId` + `clientId`) : un doublon répond 500 → 400 avec code.
 - [2] Raccourcis : le PUT ne vérifie pas que le modèle existe et n'est pas archivé ; `GET /form-shortcuts` renvoie aussi les archivés (pas de `parseFilters`).
 - [2] `POST /client-files/:clientId/client-links` ne vérifie pas que `:clientId` est un des deux bouts.
+- [6] Raccourcis : un seul raccourci par modèle et `preventShortcut` ne sont contrôlés que par le front → les vérifier au POST / PUT (400).
+- [6] Création d'un document sur un modèle archivé ou `preventShortcut` possible (URL `/fill-form/:formId` saisie à la main) : seule l'existence du modèle est vérifiée → refuser un modèle archivé à la création si l'on veut fermer ce chemin (la modification des documents existants reste permise).
+- [8] Ids des nœuds d'un modèle : unicité non vérifiée ; l'ancien front réattribuait l'id d'un champ supprimé (`c<max + 1>`), les valeurs des anciens documents s'attachant au nouveau champ → refuser les ids en double ; empêcher la réutilisation demande l'historique des ids supprimés **(schéma)**. Le nouveau front tire des ids aléatoires ; des documents de production portent peut-être déjà des valeurs héritées d'un champ supprimé (à mesurer).
+- [8] Tri de la liste des modèles : `ACCEPTED_SORT_PARAMS = ['fullName']`, champ absent des modèles → accepter `name` (le front trie côté client en attendant).
+- [8] Largeur de colonne de tableau (`width`) et `maxLength` stockés en chaîne par l'ancien éditeur (champs texte), sans validation → nombres entiers, validés (s'ajoute à `columnCount` / `minHeight` `[2]`).
+- [8] Enregistrement d'un modèle sans contrôle de concurrence (`replaceOne`, dernier qui écrit gagne) : deux gestionnaires s'écrasent sans le savoir → refuser un PUT dont `modifiedOn` diffère du stocké (409).
+- [7] Notifications orphelines : archiver un document, supprimer un fichier ou un lien laisse leurs notifications ; aucune pastille ne permet de les lire (le front les marque lues quand une liste rechargée ne contient pas leur cible) → supprimer les notifications de la cible avec elle.
+- [7] Désabonnement et archivage d'un client : les notifications non lues du dossier restent (pastilles de la fiche) → les supprimer avec l'abonnement.
+- [7] Une notification par enregistrement, brouillons compris : un brouillon enregistré dix fois notifie dix fois (le front compte par cible) → à revoir (notifier à la complétion, ou ne pas dupliquer une notification non lue de la même cible).
+- [7] `fromDate` de l'abonnement requis dans le body mais jamais utilisé → le fixer côté serveur ou l'abandonner.
+- [7] `/my-clients` et `/client-documents/my-incomplete/list` joignent le dossier complet alors que le tableau de bord n'affiche que nom et type → ne joindre que `id`, prénom, nom, `clientTypeId`.
 - [3] Un brouillon est validé comme un document complété (`required` appliqué quel que soit le statut) : impossible d'enregistrer un brouillon incomplet → ignorer `required` pour un brouillon ; le front (et le mock) suivront.
 - [3] `checkbox-list` requise : `arrayOf(string(required))` valide chaque élément, une liste vide passe → `min(1)` (le front l'exige déjà).
 - [3] `rich-text` requis : un contenu vide (`<p><br></p>`) passe → traiter le HTML sans texte comme vide (le front l'exige déjà).
@@ -63,6 +83,14 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [5] `GET /client-documents/:id` ne joint pas le client (contrairement à `/my-incomplete/list`) : un compte sans `canCreateClientFiles`, à qui la fiche est refusée, ne voit pas pour qui est le document qu'il a écrit → joindre `id`, prénom, nom du client.
 - [5] Le contenu d'un fichier n'a pas de type connu du front (servi en statique selon l'extension, rien dans les métadonnées) : le front retype le blob d'après l'extension du nom, que l'utilisateur peut changer → renvoyer le `Content-Type` d'origine (enregistré à l'envoi) avec le contenu.
 - [5] Recherche de dossiers (`contains`, choix de l'autre bout d'un lien) : renvoie les dossiers complets → un mode léger (`id`, nom, type, téléphone principal, adresse, courriel) suffit.
+- [10] `PUT /accounts/:id` ignore le code utilisateur sans le dire → 400 s'il diffère, ou le rendre modifiable avec contrôle d'unicité.
+- [10] Rôle dans l'organisme : n'importe quelle chaîne acceptée → valider contre la liste `OrganismRole`.
+- [10] Mot de passe : aucune règle (longueur minimale…) → règle serveur, reprise ensuite dans le front.
+- [10] `GET /accounts/:userId/blocked-files` joint le dossier complet → ne joindre que `id`, prénom, nom, `clientTypeId`, adresse, `isArchived`.
+- [10] Aperçu de la purge : `isArchived` absent de la projection (`findUpdatedBefore`) ; la date des liens n'entre pas dans la dernière modification → ajouter `isArchived` ; décider si un lien récent retient un dossier.
+- [9] Impression d'un dossier : le front charge **tous** les modèles, archivés compris et arbres complets, pour rendre les documents de quelques-uns (5 requêtes en tout) → `GET /form-templates?ids=…` ou une route agrégée du dossier à imprimer.
+- [11] Changement de mot de passe : l'ancien mot de passe refusé ne se distingue que par son message français (« Mot de passe invalide ») → code d'erreur (`invalidPassword`).
+- [11] Rapport : ni date du document, ni statut, ni auteur dans les colonnes (le mock ajoute la date) ; brouillons comptés par défaut → ajouter au moins `documentDate` et le statut.
 
 ## Bogues
 
@@ -73,4 +101,6 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [2] Log `console.log` de chaque appel d'API.
 - [2] Comparaisons `===` entre `ObjectId` (le schéma `objectId` transforme les ids côté serveur ; lecture du code, non exécuté) : unicité des liens (`ensureLinkIsUnique`) et des dossiers bloqués (`ensureBlockedFileIsUniqueForUser`) jamais vérifiée, doublons acceptés ; lien vers soi refusé seulement par hasard (« At least one end of the link does not exist »).
 - [2] Écriture du contenu d'un fichier : chemin découpé sur `\` (`saveFile`), correct sous Windows seulement.
+- [7] `createClientNotifications` : promesse sans `catch` ; un échec de `findAll` ou d'`insertMany` laisse la requête pendante alors que le document, le fichier ou le lien est déjà enregistré.
 - [5] Suppression de fichiers : `deleteLocalFiles` attend tous les `unlink` avant de supprimer les métadonnées ; un contenu absent (fichier fantôme d'un ancien envoi échoué) fait échouer tout le lot et les métadonnées restent → ignorer `ENOENT`.
+- [11] Rapport : `controlType` des colonnes ajoutées (« Id participant », date de modification de `acceptPublipostage`) rangé dans `labels` ; erreur du curseur seulement loguée : le fichier envoyé est tronqué sans le dire.
