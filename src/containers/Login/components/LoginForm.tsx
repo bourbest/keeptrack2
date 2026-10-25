@@ -16,7 +16,6 @@ const LoginForm = () => {
   return (
     <FormContainer
       schema={loginSchema}
-      defaultValues={{ username: '', password: '' }}
       submitLabel={t('login.submit')}
       successMessage={false}
       onSubmit={async ({ username, password }) => {

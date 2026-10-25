@@ -7,7 +7,10 @@ interface ErrorPageProps {
   error?: unknown
 }
 
-/** Full-page error: the error boundary's fallback and the unknown-route page. Uses plain links, so it works outside the router. */
+/**
+ * Full-page error: the error boundary's fallback and the unknown-route page. Its `href` goes through the router when
+ * there is one and is a plain link otherwise (see `LinkComponent`), so it also works above the router.
+ */
 const ErrorPage = ({ error }: ErrorPageProps) => {
   const { t } = useTranslation()
   const { title, message } =

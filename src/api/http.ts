@@ -1,6 +1,6 @@
 import { HttpError } from './http-error'
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? ''
+const BASE_URL = import.meta.env.VITE_API_URL
 const TIMEOUT_MS = 30_000
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'

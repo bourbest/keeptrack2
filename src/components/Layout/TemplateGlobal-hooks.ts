@@ -15,10 +15,8 @@ export interface NavSection {
   items: NavItem[]
 }
 
-const useNavSections = (): NavSection[] => {
+export const useNavSections = (): NavSection[] => {
   const { t } = useTranslation()
 
   return useMemo<NavSection[]>(() => [{ id: 'main', items: [{ to: '/', label: t('menus.home'), icon: House }] }], [t])
 }
-
-export default useNavSections

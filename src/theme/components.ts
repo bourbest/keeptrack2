@@ -1,7 +1,20 @@
 import type { Components, Theme } from '@mui/material'
+import LinkComponent from './LinkComponent'
 
-// Only what the defaults get wrong for a flat, Linear-like look.
+// Only what the defaults get wrong for a flat, Linear-like look, plus router links for every `href`.
 export const components: Components<Theme> = {
+  MuiButtonBase: {
+    defaultProps: { LinkComponent },
+  },
+  MuiLink: {
+    defaultProps: { component: LinkComponent },
+  },
+  MuiIconButton: {
+    defaultProps: { LinkComponent },
+  },
+  MuiTab: {
+    defaultProps: { LinkComponent },
+  },
   MuiAppBar: {
     // The `dark` class scopes the dark scheme's variables to the bar: light text and hovers, white "Keep".
     defaultProps: { color: 'inherit', elevation: 0, className: 'dark' },
@@ -40,7 +53,7 @@ export const components: Components<Theme> = {
     defaultProps: { variant: 'h2' },
   },
   MuiButton: {
-    defaultProps: { disableElevation: true },
+    defaultProps: { disableElevation: true, LinkComponent },
   },
   MuiTextField: {
     defaultProps: { size: 'small', fullWidth: true },
@@ -49,6 +62,7 @@ export const components: Components<Theme> = {
     defaultProps: { size: 'small', fullWidth: true },
   },
   MuiListItemButton: {
+    defaultProps: { LinkComponent },
     styleOverrides: {
       root: ({ theme }) => ({
         borderRadius: theme.shape.borderRadius,

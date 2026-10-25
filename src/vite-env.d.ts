@@ -1,9 +1,8 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_ENV: string
-  /** API origin/prefix prepended to `http` request paths; defaults to same-origin. */
-  readonly VITE_API_URL?: string
+  /** API origin/prefix prepended to `http` request paths; empty for same-origin. */
+  readonly VITE_API_URL: string
 }
 
 interface ImportMeta {

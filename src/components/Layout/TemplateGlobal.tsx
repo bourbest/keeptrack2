@@ -16,11 +16,11 @@ import {
 import { Menu as MenuIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink, Link as RouterLink, Outlet, useLocation } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import LanguagePicker from './LanguagePicker'
 import ProfileMenu from './ProfileMenu'
 import ThemeModePicker from './ThemeModePicker'
-import useNavSections from './useNavSections'
+import { useNavSections } from './TemplateGlobal-hooks'
 import Wordmark from './Wordmark'
 
 const DRAWER_WIDTH = 240
@@ -42,20 +42,23 @@ const TemplateGlobal = () => {
             dense
             subheader={section.title && <ListSubheader disableSticky>{section.title}</ListSubheader>}
           >
-            {section.items.map(({ to, label, icon: Icon }) => (
-              <ListItemButton
-                key={to}
-                component={NavLink}
-                to={to}
-                selected={to === '/' ? pathname === '/' : pathname.startsWith(to)}
-                onClick={() => setOpen(false)}
-              >
-                <ListItemIcon sx={{ minWidth: 34 }}>
-                  <Icon size={18} />
-                </ListItemIcon>
-                <ListItemText primary={label} />
-              </ListItemButton>
-            ))}
+            {section.items.map(({ to, label, icon: Icon }) => {
+              const selected = to === '/' ? pathname === '/' : pathname.startsWith(to)
+              return (
+                <ListItemButton
+                  key={to}
+                  href={to}
+                  selected={selected}
+                  aria-current={selected ? 'page' : undefined}
+                  onClick={() => setOpen(false)}
+                >
+                  <ListItemIcon sx={{ minWidth: 34 }}>
+                    <Icon size={18} />
+                  </ListItemIcon>
+                  <ListItemText primary={label} />
+                </ListItemButton>
+              )
+            })}
           </List>
         ))}
       </Box>
@@ -77,7 +80,7 @@ const TemplateGlobal = () => {
           >
             <MenuIcon size={20} />
           </IconButton>
-          <Link component={RouterLink} to="/" underline="none" aria-label={t('menus.appTitle')}>
+          <Link href="/" underline="none" aria-label={t('menus.appTitle')}>
             <Wordmark />
           </Link>
           <Box sx={{ flex: 1 }} />

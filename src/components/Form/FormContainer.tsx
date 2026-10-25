@@ -2,14 +2,20 @@ import { yupResolver } from '@hookform/resolvers/yup'
 import { Button, Stack } from '@mui/material'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import { useSnackbar } from '@src/contexts/snackbar-context'
-import { useState, type ReactNode } from 'react'
-import { useForm, type DefaultValues, type UseFormReturn } from 'react-hook-form'
+import { useMemo, useState, type ReactNode } from 'react'
+import { useForm, type DefaultValues, type Mode, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { AnyObjectSchema, InferType } from 'yup'
 
 export interface FormContainerProps<TSchema extends AnyObjectSchema> {
+  /** Memoize it when built by a factory: a new schema rebuilds the resolver. */
   schema: TSchema
+  /** Defaults to the schema's `.default()` values; pass it for edit forms, from the loaded data. */
   defaultValues?: DefaultValues<InferType<TSchema>>
+  /** When fields validate. Defaults to `onTouched`: on blur, then on every change. */
+  mode?: Mode
+  /** yup context, read by `.test()` / `.when()` through `ref('$name')`. */
+  context?: object
   /** Throw to keep the form open: the error is shown above the actions (see `describeError`). */
   onSubmit: (values: InferType<TSchema>) => Promise<unknown> | void
   /** Defaults to "Save". */
@@ -29,6 +35,8 @@ export interface FormContainerProps<TSchema extends AnyObjectSchema> {
 const FormContainer = <TSchema extends AnyObjectSchema>({
   schema,
   defaultValues,
+  mode = 'onTouched',
+  context,
   onSubmit,
   submitLabel,
   successMessage,
@@ -40,9 +48,12 @@ const FormContainer = <TSchema extends AnyObjectSchema>({
   const { t } = useTranslation()
   const showSnackbar = useSnackbar()
   const [submitError, setSubmitError] = useState<unknown>()
+  const resolver = useMemo(() => yupResolver(schema), [schema])
   const form = useForm<InferType<TSchema>>({
-    defaultValues,
-    resolver: yupResolver(schema),
+    defaultValues: defaultValues ?? (schema.getDefault() as DefaultValues<InferType<TSchema>>),
+    mode,
+    context,
+    resolver,
   })
 
   const submit = form.handleSubmit(async (values) => {
