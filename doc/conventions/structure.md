@@ -27,7 +27,7 @@
 
 ### Boundaries
 
-Enforced by `import-x/no-restricted-paths` and `import-x/no-cycle` (`eslint.config.mts`).
+Enforced by `import-js/no-restricted-paths` (eslint-plugin-import-x run by oxlint) and `import/no-cycle` (`oxlint.config.ts`).
 
 | From                                                                  | Must not import                                                                   |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -55,7 +55,7 @@ components/Client/ClientFullName.tsx       ← used by Clients and Dashboard
 - `import ClientLinkForm from '@src/containers/Clients/components/ClientLinkForm'` from `containers/Accounts/`.
 - Importing `*-routes.tsx` for its paths: it pulls the pages and creates cycles.
 - A `shared/` or `common/` folder: that is `components/`.
-- `// eslint-disable-next-line import-x/no-restricted-paths`.
+- `// oxlint-disable-next-line import-js/no-restricted-paths`.
 
 ## Source
 

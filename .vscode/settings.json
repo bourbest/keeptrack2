@@ -13,13 +13,10 @@
   "editor.tabSize": 2,
   "editor.autoClosingBrackets": "always",
   "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "always",
+    "source.fixAll.oxc": "always",
     "source.organizeImports": "always",
     "source.sortMembers": "always"
   },
-  "eslint.enable": true,
-  "eslint.format.enable": true,
-  "eslint.useFlatConfig": true,
   "files.autoSave": "onFocusChange",
   "files.trimFinalNewlines": true,
   "js/ts.format.semicolons": "remove",
