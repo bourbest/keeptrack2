@@ -7,6 +7,7 @@ import { RouterProvider } from 'react-router/dom'
 import { accountRoutes } from './Accounts/account-routes'
 import { clientRoutes } from './Clients/client-routes'
 import { dashboardRoutes } from './Dashboard/dashboard-routes'
+import { devFormEngineRoutes } from './DevFormEngine/dev-form-engine-routes'
 import { formShortcutRoutes } from './FormShortcuts/form-shortcut-routes'
 import { formTemplateRoutes } from './FormTemplates/form-template-routes'
 import { loginRoutes } from './Login/login-routes'
@@ -32,6 +33,8 @@ const router = createBrowserRouter([
           ...formShortcutRoutes,
           ...accountRoutes,
           ...purgeRoutes,
+          // Inline `DEV`: the build folds it and drops the dev pages.
+          ...(import.meta.env.DEV ? devFormEngineRoutes : []),
           { path: '*', element: <ErrorPage /> },
         ],
       },

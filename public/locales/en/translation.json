@@ -137,6 +137,15 @@
       "appShort": "apt. {{app}}"
     }
   },
+  "devFormEngine": {
+    "title": "Form engine test bench",
+    "subtitle": "Development only: nothing is saved.",
+    "template": "Template",
+    "status": "Status",
+    "submit": "Validate",
+    "view": "Submitted values",
+    "noSubmission": "Submit the form to see its values."
+  },
   "enum": {
     "organismRole": {
       "INTER": "Social worker",
@@ -147,6 +156,10 @@
       "NUTRI": "Nutritionist",
       "EEC": "EEC",
       "OTHER": "Other"
+    },
+    "documentStatus": {
+      "draft": "Draft",
+      "complete": "Complete"
     }
   }
 }

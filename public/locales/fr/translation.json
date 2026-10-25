@@ -137,6 +137,15 @@
       "appShort": "app. {{app}}"
     }
   },
+  "devFormEngine": {
+    "title": "Banc d'essai du moteur de formulaires",
+    "subtitle": "Développement seulement : rien n'est enregistré.",
+    "template": "Modèle",
+    "status": "Statut",
+    "submit": "Valider",
+    "view": "Valeurs soumises",
+    "noSubmission": "Soumettez le formulaire pour voir ses valeurs."
+  },
   "enum": {
     "organismRole": {
       "INTER": "Intervenant·e",
@@ -147,6 +156,10 @@
       "NUTRI": "Nutritionniste",
       "EEC": "EEC",
       "OTHER": "Autre"
+    },
+    "documentStatus": {
+      "draft": "Brouillon",
+      "complete": "Complété"
     }
   }
 }
