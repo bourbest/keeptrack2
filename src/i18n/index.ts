@@ -15,7 +15,7 @@ export const SUPPORTED_LANGUAGES = ['fr', 'en'] as const
 export type Language = (typeof SUPPORTED_LANGUAGES)[number]
 
 export const initializeI18n = async () => {
-  // eslint-disable-next-line import-x/no-named-as-default-member -- chaining on the default instance is i18next's API
+  // oxlint-disable-next-line import/no-named-as-default-member -- chaining on the default instance is i18next's API
   await i18next
     .use(LanguageDetector)
     .use(HttpBackend)

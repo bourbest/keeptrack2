@@ -5,7 +5,7 @@ type HtmlContentProps = Omit<BoxProps, 'children' | 'dangerouslySetInnerHTML'> &
 
 /** Stored HTML (rich text, paragraph labels), sanitized: the only place the engine injects HTML. */
 const HtmlContent = ({ html, ...props }: HtmlContentProps) => (
-  // eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- sanitized by DOMPurify
+  // oxlint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- sanitized by DOMPurify
   <Box {...props} dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }} />
 )
 
