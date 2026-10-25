@@ -52,7 +52,7 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 0. ✅ [**Fondations**](doc/plan/step-0.md) : droits et garde, mock d'auth, erreurs de page, reconnexion sur 401, toasts, navigation.
 0.5. ✅ [**Mise à jour des packages**](doc/plan/step-0.5.md) : Vite 8, TS 6, ESLint 10, react-router 8, i18next 26, `@hookform/resolvers` 6, MUI 9.
 0.6. ✅ [**Conventions d'équipe**](doc/plan/step-0.6.md) : catalogue continuousai trié, conventions dans `doc/conventions/`.
-1. 🟨 [**Découpage et conventions**](doc/plan/step-1.md) : `form-engine/`, `*-paths.ts`, frontières par lint, `structure.md`.
+1. ✅ [**Découpage et conventions**](doc/plan/step-1.md) : `form-engine/`, `*-paths.ts`, frontières par lint, `structure.md`.
 2. ⬜ **Modèle de domaine et API mock** : types (Client, FormTemplate, Document, UploadedFile, ClientLink, Notification, Subscription, User, FormShortcut, BlockedFile), contrats d'API, jeu de données mock, factories de clés par domaine et invalidation (forme fixée en 0.6).
 3. ⬜ **Moteur de formulaires dynamiques** : rendu d'un modèle, génération du schéma de validation, mode lecture seule / impression. Bloquant pour 4, 5, 6, 9.
 4. ⬜ **Clients** : liste, création/édition, fiche, archivage/restauration/suppression, export.

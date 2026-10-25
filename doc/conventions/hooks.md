@@ -10,7 +10,7 @@
 - `useState` calls that always change together belong in one hook.
 - Placement:
   - hooks used by a single component: `Component-hooks.ts` next to `Component.tsx`, named exports;
-  - generic reusable hooks: their own `useX.ts` (`useFieldError`, `useConfirmDialog`);
+  - generic reusable hooks: their own `useX.ts`, in `src/hooks/` (`useRouteParam`), or next to the building block they serve (`components/Form/useFieldError`, `components/Dialog/useConfirmDialog`);
   - query / mutation hooks: `src/api/` (see [data-fetching](data-fetching.md)).
 - Naming: `use` + domain noun + optional verb (`useClientSelection`, `useNavSections`).
 - A context is exposed through a hook that throws outside its provider (`useAuth`). Never export the raw context to consumers.

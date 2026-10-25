@@ -7,7 +7,45 @@ import { flatConfigs as importConfigs } from 'eslint-plugin-import-x'
 import reactHooks from 'eslint-plugin-react-hooks'
 import { defineConfig } from 'eslint/config'
 import globals from 'globals'
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { configs as tsConfigs } from 'typescript-eslint'
+
+// Module boundaries, see doc/conventions/structure.md. A feature's *-paths.ts is the only door into containers/.
+const features = readdirSync(join(import.meta.dirname, 'src/containers'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+const pathBuilders = ['**/*-paths.ts']
+const domainComponents = 'src/components/!(Form|Dialog|Error|Layout|Auth)/**'
+const boundaryZones = [
+  ...features.map((feature) => ({
+    target: `src/containers/${feature}`,
+    from: `src/containers/!(${feature})/**`,
+    except: pathBuilders,
+    message: 'A container never imports another container: move the shared code to components/<Domain>/.',
+  })),
+  ...['components', 'hooks', 'providers', 'contexts', 'theme', 'i18n'].map((folder) => ({
+    target: `src/${folder}`,
+    from: 'src/containers/**',
+    except: pathBuilders,
+  })),
+  {
+    target: 'src/form-engine',
+    from: ['src/containers/**', 'src/api/**', 'src/components/!(Form|Dialog|Error)/**'],
+    message: 'The form engine receives its template, values and onSubmit through props.',
+  },
+  ...['Form', 'Dialog', 'Error', 'Layout', 'Auth'].map((folder) => ({
+    target: `src/components/${folder}`,
+    from: ['src/form-engine/**', domainComponents],
+  })),
+  {
+    target: 'src/api',
+    from: ['src/containers/**', 'src/components/**', 'src/form-engine/**'],
+    // The error pipeline's plain modules (TranslatedError, describeError), not its components.
+    except: ['**/components/Error/*.ts'],
+  },
+  { target: 'src/types', from: ['src/!(types)/**', 'src/*.*'], message: 'types/ is a leaf.' },
+]
 
 export default defineConfig(
   // spikes/ holds throwaway prototypes.
@@ -65,6 +103,8 @@ export default defineConfig(
       '@eslint-react/unsupported-syntax': 'off',
       '@eslint-react/use-memo': 'off',
       'import-x/no-extraneous-dependencies': 'error',
+      'import-x/no-restricted-paths': ['error', { basePath: import.meta.dirname, zones: boundaryZones }],
+      'import-x/no-cycle': 'error',
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       'no-restricted-syntax': [
         'error',

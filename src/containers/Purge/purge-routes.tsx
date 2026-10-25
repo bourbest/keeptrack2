@@ -2,10 +2,6 @@ import RequirePermission from '@src/components/Auth/RequirePermission'
 import type { RouteObject } from 'react-router'
 import PurgePage from './PurgePage'
 
-export const purgePaths = {
-  purge: () => '/purge',
-}
-
 export const purgeRoutes: RouteObject[] = [
   {
     path: 'purge',

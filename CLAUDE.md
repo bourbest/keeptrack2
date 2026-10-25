@@ -7,12 +7,14 @@ React + TypeScript SPA (Vite, TanStack Query, MUI 9), structured like `Loan/fron
 - `src/theme/` — MUI theme ("Fresh": cyan primary, teal secondary, Inter): `palette.ts`, `typography.ts`, `components.ts` (overrides), `theme.ts` (assembly + type augmentation), `ThemeProvider.tsx`
 - `src/i18n/` — i18next init (`index.ts`) and the yup locale (`yup-locale.ts`, imported first in `main.tsx`)
 - `src/api/` — API modules + TanStack Query hooks, `queryClient` (`query-client.ts`), `http` (`http.ts`), `HttpError` (`http-error.ts`), 401 replay (`session.ts`). Currently mocked (`src/api/mock/`)
-- `src/components/` — shared UI: `Form/` (`FormContainer`, `Controlled*`), `Dialog/` (`useConfirmDialog`, `useFormDialog`), `Auth/` (`usePermissions`, `RequirePermission`, reconnection dialog), `Error/` (`describeError`, `ErrorAlert`, `ErrorPage`, `RouteErrorPage`, `AppErrorBoundary`, `TranslatedError`), `Layout/` (app shell, `PageContainer`, pickers, `Wordmark`)
-- `src/containers/` — one folder per feature (pages + `<feature>-routes.tsx`: `RouteObject[]` and path builder), assembled by `Router.tsx`; components used by a single page live in `containers/[Page]/components/`
+- `src/components/` — shared UI: `Form/` (`FormContainer`, `Controlled*`), `Dialog/` (`useConfirmDialog`, `useFormDialog`), `Auth/` (`usePermissions`, `RequirePermission`, `ProtectedRoute`, reconnection dialog), `Error/` (`describeError`, `ErrorAlert`, `ErrorPage`, `RouteErrorPage`, `AppErrorBoundary`, `TranslatedError`), `Layout/` (app shell, `PageContainer`, pickers, `Wordmark`); domain UI shared by several containers in `<Domain>/`
+- `src/containers/` — one folder per feature (pages, `<feature>-routes.tsx`: `RouteObject[]`, `<feature>-paths.ts`: path builder), assembled by `Router.tsx`; components used by a single page live in `containers/[Page]/components/`
+- `src/form-engine/` — dynamic forms engine (rendering, schema, read-only / print); no API call, everything through props
+- `src/hooks/` — generic hooks (`useRouteParam`)
 - `src/contexts/`, `src/providers/` — React contexts / providers (auth mock with session in localStorage, toast store + `SnackbarHost`, dialog host, i18n gate)
-- `src/types/` — shared types
+- `src/types/` — domain models (a leaf: imports nothing from `src/`)
 - `public/locales/{en,fr}/translation.json` — i18next translations (incl. `common`, `validation`, `errors`)
-- `doc/conventions.md`, `doc/conventions/` — coding conventions (index + one file per topic)
+- `doc/conventions.md`, `doc/conventions/` — coding conventions (index + one file per topic); folders and import boundaries (lint-enforced) in `doc/conventions/structure.md`
 
 ## Commands
 

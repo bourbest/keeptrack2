@@ -14,7 +14,7 @@
 - Mutations: `setQueryData` when the server returns the updated resource, otherwise `invalidateQueries` on the narrowest scope that is now stale. Not both on the same key.
 - Get the client with `useQueryClient()` inside the hook.
 - Non-critical follow-ups in `onSuccess` go in `try/catch` so the cache update still happens; await every async call.
-- DTO → domain model transformation (dates, enums) happens in the API module, before data leaves `src/api/`.
+- DTOs (`<Resource>Dto`) are private to `src/api/<domain>-api.ts`, never exported. The API module transforms them into the domain model of `src/types/` before data leaves `src/api/`: `_id` → `id`, dates, enums. Mocks produce DTOs, so the transformation runs from day one.
 - Global defaults (`main.tsx`): `staleTime` / `gcTime: Infinity`, no refetch on focus, no retry. Override per query only with a reason (e.g. `refetchInterval` for polling).
 - The default error type is `HttpError` (`src/@types/react-query.d.ts`): no per-hook `TError`.
 
@@ -29,7 +29,14 @@ export const clientQueryKeys = {
   item: (clientId: string) => [...clientQueryKeys.all, 'item', clientId] as const,
 }
 
-const toClient = (dto: ClientDto): Client => ({ ...dto, birthDate: parseISO(dto.birthDate) })
+// Not exported: the storage shape stays in the API module.
+type ClientDto = Omit<Client, 'id' | 'birthDate'> & { _id: string; birthDate: string }
+
+const toClient = ({ _id, birthDate, ...rest }: ClientDto): Client => ({
+  ...rest,
+  id: _id,
+  birthDate: parseISO(birthDate),
+})
 
 const getClient = async (clientId: string, signal: AbortSignal) =>
   toClient(await http.get<ClientDto>(`/clients/${clientId}`, { signal }))
@@ -55,7 +62,7 @@ export const useArchiveClient = () => {
 - Inline keys (`['client', id]`) or a second key factory for the same domain.
 - `queryKey: ['clients', searchParams.toString()]`.
 - A module-level `QueryClient` inside hooks.
-- Raw DTOs (ISO strings for dates) reaching components.
+- Raw DTOs (`_id`, ISO strings for dates) reaching components, or an exported `…Dto` type.
 
 ## Source
 

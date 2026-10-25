@@ -13,7 +13,7 @@ import {
   Toolbar,
   Typography,
 } from '@mui/material'
-import { dashboardPaths } from '@src/containers/Dashboard/dashboard-routes'
+import { dashboardPaths } from '@src/containers/Dashboard/dashboard-paths'
 import { Menu as MenuIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'

@@ -1,6 +1,6 @@
 import { Avatar, Divider, IconButton, ListItemIcon, Menu, MenuItem, Stack, Typography } from '@mui/material'
 import { expireSession, useCheckSession } from '@src/api/auth-api'
-import { profilePaths } from '@src/containers/Profile/profile-routes'
+import { profilePaths } from '@src/containers/Profile/profile-paths'
 import { useAuth } from '@src/contexts/auth-context'
 import LinkComponent from '@src/theme/LinkComponent'
 import { KeyRound, LogOut, TimerOff } from 'lucide-react'

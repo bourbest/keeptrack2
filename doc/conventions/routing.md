@@ -17,7 +17,7 @@
 
 ### Paths and navigation
 
-- Each feature exports a path builder next to its routes (`clientPaths.detail(clientId)`). Every link and `navigate` uses it: no path literal, neither absolute (`'/clients/' + id`) nor relative (`'..'`).
+- Each feature exports a path builder in `containers/<Feature>/<feature>-paths.ts` (`clientPaths.detail(clientId)`): a plain module without imports, the only file of a container that other folders may import (see [structure](structure.md)). Every link and `navigate` uses it: no path literal, neither absolute (`'/clients/' + id`) nor relative (`'..'`).
 - Links: `href` on the MUI component (`Button`, `ListItemButton`, `Link`…), routed through the theme's `LinkComponent` (see [mui-components](mui-components.md)). `useNavigate()` only after an action (save, delete).
 - No `window.location` to read the URL, navigate or refresh data (invalidate the query instead). Only exception: "Reload" on the error page.
 
@@ -32,13 +32,14 @@
 ## Example
 
 ```tsx
-// containers/Clients/client-routes.tsx
+// containers/Clients/client-paths.ts
 export const clientPaths = {
   list: () => '/clients',
   detail: (clientId: string) => `/clients/${clientId}`,
   edit: (clientId: string) => `/clients/${clientId}/edit`,
 }
 
+// containers/Clients/client-routes.tsx
 export const clientRoutes: RouteObject[] = [
   {
     path: 'clients',
