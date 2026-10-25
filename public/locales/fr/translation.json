@@ -33,7 +33,8 @@
     "edit": "Modifier",
     "yes": "Oui",
     "no": "Non",
-    "notAvailable": "N/D"
+    "notAvailable": "N/D",
+    "delete": "Supprimer"
   },
   "login": {
     "title": "Connexion",
@@ -145,6 +146,15 @@
       "notes": "Notes d'évolution",
       "documents": "Documents",
       "files": "Fichiers"
+    },
+    "notes": {
+      "create": "Nouvelle note",
+      "empty": "Aucune note d'évolution.",
+      "minutes": "{{minutes}} minutes",
+      "showMore": "Afficher plus",
+      "showLess": "Afficher moins",
+      "deleteTitle": "Supprimer la note du {{date}} ?",
+      "deleteMessage": "La note ne sera plus visible dans le dossier."
     }
   },
   "documents": {

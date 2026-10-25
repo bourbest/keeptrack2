@@ -33,7 +33,8 @@
     "edit": "Edit",
     "yes": "Yes",
     "no": "No",
-    "notAvailable": "N/A"
+    "notAvailable": "N/A",
+    "delete": "Delete"
   },
   "login": {
     "title": "Sign in",
@@ -145,6 +146,15 @@
       "notes": "Progress notes",
       "documents": "Documents",
       "files": "Files"
+    },
+    "notes": {
+      "create": "New note",
+      "empty": "No progress notes.",
+      "minutes": "{{minutes}} minutes",
+      "showMore": "Show more",
+      "showLess": "Show less",
+      "deleteTitle": "Delete the note of {{date}}?",
+      "deleteMessage": "The note will no longer be visible in the file."
     }
   },
   "documents": {
