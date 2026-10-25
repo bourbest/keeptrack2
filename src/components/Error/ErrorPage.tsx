@@ -1,4 +1,5 @@
 import { Box, Button, Stack, Typography } from '@mui/material'
+import { dashboardPaths } from '@src/containers/Dashboard/dashboard-routes'
 import { useTranslation } from 'react-i18next'
 import { describeError } from './describeError'
 
@@ -8,13 +9,18 @@ interface ErrorPageProps {
 }
 
 /**
- * Full-page error: the error boundary's fallback and the unknown-route page. Its `href` goes through the router when
- * there is one and is a plain link otherwise (see `LinkComponent`), so it also works above the router.
+ * Full-page error, rendered in place of the page (URL kept): unknown route, missing permission, a page query's 403 /
+ * 404, and the error boundaries' fallback. Its `href` goes through the router when there is one and is a plain link
+ * otherwise (see `LinkComponent`), so it also works above the router.
  */
 const ErrorPage = ({ error }: ErrorPageProps) => {
   const { t } = useTranslation()
-  const { title, message } =
-    error === undefined ? { title: t('errors.notFoundTitle'), message: t('errors.notFound') } : describeError(error, t)
+  const { title, message, status } =
+    error === undefined
+      ? { title: t('errors.notFoundTitle'), message: t('errors.notFound'), status: 404 }
+      : describeError(error, t)
+  // Reloading does not fix a refusal or a missing resource.
+  const canReload = status === undefined || status >= 500
 
   return (
     <Box sx={{ minHeight: '60vh', display: 'grid', placeItems: 'center', p: 3 }}>
@@ -22,10 +28,10 @@ const ErrorPage = ({ error }: ErrorPageProps) => {
         <Typography variant="h1">{title}</Typography>
         <Typography color="text.secondary">{message}</Typography>
         <Stack direction="row" spacing={1}>
-          <Button variant="contained" href="/">
+          <Button variant="contained" href={dashboardPaths.home()}>
             {t('common.home')}
           </Button>
-          {error !== undefined && (
+          {canReload && (
             <Button variant="outlined" onClick={() => window.location.reload()}>
               {t('common.reload')}
             </Button>

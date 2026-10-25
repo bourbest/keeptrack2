@@ -1,7 +1,16 @@
 {
   "menus": {
     "appTitle": "KeepTrack",
-    "home": "Home"
+    "dashboard": "Dashboard",
+    "clients": "Clients",
+    "reports": "Reports",
+    "quickEntry": "Quick entry",
+    "administration": "Administration",
+    "formTemplates": "Templates",
+    "formShortcuts": "Shortcuts",
+    "accounts": "Accounts",
+    "purge": "Purge",
+    "changePassword": "Change password"
   },
   "common": {
     "save": "Save",
@@ -17,11 +26,9 @@
     "language": "Language",
     "themeToDark": "Switch to dark theme",
     "themeToLight": "Switch to light theme",
-    "version": "Version {{version}}"
-  },
-  "home": {
-    "title": "Home",
-    "subtitle": "Welcome to KeepTrack"
+    "version": "Version {{version}}",
+    "retry": "Retry",
+    "comingSoon": "Coming soon"
   },
   "login": {
     "title": "Sign in",
@@ -30,7 +37,16 @@
     "password": "Password",
     "submit": "Sign in",
     "invalidCredentials": "Invalid username or password",
-    "mockHint": "Mock data: any username, password \"ok\""
+    "mockHint": "Mock data: password \"ok\"; profiles admin, intervenant, saisie, desactive (any other name: every permission)",
+    "accountDisabled": "This account is disabled"
+  },
+  "auth": {
+    "sessionExpiredTitle": "Session expired",
+    "sessionExpired": "Your session has expired. Enter the password of {{name}} to pick up where you left off.",
+    "signInAgain": "Sign in again",
+    "notMe": "Not you?",
+    "expireSession": "Simulate session expiry",
+    "sessionValid": "Session valid"
   },
   "validation": {
     "required": "This field is required",
@@ -47,6 +63,7 @@
   "errors": {
     "title": "Something went wrong",
     "network": "Can't reach the server. Check your connection and try again.",
+    "forbiddenTitle": "Access denied",
     "forbidden": "You don't have access to this resource.",
     "notFoundTitle": "Page not found",
     "notFound": "The page you are looking for does not exist or is no longer available.",

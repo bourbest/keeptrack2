@@ -6,10 +6,12 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react'
 
 const SESSION_STORAGE_KEY = 'keeptrack.session'
 
+// A session saved before permissions existed is dropped: the user signs in again.
 const readSession = (): User | null => {
   try {
     const raw = localStorage.getItem(SESSION_STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as User) : null
+    const user = raw ? (JSON.parse(raw) as User) : null
+    return Array.isArray(user?.permissions) ? user : null
   } catch {
     return null
   }
@@ -21,10 +23,8 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = useCallback(async (credentials: Credentials) => {
     const signedIn = await loginApi(credentials)
-    if (!signedIn) return false
     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(signedIn))
     setUser(signedIn)
-    return true
   }, [])
 
   const logout = useCallback(() => {

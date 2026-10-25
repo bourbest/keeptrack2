@@ -1,6 +1,6 @@
-import { TranslatedError } from '@src/components/Error/TranslatedError'
 import ControlledTextField from '@src/components/Form/ControlledTextField'
 import FormContainer from '@src/components/Form/FormContainer'
+import { dashboardPaths } from '@src/containers/Dashboard/dashboard-routes'
 import { useAuth } from '@src/contexts/auth-context'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, type Location } from 'react-router'
@@ -11,7 +11,7 @@ const LoginForm = () => {
   const { login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const from = (location.state as { from?: Location } | null)?.from?.pathname ?? '/'
+  const from = (location.state as { from?: Location } | null)?.from?.pathname ?? dashboardPaths.home()
 
   return (
     <FormContainer
@@ -19,8 +19,7 @@ const LoginForm = () => {
       submitLabel={t('login.submit')}
       successMessage={false}
       onSubmit={async ({ username, password }) => {
-        const signedIn = await login({ username, password })
-        if (!signedIn) throw new TranslatedError('login.invalidCredentials')
+        await login({ username, password })
         void navigate(from, { replace: true })
       }}
     >

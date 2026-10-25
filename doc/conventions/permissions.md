@@ -1,0 +1,47 @@
+# Permissions and session
+
+**When to read:** guarding a route, showing or hiding something by permission, or touching sign-in, sign-out or the session.
+
+## Rules
+
+- The frontend checks **permissions** (`Permission` in `src/types/user.ts`, held in `User.permissions`), never roles.
+- In a component: `const { hasPermission } = usePermissions()`. Contextual rules (a client file's content, a document's owner) are named predicates written with their feature (`canReadClientContent(user, client)`), not inline conditions.
+- Routes: a guarded group is a pathless `<RequirePermission permission="…" />` layout route in the feature's `RouteObject[]`. A refusal renders the 403 `ErrorPage` in place.
+- Navigation links carry the same `permission` as their route (`useNavSections`); a section left empty is hidden.
+- Hiding a control is for comfort only: the API enforces every permission.
+- Session expiry: every authenticated call goes through `withSession` (`http` does it; mocks use `mockAuthenticatedResponse`). A 401 opens the reconnection dialog, locked on the current user; concurrent calls wait for the same dialog and are replayed after sign-in. Cancel or "Sign out" signs out and goes to `/login`.
+- Never catch a 401 yourself.
+
+## Example
+
+```tsx
+export const clientRoutes: RouteObject[] = [
+  {
+    path: 'clients',
+    element: <RequirePermission permission="clientFiles.access" />,
+    children: [{ index: true, element: <ClientListPage /> }],
+  },
+]
+
+const PurgeLink = () => {
+  const { t } = useTranslation()
+  const { hasPermission } = usePermissions()
+
+  if (!hasPermission('clientFiles.purge')) return null
+  return <Button href={purgePaths.purge()}>{t('menus.purge')}</Button>
+}
+```
+
+## Mock accounts
+
+Password `ok`. `admin`: every permission; `intervenant`: `clientFiles.access` + `clientFiles.readContent`; `saisie`: none; `desactive`: refused (disabled account); any other username: every permission. Profile menu → "Simulate session expiry" expires the mock session and fires two calls.
+
+## Avoid
+
+- `user.role === 'admin'` or any role name.
+- A guard inside the page (`if (!hasPermission(…)) return <ErrorPage …/>`) instead of the route.
+- `if (error.status === 401) navigate('/login')`.
+
+## Source
+
+KeepTrack decisions, step 0 (`plan.md`, journal). `react-msal-auth` rejected (step 0.6).

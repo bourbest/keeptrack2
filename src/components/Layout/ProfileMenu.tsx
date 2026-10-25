@@ -1,6 +1,9 @@
 import { Avatar, Divider, IconButton, ListItemIcon, Menu, MenuItem, Stack, Typography } from '@mui/material'
+import { expireSession, useCheckSession } from '@src/api/auth-api'
+import { profilePaths } from '@src/containers/Profile/profile-routes'
 import { useAuth } from '@src/contexts/auth-context'
-import { LogOut } from 'lucide-react'
+import LinkComponent from '@src/theme/LinkComponent'
+import { KeyRound, LogOut, TimerOff } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -15,9 +18,12 @@ const initials = (name: string) =>
 const ProfileMenu = () => {
   const { t } = useTranslation()
   const { user, logout } = useAuth()
+  const { mutate: checkSession } = useCheckSession()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
 
   if (!user) return null
+
+  const close = () => setAnchor(null)
 
   return (
     <>
@@ -29,7 +35,7 @@ const ProfileMenu = () => {
       <Menu
         anchorEl={anchor}
         open={!!anchor}
-        onClose={() => setAnchor(null)}
+        onClose={close}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
@@ -40,6 +46,26 @@ const ProfileMenu = () => {
           </Typography>
         </Stack>
         <Divider />
+        {/* MenuItem renders an <li>: MUI only swaps in the theme's LinkComponent for a <button>. */}
+        <MenuItem component={LinkComponent} href={profilePaths.password()} onClick={close}>
+          <ListItemIcon>
+            <KeyRound size={16} />
+          </ListItemIcon>
+          {t('menus.changePassword')}
+        </MenuItem>
+        {/* Mock only: tries the reconnection dialog. */}
+        <MenuItem
+          onClick={() => {
+            close()
+            expireSession()
+            checkSession()
+          }}
+        >
+          <ListItemIcon>
+            <TimerOff size={16} />
+          </ListItemIcon>
+          {t('auth.expireSession')}
+        </MenuItem>
         <MenuItem onClick={logout}>
           <ListItemIcon>
             <LogOut size={16} />

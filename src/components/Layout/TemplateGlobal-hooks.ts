@@ -1,4 +1,13 @@
-import { House, type LucideIcon } from 'lucide-react'
+import { usePermissions } from '@src/components/Auth/usePermissions'
+import { accountPaths } from '@src/containers/Accounts/account-routes'
+import { clientPaths } from '@src/containers/Clients/client-routes'
+import { dashboardPaths } from '@src/containers/Dashboard/dashboard-routes'
+import { formShortcutPaths } from '@src/containers/FormShortcuts/form-shortcut-routes'
+import { formTemplatePaths } from '@src/containers/FormTemplates/form-template-routes'
+import { purgePaths } from '@src/containers/Purge/purge-routes'
+import { reportPaths } from '@src/containers/Reports/report-routes'
+import type { Permission } from '@src/types/user'
+import { ChartColumn, FileStack, LayoutDashboard, Trash2, UserCog, Users, Zap, type LucideIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -6,6 +15,8 @@ export interface NavItem {
   to: string
   label: string
   icon: LucideIcon
+  /** Shown only with this permission; the route has the same guard. */
+  permission?: Permission
 }
 
 export interface NavSection {
@@ -15,8 +26,50 @@ export interface NavSection {
   items: NavItem[]
 }
 
+/** The drawer's sections, keeping only the links the user may open; a section left empty is hidden. */
 export const useNavSections = (): NavSection[] => {
   const { t } = useTranslation()
+  const { hasPermission } = usePermissions()
 
-  return useMemo<NavSection[]>(() => [{ id: 'main', items: [{ to: '/', label: t('menus.home'), icon: House }] }], [t])
+  return useMemo<NavSection[]>(() => {
+    const sections: NavSection[] = [
+      {
+        id: 'main',
+        items: [
+          { to: dashboardPaths.home(), label: t('menus.dashboard'), icon: LayoutDashboard },
+          { to: clientPaths.list(), label: t('menus.clients'), icon: Users, permission: 'clientFiles.access' },
+          { to: reportPaths.generate(), label: t('menus.reports'), icon: ChartColumn, permission: 'reports.generate' },
+        ],
+      },
+      // Filled with the user's form shortcuts (step 6).
+      { id: 'quickEntry', title: t('menus.quickEntry'), items: [] },
+      {
+        id: 'administration',
+        title: t('menus.administration'),
+        items: [
+          {
+            to: formTemplatePaths.list(),
+            label: t('menus.formTemplates'),
+            icon: FileStack,
+            permission: 'formTemplates.manage',
+          },
+          {
+            to: formShortcutPaths.list(),
+            label: t('menus.formShortcuts'),
+            icon: Zap,
+            permission: 'formTemplates.manage',
+          },
+          { to: accountPaths.list(), label: t('menus.accounts'), icon: UserCog, permission: 'accounts.manage' },
+          { to: purgePaths.purge(), label: t('menus.purge'), icon: Trash2, permission: 'clientFiles.purge' },
+        ],
+      },
+    ]
+
+    return sections
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((item) => !item.permission || hasPermission(item.permission)),
+      }))
+      .filter((section) => section.items.length > 0)
+  }, [t, hasPermission])
 }

@@ -13,6 +13,7 @@ import {
   Toolbar,
   Typography,
 } from '@mui/material'
+import { dashboardPaths } from '@src/containers/Dashboard/dashboard-routes'
 import { Menu as MenuIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -43,7 +44,7 @@ const TemplateGlobal = () => {
             subheader={section.title && <ListSubheader disableSticky>{section.title}</ListSubheader>}
           >
             {section.items.map(({ to, label, icon: Icon }) => {
-              const selected = to === '/' ? pathname === '/' : pathname.startsWith(to)
+              const selected = to === dashboardPaths.home() ? pathname === to : pathname.startsWith(to)
               return (
                 <ListItemButton
                   key={to}
@@ -80,7 +81,7 @@ const TemplateGlobal = () => {
           >
             <MenuIcon size={20} />
           </IconButton>
-          <Link href="/" underline="none" aria-label={t('menus.appTitle')}>
+          <Link href={dashboardPaths.home()} underline="none" aria-label={t('menus.appTitle')}>
             <Wordmark />
           </Link>
           <Box sx={{ flex: 1 }} />

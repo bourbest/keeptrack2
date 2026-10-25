@@ -1,13 +1,14 @@
 import TemplateGlobal from '@src/components/Layout/TemplateGlobal'
 import { useAuth } from '@src/contexts/auth-context'
 import { Navigate, useLocation } from 'react-router'
+import { loginPaths } from './Login/login-routes'
 
 /** The authenticated chrome: without a session, sends the reader to /login and back here afterwards. */
 const ProtectedRoute = () => {
   const { user } = useAuth()
   const location = useLocation()
 
-  if (!user) return <Navigate to="/login" replace state={{ from: location }} />
+  if (!user) return <Navigate to={loginPaths.login()} replace state={{ from: location }} />
 
   return <TemplateGlobal />
 }

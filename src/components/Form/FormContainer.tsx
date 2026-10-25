@@ -1,7 +1,7 @@
 import { yupResolver } from '@hookform/resolvers/yup'
 import { Button, Stack } from '@mui/material'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
-import { useSnackbar } from '@src/contexts/snackbar-context'
+import { showSnackbar } from '@src/providers/snackbar'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useForm, type DefaultValues, type Mode, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -46,7 +46,6 @@ const FormContainer = <TSchema extends AnyObjectSchema>({
   children,
 }: FormContainerProps<TSchema>) => {
   const { t } = useTranslation()
-  const showSnackbar = useSnackbar()
   const [submitError, setSubmitError] = useState<unknown>()
   const resolver = useMemo(() => yupResolver(schema), [schema])
   const form = useForm<InferType<TSchema>>({

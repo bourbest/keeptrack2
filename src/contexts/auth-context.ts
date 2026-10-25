@@ -4,8 +4,8 @@ import { createContext, use } from 'react'
 
 export interface AuthContextValue {
   user: User | null
-  /** Resolves `false` on bad credentials. */
-  login: (credentials: Credentials) => Promise<boolean>
+  /** Throws a `TranslatedError` when refused (bad credentials, disabled account). */
+  login: (credentials: Credentials) => Promise<void>
   logout: () => void
 }
 

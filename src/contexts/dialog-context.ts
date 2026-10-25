@@ -3,7 +3,12 @@ import { createContext, use, type ReactNode } from 'react'
 /** Renders a dialog's content; `close` resolves the promise returned by `openDialog` and unmounts the dialog. */
 export type DialogRenderer<T> = (close: (result?: T) => void) => ReactNode
 
-export type OpenDialog = <T>(render: DialogRenderer<T>) => Promise<T | undefined>
+export interface DialogOptions {
+  /** `false`: the backdrop and Escape do not close it, only its own buttons. Defaults to `true`. */
+  dismissible?: boolean
+}
+
+export type OpenDialog = <T>(render: DialogRenderer<T>, options?: DialogOptions) => Promise<T | undefined>
 
 export const DialogContext = createContext<OpenDialog | null>(null)
 

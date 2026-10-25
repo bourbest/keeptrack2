@@ -6,10 +6,10 @@ React + TypeScript SPA (Vite, TanStack Query, MUI 9), structured like `Loan/fron
 
 - `src/theme/` — MUI theme ("Fresh": cyan primary, teal secondary, Inter): `palette.ts`, `typography.ts`, `components.ts` (overrides), `theme.ts` (assembly + type augmentation), `ThemeProvider.tsx`
 - `src/i18n/` — i18next init (`index.ts`) and the yup locale (`yup-locale.ts`, imported first in `main.tsx`)
-- `src/api/` — API modules + TanStack Query hooks, `http` (`http.ts`) and `HttpError` (`http-error.ts`). Currently mocked (`src/api/mock/`)
-- `src/components/` — shared UI: `Form/` (`FormContainer`, `Controlled*`), `Dialog/` (`useConfirmDialog`, `useFormDialog`), `Error/` (`describeError`, `ErrorAlert`, `ErrorPage`, `AppErrorBoundary`, `TranslatedError`), `Layout/` (app shell, `PageContainer`, pickers, `Wordmark`)
-- `src/containers/` — page-level components and `Router.tsx`; components used by a single page live in `containers/[Page]/components/`
-- `src/contexts/`, `src/providers/` — React contexts / providers (auth mock with session in localStorage, snackbar, dialog host, i18n gate)
+- `src/api/` — API modules + TanStack Query hooks, `queryClient` (`query-client.ts`), `http` (`http.ts`), `HttpError` (`http-error.ts`), 401 replay (`session.ts`). Currently mocked (`src/api/mock/`)
+- `src/components/` — shared UI: `Form/` (`FormContainer`, `Controlled*`), `Dialog/` (`useConfirmDialog`, `useFormDialog`), `Auth/` (`usePermissions`, `RequirePermission`, reconnection dialog), `Error/` (`describeError`, `ErrorAlert`, `ErrorPage`, `RouteErrorPage`, `AppErrorBoundary`, `TranslatedError`), `Layout/` (app shell, `PageContainer`, pickers, `Wordmark`)
+- `src/containers/` — one folder per feature (pages + `<feature>-routes.tsx`: `RouteObject[]` and path builder), assembled by `Router.tsx`; components used by a single page live in `containers/[Page]/components/`
+- `src/contexts/`, `src/providers/` — React contexts / providers (auth mock with session in localStorage, toast store + `SnackbarHost`, dialog host, i18n gate)
 - `src/types/` — shared types
 - `public/locales/{en,fr}/translation.json` — i18next translations (incl. `common`, `validation`, `errors`)
 - `doc/conventions.md`, `doc/conventions/` — coding conventions (index + one file per topic)

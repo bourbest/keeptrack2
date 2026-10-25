@@ -1,7 +1,16 @@
 {
   "menus": {
     "appTitle": "KeepTrack",
-    "home": "Accueil"
+    "dashboard": "Tableau de bord",
+    "clients": "Clients",
+    "reports": "Rapports",
+    "quickEntry": "Saisie rapide",
+    "administration": "Administration",
+    "formTemplates": "Modèles",
+    "formShortcuts": "Raccourcis",
+    "accounts": "Comptes",
+    "purge": "Purge",
+    "changePassword": "Changer le mot de passe"
   },
   "common": {
     "save": "Enregistrer",
@@ -17,11 +26,9 @@
     "language": "Langue",
     "themeToDark": "Passer au thème sombre",
     "themeToLight": "Passer au thème clair",
-    "version": "Version {{version}}"
-  },
-  "home": {
-    "title": "Accueil",
-    "subtitle": "Bienvenue dans KeepTrack"
+    "version": "Version {{version}}",
+    "retry": "Réessayer",
+    "comingSoon": "Page à venir"
   },
   "login": {
     "title": "Connexion",
@@ -30,7 +37,16 @@
     "password": "Mot de passe",
     "submit": "Se connecter",
     "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide",
-    "mockHint": "Données simulées : n'importe quel nom d'utilisateur, mot de passe « ok »"
+    "mockHint": "Données simulées : mot de passe « ok » ; profils admin, intervenant, saisie, desactive (tout autre nom : tous les droits)",
+    "accountDisabled": "Ce compte est désactivé"
+  },
+  "auth": {
+    "sessionExpiredTitle": "Session expirée",
+    "sessionExpired": "Votre session a expiré. Entrez le mot de passe de {{name}} pour continuer là où vous étiez.",
+    "signInAgain": "Se reconnecter",
+    "notMe": "Ce n'est pas vous ?",
+    "expireSession": "Simuler l'expiration de la session",
+    "sessionValid": "Session valide"
   },
   "validation": {
     "required": "Ce champ est requis",
@@ -47,6 +63,7 @@
   "errors": {
     "title": "Une erreur est survenue",
     "network": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+    "forbiddenTitle": "Accès refusé",
     "forbidden": "Vous n'avez pas accès à cette ressource.",
     "notFoundTitle": "Page introuvable",
     "notFound": "La page demandée n'existe pas ou n'est plus disponible.",

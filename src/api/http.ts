@@ -1,4 +1,5 @@
 import { HttpError } from './http-error'
+import { withSession } from './session'
 
 const BASE_URL = import.meta.env.VITE_API_URL
 const TIMEOUT_MS = 30_000
@@ -49,10 +50,14 @@ const request = async <T>(method: Method, path: string, body: unknown, { query, 
   return data as T
 }
 
+// A 401 prompts the user to sign in again, then replays the request (see `withSession`).
+const send = <T>(method: Method, path: string, body: unknown, options?: RequestOptions) =>
+  withSession(() => request<T>(method, path, body, options))
+
 export const http = {
-  get: <T>(path: string, options?: RequestOptions) => request<T>('GET', path, undefined, options),
-  delete: <T = void>(path: string, options?: RequestOptions) => request<T>('DELETE', path, undefined, options),
-  post: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>('POST', path, body, options),
-  put: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>('PUT', path, body, options),
-  patch: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>('PATCH', path, body, options),
+  get: <T>(path: string, options?: RequestOptions) => send<T>('GET', path, undefined, options),
+  delete: <T = void>(path: string, options?: RequestOptions) => send<T>('DELETE', path, undefined, options),
+  post: <T>(path: string, body?: unknown, options?: RequestOptions) => send<T>('POST', path, body, options),
+  put: <T>(path: string, body?: unknown, options?: RequestOptions) => send<T>('PUT', path, body, options),
+  patch: <T>(path: string, body?: unknown, options?: RequestOptions) => send<T>('PATCH', path, body, options),
 }

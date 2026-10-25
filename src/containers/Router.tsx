@@ -1,20 +1,40 @@
 import ErrorPage from '@src/components/Error/ErrorPage'
+import RouteErrorPage from '@src/components/Error/RouteErrorPage'
 import type { JSX } from 'react'
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import HomePage from './Home/HomePage'
-import LoginPage from './Login/LoginPage'
+import { accountRoutes } from './Accounts/account-routes'
+import { clientRoutes } from './Clients/client-routes'
+import { dashboardRoutes } from './Dashboard/dashboard-routes'
+import { formShortcutRoutes } from './FormShortcuts/form-shortcut-routes'
+import { formTemplateRoutes } from './FormTemplates/form-template-routes'
+import { loginRoutes } from './Login/login-routes'
 import ProtectedRoute from './ProtectedRoute'
+import { profileRoutes } from './Profile/profile-routes'
+import { purgeRoutes } from './Purge/purge-routes'
+import { reportRoutes } from './Reports/report-routes'
 
 // Data mode, without loaders: TanStack Query stays the only cache. https://reactrouter.com/start/modes
 const router = createBrowserRouter([
-  // Outside the layout: no chrome before sign-in.
-  { path: '/login', element: <LoginPage /> },
+  ...loginRoutes,
   {
     element: <ProtectedRoute />,
     children: [
-      { path: '/', element: <HomePage /> },
-      { path: '*', element: <ErrorPage /> },
+      {
+        // Inside the shell: an error replaces the page, not the chrome.
+        errorElement: <RouteErrorPage />,
+        children: [
+          ...dashboardRoutes,
+          ...profileRoutes,
+          ...clientRoutes,
+          ...reportRoutes,
+          ...formTemplateRoutes,
+          ...formShortcutRoutes,
+          ...accountRoutes,
+          ...purgeRoutes,
+          { path: '*', element: <ErrorPage /> },
+        ],
+      },
     ],
   },
 ])

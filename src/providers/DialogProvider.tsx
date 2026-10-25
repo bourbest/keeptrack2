@@ -1,11 +1,12 @@
 import { Dialog } from '@mui/material'
-import { DialogContext, type DialogRenderer, type OpenDialog } from '@src/contexts/dialog-context'
+import { DialogContext, type DialogOptions, type DialogRenderer, type OpenDialog } from '@src/contexts/dialog-context'
 import { useCallback, useState, type ReactNode } from 'react'
 
 interface Entry {
   id: number
   open: boolean
   render: DialogRenderer<unknown>
+  options: DialogOptions
   resolve: (result: unknown) => void
 }
 
@@ -17,12 +18,13 @@ const DialogProvider = ({ children }: { children: ReactNode }) => {
   const [entries, setEntries] = useState<Entry[]>([])
 
   const openDialog = useCallback<OpenDialog>(
-    <T,>(render: DialogRenderer<T>) =>
+    <T,>(render: DialogRenderer<T>, options: DialogOptions = {}) =>
       new Promise<T | undefined>((resolve) => {
         const entry: Entry = {
           id: nextId++,
           open: true,
           render: render as DialogRenderer<unknown>,
+          options,
           resolve: resolve as (result: unknown) => void,
         }
         setEntries((current) => [...current, entry])
@@ -41,7 +43,13 @@ const DialogProvider = ({ children }: { children: ReactNode }) => {
     <DialogContext value={openDialog}>
       {children}
       {entries.map((entry) => (
-        <Dialog key={entry.id} open={entry.open} onClose={() => close(entry)} maxWidth="sm" fullWidth>
+        <Dialog
+          key={entry.id}
+          open={entry.open}
+          onClose={() => entry.options.dismissible !== false && close(entry)}
+          maxWidth="sm"
+          fullWidth
+        >
           {entry.render((result) => close(entry, result))}
         </Dialog>
       ))}
