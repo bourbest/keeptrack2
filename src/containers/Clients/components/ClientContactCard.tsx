@@ -2,7 +2,7 @@ import { Box, Card, CardContent, Link, Stack, Typography } from '@mui/material'
 import { useFormatDay } from '@src/hooks/useFormatDay'
 import type { Client, PhoneNumber } from '@src/types/client'
 import { today, toDateOnly } from '@src/types/date-only'
-import { Mail, MapPin, Phone, type LucideIcon } from 'lucide-react'
+import { Mail, Mailbox, MapPin, Phone, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getAge } from '../client-view'
@@ -73,14 +73,14 @@ const ClientContactCard = ({ client }: { client: Client }) => {
               ))}
             </IconLine>
           )}
-          <Typography variant="body2" color="text.secondary">
+          <IconLine icon={Mailbox}>
             {acceptPublipostageModifiedOn
               ? t('clients.view.publipostageSince', {
                   answer,
                   date: formatDay(toDateOnly(acceptPublipostageModifiedOn)),
                 })
               : t('clients.view.publipostage', { answer })}
-          </Typography>
+          </IconLine>
         </Stack>
       </CardContent>
     </Card>
