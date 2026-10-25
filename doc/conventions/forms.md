@@ -11,6 +11,8 @@
 - Default values come from the schema (`schema.getDefault()`). Pass `defaultValues` only for edit forms, from the loaded data, and render the form once that data is there.
 - To show an error, throw from `onSubmit`; use `TranslatedError` for an i18n key. The container shows it above the actions. No `errors.root`.
 - Success toast: `successMessage`, or `false` for none.
+- `onCancel` receives the form (`form.formState.isDirty` to confirm first); `cancelLabel` renames the button ("Reset").
+- A form that stays on its page after a save for the next entry (quick entry) is keyed by an entry counter: the parent bumps it after the save or a reset, and the form remounts from its defaults. No `reset()` by hand.
 - `confirmLeave` on edit pages that can be left dirty: a confirmation before leaving, not while a save navigates away (see [routing](routing.md)). Not in dialogs: they render outside the router, and `useBlocker` needs it (`FormContainer` renders its `LeaveConfirmation` only with `confirmLeave`).
 
 ### Schemas

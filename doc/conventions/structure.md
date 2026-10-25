@@ -10,7 +10,7 @@
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `containers/<Feature>/`   | Pages, `<feature>-routes.tsx` (`RouteObject[]`), `<feature>-paths.ts` (path builder); single-page parts in `components/` |
 | `containers/Router.tsx`   | Assembles every `*-routes.tsx`. Nothing else sits at the root of `containers/`                                           |
-| `components/<Technical>/` | Domain-free building blocks: `Form`, `Dialog`, `Error`, `Layout`, `Auth`                                                 |
+| `components/<Technical>/` | Domain-free building blocks: `Form`, `Dialog`, `Error`, `Layout`, `Auth`, `Table`                                        |
 | `components/<Domain>/`    | Domain UI shared by several containers, singular name (`Client`, `Document`)                                             |
 | `form-engine/`            | Dynamic forms: internal types, tree walking, schema and defaults generation, entry / read-only / print rendering         |
 | `api/`                    | `<domain>-api.ts` (DTOs, transformation, query and mutation hooks), `query-keys.ts`, `http`, MSW mock (`mock/`)          |
@@ -34,7 +34,7 @@ Enforced by `import-js/no-restricted-paths` (eslint-plugin-import-x run by oxlin
 | `containers/X`                                                        | `containers/Y`, except `*-paths.ts`                                               |
 | `components/`, `hooks/`, `providers/`, `contexts/`, `theme/`, `i18n/` | `containers/`, except `*-paths.ts`                                                |
 | `form-engine/`                                                        | `containers/`, `api/`, `components/<Domain>/` (`Form`, `Dialog`, `Error` allowed) |
-| `components/Form`, `Dialog`, `Error`, `Layout`, `Auth`                | `form-engine/`, `components/<Domain>/`                                            |
+| `components/Form`, `Dialog`, `Error`, `Layout`, `Auth`, `Table`       | `form-engine/`, `components/<Domain>/`                                            |
 | `api/`                                                                | `containers/`, `components/`, `form-engine/`                                      |
 | `types/`, `errors/`                                                   | anything outside their own folder                                                 |
 

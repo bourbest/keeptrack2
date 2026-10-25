@@ -65,7 +65,7 @@ Reports :
 
 | Ressource | Lecture | Écriture |
 |---|---|---|
-| Clients (liste, fiche, archive, restore, delete) | `clientFiles.access` | `clientFiles.access` |
+| Clients (liste, fiche, archive, restore, delete) | `clientFiles.access` ; recherche (`contains` non vide) : tout compte (saisie rapide, étape 6) | `clientFiles.access` |
 | Purge | `clientFiles.purge` | `clientFiles.purge` |
 | Documents | `clientFiles.readContent`, sinon les miens seulement | Création : tout compte (saisie rapide). Modification et suppression : note d'évolution COMPLETE → auteur seulement ; autre document → `clientFiles.access` ou auteur |
 | Mes documents incomplets, mes notifications | à soi | à soi |
