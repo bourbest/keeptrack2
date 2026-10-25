@@ -133,18 +133,10 @@
       "noLinks": "Aucun dossier lié.",
       "notes": "Notes",
       "otherInformation": "Autres renseignements",
-      "birthDate": "Âge et date de naissance",
       "ageAndBirthDate_one": "{{count}} an ({{date}})",
       "ageAndBirthDate_other": "{{count}} ans ({{date}})",
-      "gender": "Genre",
-      "pronoun": "Pronom",
-      "email": "Courriel",
-      "publipostage": "Accepte le publipostage",
-      "publipostageSince": "Depuis le {{date}}",
-      "mainPhone": "Téléphone principal",
-      "alternatePhone": "Téléphone secondaire",
-      "origin": "Origine",
-      "address": "Adresse"
+      "publipostage": "Publipostage : {{answer}}",
+      "publipostageSince": "Publipostage : {{answer}} (depuis le {{date}})"
     }
   },
   "documents": {

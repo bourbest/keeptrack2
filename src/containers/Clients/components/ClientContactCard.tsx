@@ -1,94 +1,87 @@
-import { Card, CardContent, Grid, Link, Typography } from '@mui/material'
+import { Box, Card, CardContent, Link, Stack, Typography } from '@mui/material'
 import { useFormatDay } from '@src/hooks/useFormatDay'
 import type { Client, PhoneNumber } from '@src/types/client'
 import { today, toDateOnly } from '@src/types/date-only'
+import { Mail, MapPin, Phone, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getAge } from '../client-view'
 import { useClientChoiceLabel } from '../useClientChoiceLabel'
 
-const Info = ({ label, children }: { label: string; children: ReactNode }) => (
-  <Grid size={{ xs: 12, sm: 6 }}>
-    <Typography variant="subtitle2" color="text.secondary">
-      {label}
-    </Typography>
+const IconLine = ({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) => (
+  <Stack direction="row" spacing={1}>
+    <Box sx={{ color: 'text.secondary', display: 'flex', pt: '1px' }}>
+      <Icon size={18} />
+    </Box>
     <Typography component="div" sx={{ overflowWrap: 'anywhere' }}>
       {children}
     </Typography>
-  </Grid>
+  </Stack>
 )
 
-/** Age, contact details and address of a client file; an empty value reads "N/A". */
+/** Age, contact details and address of a client file, one compact line each; empty values are left out. */
 const ClientContactCard = ({ client }: { client: Client }) => {
   const { t } = useTranslation()
   const formatDay = useFormatDay()
   const choiceLabel = useClientChoiceLabel()
   const { values, acceptPublipostageModifiedOn } = client
-  const notAvailable = t('common.notAvailable')
   const { civicNumber, streetName, app, city, postalCode } = values.address
   const street = [civicNumber, streetName].filter(Boolean).join(' ')
-  const addressLines = [
+  const placeLines = [
+    choiceLabel('originId', values.originId),
     [street, app && t('formEngine.address.appShort', { app })].filter(Boolean).join(', '),
     [city, postalCode].filter(Boolean).join(' '),
   ].filter(Boolean)
   const age = values.birthDate && getAge(values.birthDate, today())
+  const birth =
+    values.birthDate &&
+    (age === null
+      ? formatDay(values.birthDate)
+      : t('clients.view.ageAndBirthDate', { count: age, date: formatDay(values.birthDate) }))
+  const ageAndGender = [birth, choiceLabel('gender', values.gender)].filter(Boolean).join(' · ')
+  const answer = values.acceptPublipostage ? t('common.yes') : t('common.no')
 
   const phone = (fieldId: string, { value, messageOption }: PhoneNumber) =>
-    value ? (
-      <>
+    value && (
+      <IconLine icon={Phone}>
         {value}
-        {messageOption && (
-          <Typography variant="body2" color="text.secondary">
-            {choiceLabel(`${fieldId}.messageOption`, messageOption)}
-          </Typography>
-        )}
-      </>
-    ) : (
-      notAvailable
+        {messageOption && ` (${choiceLabel(`${fieldId}.messageOption`, messageOption)})`}
+      </IconLine>
     )
 
   return (
-    <Card>
+    <Card sx={{ height: '100%' }}>
       <CardContent>
-        <Typography variant="h3" sx={{ mb: 2 }}>
+        <Typography variant="h3" sx={{ mb: 1 }}>
           {t('clients.view.contact')}
         </Typography>
-        <Grid container spacing={2}>
-          <Info label={t('clients.view.birthDate')}>
-            {!values.birthDate
-              ? notAvailable
-              : age === null
-                ? formatDay(values.birthDate)
-                : t('clients.view.ageAndBirthDate', { count: age, date: formatDay(values.birthDate) })}
-          </Info>
-          <Info label={t('clients.view.gender')}>{choiceLabel('gender', values.gender) || notAvailable}</Info>
-          <Info label={t('clients.view.pronoun')}>{choiceLabel('pronoun', values.pronoun) || notAvailable}</Info>
-          <Info label={t('clients.view.email')}>
-            {values.email ? <Link href={`mailto:${values.email}`}>{values.email}</Link> : notAvailable}
-          </Info>
-          <Info label={t('clients.view.publipostage')}>
-            {values.acceptPublipostage ? t('common.yes') : t('common.no')}
-            {acceptPublipostageModifiedOn && (
-              <Typography variant="body2" color="text.secondary">
-                {t('clients.view.publipostageSince', { date: formatDay(toDateOnly(acceptPublipostageModifiedOn)) })}
-              </Typography>
-            )}
-          </Info>
-          <Info label={t('clients.view.mainPhone')}>{phone('mainPhoneNumber', values.mainPhoneNumber)}</Info>
-          <Info label={t('clients.view.alternatePhone')}>
-            {phone('alternatePhoneNumber', values.alternatePhoneNumber)}
-          </Info>
-          <Info label={t('clients.view.origin')}>{choiceLabel('originId', values.originId) || notAvailable}</Info>
-          <Info label={t('clients.view.address')}>
-            {addressLines.length
-              ? addressLines.map((line) => (
-                  <Typography key={line} component="span" sx={{ display: 'block' }}>
-                    {line}
-                  </Typography>
-                ))
-              : notAvailable}
-          </Info>
-        </Grid>
+        <Stack spacing={1}>
+          {ageAndGender && <Typography>{ageAndGender}</Typography>}
+          {values.email && (
+            <IconLine icon={Mail}>
+              <Link href={`mailto:${values.email}`}>{values.email}</Link>
+            </IconLine>
+          )}
+          {phone('mainPhoneNumber', values.mainPhoneNumber)}
+          {phone('alternatePhoneNumber', values.alternatePhoneNumber)}
+          {placeLines.length > 0 && (
+            <IconLine icon={MapPin}>
+              {placeLines.map((line) => (
+                <Typography key={line} component="span" sx={{ display: 'block' }}>
+                  {line}
+                </Typography>
+              ))}
+            </IconLine>
+          )}
+          <Typography variant="body2" color="text.secondary">
+            {acceptPublipostageModifiedOn
+              ? t('clients.view.publipostageSince', {
+                  answer,
+                  date: formatDay(toDateOnly(acceptPublipostageModifiedOn)),
+                })
+              : t('clients.view.publipostage', { answer })}
+          </Typography>
+        </Stack>
       </CardContent>
     </Card>
   )

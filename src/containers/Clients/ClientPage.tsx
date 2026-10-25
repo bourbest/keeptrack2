@@ -77,14 +77,14 @@ const ClientPage = () => {
         {client.isArchived && <Chip label={t('clients.view.archived')} color="warning" />}
       </Stack>
       <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: 8 }}>
+        <Grid size={{ xs: 12, md: 4 }}>
           <ClientContactCard client={client} />
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
           <ClientLinksCard clientId={clientId} />
         </Grid>
-        <Grid size={12}>
-          <Card>
+        <Grid size={{ xs: 12, md: 4 }}>
+          <Card sx={{ height: '100%' }}>
             <CardContent>
               <Typography variant="h3" sx={{ mb: 1 }}>
                 {t('clients.view.notes')}

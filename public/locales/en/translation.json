@@ -133,18 +133,10 @@
       "noLinks": "No linked file.",
       "notes": "Notes",
       "otherInformation": "Other information",
-      "birthDate": "Age and date of birth",
       "ageAndBirthDate_one": "{{count}} year old ({{date}})",
       "ageAndBirthDate_other": "{{count}} years old ({{date}})",
-      "gender": "Gender",
-      "pronoun": "Pronoun",
-      "email": "Email",
-      "publipostage": "Accepts mailings",
-      "publipostageSince": "Since {{date}}",
-      "mainPhone": "Main phone",
-      "alternatePhone": "Alternate phone",
-      "origin": "Origin",
-      "address": "Address"
+      "publipostage": "Mailings: {{answer}}",
+      "publipostageSince": "Mailings: {{answer}} (since {{date}})"
     }
   },
   "documents": {
