@@ -2,6 +2,7 @@ import {
   Box,
   Button,
   Checkbox,
+  IconButton,
   InputAdornment,
   Link,
   Paper,
@@ -23,7 +24,8 @@ import { usePermissions } from '@src/components/Auth/usePermissions'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import PageContainer from '@src/components/Layout/PageContainer'
 import { useFromHere } from '@src/hooks/useBackPath'
-import { Download, Plus, Search } from 'lucide-react'
+import { Download, Plus, Search, X } from 'lucide-react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { clientPaths } from './client-paths'
 import ClientSelectionBar from './components/ClientSelectionBar'
@@ -35,6 +37,7 @@ const ClientListPage = () => {
   const { hasPermission } = usePermissions()
   const fromHere = useFromHere()
   const choiceLabel = useClientChoiceLabel()
+  const searchRef = useRef<HTMLInputElement>(null)
   const { filters, searchInput, setSearchInput, setArchived, setPage, scope, pageCount, clients } = useClientList()
   const { data: page, isPending, error, refetch } = clients
   const items = page?.items ?? []
@@ -65,6 +68,7 @@ const ClientListPage = () => {
     >
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 2, alignItems: { sm: 'center' } }}>
         <TextField
+          inputRef={searchRef}
           value={searchInput}
           onChange={(event) => setSearchInput(event.target.value)}
           placeholder={t('clients.list.search')}
@@ -74,6 +78,21 @@ const ClientListPage = () => {
               startAdornment: (
                 <InputAdornment position="start">
                   <Search size={18} />
+                </InputAdornment>
+              ),
+              endAdornment: searchInput && (
+                <InputAdornment position="end">
+                  <IconButton
+                    size="small"
+                    edge="end"
+                    aria-label={t('clients.list.clearSearch')}
+                    onClick={() => {
+                      setSearchInput('')
+                      searchRef.current?.focus()
+                    }}
+                  >
+                    <X size={18} />
+                  </IconButton>
                 </InputAdornment>
               ),
             },

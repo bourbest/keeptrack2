@@ -99,6 +99,7 @@
       "create": "Créer un dossier",
       "export": "Exporter les clients actifs",
       "search": "Rechercher par prénom nom",
+      "clearSearch": "Effacer la recherche",
       "view": "Dossiers affichés",
       "active": "Actifs",
       "archivedView": "Archivés",

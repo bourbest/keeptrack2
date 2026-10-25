@@ -99,6 +99,7 @@
       "create": "New client file",
       "export": "Export active clients",
       "search": "Search by first and last name",
+      "clearSearch": "Clear search",
       "view": "Files shown",
       "active": "Active",
       "archivedView": "Archived",
