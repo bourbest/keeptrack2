@@ -26,6 +26,24 @@
 3. **ESLint retiré** : `eslint.config.mts`, `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-import-resolver-typescript`, `eslint-config-prettier`, `jiti` (s'il ne sert plus). `eslint` gardé en devDep seulement si un JS plugin l'importe à l'exécution (peer déclaré ne suffit pas). `tsconfig.json` : `include` de `oxlint.config.ts`. Commentaires `eslint-disable` : noms de règles adaptés à oxlint (règles natives `import/…`, JS plugins sous leur alias).
 4. **IDE et docs** : extension `oxc.oxc-vscode` recommandée, `source.fixAll.oxc` à la place de `source.fixAll.eslint`, réglages `eslint.*` retirés ; `doc/conventions/structure.md` (règles et fichier de config, exemple de `disable`) ; `CLAUDE.md` si concerné.
 
+## Réalisé (2026-10-25)
+
+- ✅ 1–2. `oxlint` 1.88.0 + `oxlint-tsgolint` 7.0.2004 (épinglés, ceux du spike ; 1.89 / 7.0.2005 bloqués par `minimumReleaseAge`). `oxlint.config.ts` généré par `@oxlint/migrate` 1.88, règles groupées par preset d'origine ; règle locale `keeptrack/no-spinner-in-button` dans `lint/keeptrack-plugin.ts` (TS, type stripping de Node). `pnpm lint` ≈ 4,8 s. Parité vérifiée sur un fichier de violations jetable, contre ESLint encore installé : mêmes détections, sauf `no-leaked-conditional-rendering` (acceptée) et `no-unresolved` (tsc) ; `no-extraneous-dependencies` vérifiée avec un paquet résolvable non déclaré.
+- ✅ 3. ESLint retiré (`eslint.config.mts`, `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-config-prettier`, `jiti`, `globals`). Les JS plugins se chargent sans `eslint`. Commentaires passés en `oxlint-disable-next-line` (`import-x/no-named-as-default-member` → `import/no-named-as-default-member`, natif), tous utilisés (`--report-unused-disable-directives`).
+- ✅ 4. `.vscode` sur `oxc.oxc-vscode` (`source.fixAll.oxc`), `structure.md` (`import-js/no-restricted-paths`, `import/no-cycle`), commande `pnpm lint` dans `CLAUDE.md`.
+- `pnpm check`, `pnpm lint`, `pnpm build`, vitest (78 tests) au vert.
+
+Écarts :
+
+- `eslint-import-resolver-typescript` **gardé** (prévu au retrait) : le résolveur legacy `'import-x/resolver': { typescript: … }` de la JS plugin import-x le charge par son nom.
+- `globals` retiré en plus (ne servait qu'à la config ESLint ; oxlint a `env`).
+- Règles « nursery » sautées par le migrateur : `no-useless-assignment` et `typescript/prefer-optional-chain` activées explicitement (testées) ; `no-undef`, `import/named`, `import/export` laissées à `tsc`.
+- `react/jsx-key` (catégorie `correctness`) coupée : doublon de `@eslint-react/no-missing-key`.
+- Nouveaux diagnostics corrigés : `typescript/no-misused-spread` (spread d'une chaîne dans le seed du mock) ; `no-unsafe-member-access` dans `ClientForm` : tsgolint (TS 7) résout le générique `TExtraSchema` de `TemplateForm` à sa contrainte (`AnyObjectSchema`, donc `data: any`) quand il n'y a ni `extraSchema` ni autre source d'inférence, là où TS 6 prend la valeur par défaut ; paramètre de `onSubmit` annoté `TemplateFormValues`.
+- `oxlint.config.ts` et `lint/` ajoutés à l'`include` du `tsconfig` (sans quoi les règles typées voient la config en `error type`).
+
+Reports : `typescript` 7 (décision ouverte du plan) ; la divergence d'inférence ci-dessus est un premier indice de ce que `tsc` 7 changera.
+
 ## Journal des décisions
 
 | Date | Décision | Raison |
@@ -36,3 +54,6 @@
 | 2026-10-25 | Config en `oxlint.config.ts` (format expérimental) | Garde les zones de frontières calculées ; une liste JSON à la main dérive à chaque container |
 | 2026-10-25 | Parité + catégorie `correctness` d'oxlint | Défaut d'oxlint, quasi sans faux positifs ; `suspicious` / `perf` hors d'un simple changement d'outil |
 | 2026-10-25 | Extension VS Code `oxc.oxc-vscode` (`source.fixAll.oxc`) | Équivalent direct de l'intégration ESLint |
+| 2026-10-25 | `no-useless-assignment` et `typescript/prefer-optional-chain` (nursery) activées ; `react/jsx-key` coupée | Parité avec ESLint ; pas de double signalement (même principe qu'à l'étape 0.5) |
+| 2026-10-25 | Commentaires en `oxlint-disable-next-line`, règle native quand elle existe | ESLint n'est plus là ; le nom ne doit pas laisser croire qu'il l'est |
+| 2026-10-25 | `ClientForm` : paramètre de `onSubmit` annoté plutôt que `TemplateForm` modifié | Seul appel sans `extraSchema` ; `NoInfer` sur `onSubmit` ne change rien sous TS 7 ; à revoir avec `typescript` 7 si d'autres appels suivent |
