@@ -3,7 +3,7 @@ import { Button, Stack } from '@mui/material'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import { useSnackbar } from '@src/contexts/snackbar-context'
 import { useState, type ReactNode } from 'react'
-import { useForm, type DefaultValues, type Resolver, type UseFormReturn } from 'react-hook-form'
+import { useForm, type DefaultValues, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { AnyObjectSchema, InferType } from 'yup'
 
@@ -42,7 +42,7 @@ const FormContainer = <TSchema extends AnyObjectSchema>({
   const [submitError, setSubmitError] = useState<unknown>()
   const form = useForm<InferType<TSchema>>({
     defaultValues,
-    resolver: yupResolver(schema) as unknown as Resolver<InferType<TSchema>>,
+    resolver: yupResolver(schema),
   })
 
   const submit = form.handleSubmit(async (values) => {
