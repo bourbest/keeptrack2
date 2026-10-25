@@ -14,7 +14,7 @@ export type TemplateFormData<TExtraSchema extends AnyObjectSchema> = TemplateFor
 
 export type TemplateFormProps<TExtraSchema extends AnyObjectSchema> = Pick<
   FormContainerProps<AnyObjectSchema>,
-  'mode' | 'submitLabel' | 'successMessage' | 'onCancel' | 'id' | 'hideActions'
+  'mode' | 'submitLabel' | 'successMessage' | 'onCancel' | 'id' | 'hideActions' | 'confirmLeave'
 > & {
   template: FormTemplate
   /** Stored values, by field id; missing ones get their default. */

@@ -77,7 +77,8 @@
   },
   "dialog": {
     "unsavedTitle": "Discard changes?",
-    "unsavedMessage": "Unsaved changes will be lost."
+    "unsavedMessage": "Unsaved changes will be lost.",
+    "discard": "Discard"
   },
   "clients": {
     "archived_one": "{{count}} file archived",
@@ -115,7 +116,11 @@
       "noArchived": "No archived file.",
       "noResult": "No file starts with “{{search}}”."
     },
-    "purged": "Files purged"
+    "purged": "Files purged",
+    "edit": {
+      "createTitle": "New client file",
+      "title": "Edit {{name}}"
+    }
   },
   "documents": {
     "deleted": "Documents deleted"

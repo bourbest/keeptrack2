@@ -2,9 +2,10 @@ import { yupResolver } from '@hookform/resolvers/yup'
 import { Button, Stack } from '@mui/material'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import { showSnackbar } from '@src/providers/snackbar'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useForm, type DefaultValues, type Mode, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { useLeaveConfirmation } from './useLeaveConfirmation'
 import type { AnyObjectSchema, InferType } from 'yup'
 
 export interface FormContainerProps<TSchema extends AnyObjectSchema> {
@@ -28,6 +29,8 @@ export interface FormContainerProps<TSchema extends AnyObjectSchema> {
   id?: string
   /** Renders no action row; pair with `id` to submit from outside. */
   hideActions?: boolean
+  /** Asks before leaving the page with unsaved changes (edit pages; not for dialogs). */
+  confirmLeave?: boolean
   children: (form: UseFormReturn<InferType<TSchema>>) => ReactNode
 }
 
@@ -43,6 +46,7 @@ const FormContainer = <TSchema extends AnyObjectSchema>({
   onCancel,
   id,
   hideActions = false,
+  confirmLeave = false,
   children,
 }: FormContainerProps<TSchema>) => {
   const { t } = useTranslation()
@@ -54,6 +58,11 @@ const FormContainer = <TSchema extends AnyObjectSchema>({
     context,
     resolver,
   })
+  // Read during render: react-hook-form only tracks the formState it sees read. A save navigates while submitting.
+  const { isDirty, isSubmitting } = form.formState
+  useLeaveConfirmation(
+    useCallback(() => confirmLeave && isDirty && !isSubmitting, [confirmLeave, isDirty, isSubmitting]),
+  )
 
   const submit = form.handleSubmit(async (values) => {
     setSubmitError(undefined)

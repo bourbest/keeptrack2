@@ -77,7 +77,8 @@
   },
   "dialog": {
     "unsavedTitle": "Abandonner les modifications ?",
-    "unsavedMessage": "Les modifications non enregistrées seront perdues."
+    "unsavedMessage": "Les modifications non enregistrées seront perdues.",
+    "discard": "Abandonner"
   },
   "clients": {
     "archived_one": "{{count}} dossier archivé",
@@ -115,7 +116,11 @@
       "noArchived": "Aucun dossier archivé.",
       "noResult": "Aucun dossier ne commence par « {{search}} »."
     },
-    "purged": "Dossiers purgés"
+    "purged": "Dossiers purgés",
+    "edit": {
+      "createTitle": "Nouveau dossier client",
+      "title": "Modifier {{name}}"
+    }
   },
   "documents": {
     "deleted": "Documents supprimés"
