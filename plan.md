@@ -72,7 +72,6 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 
 🔬 = à trancher par spike.
 
-- 🔬 **Texte riche** (étape 3, sous-étape 0) : Tiptap contre Quill 2 ; stockage HTML imposé.
 - 🔬 **Glisser-déposer** de l'éditeur : `@dnd-kit`, `pragmatic-drag-and-drop`… (le DnD est conservé).
 - **Notifications** (étape 7) : moment du marquage « lu » (ouverture du document, de l'onglet, clic sur un fichier) ; transport et modèle tranchés à l'étape 2.
 - **Rôles par organisme** (horizon lointain, ne pas bloquer) : rôles = regroupements de droits configurés par organisme ; écran de gestion (étape 10) et multi-organisme (login, données, modèles) à cadrer le moment venu.

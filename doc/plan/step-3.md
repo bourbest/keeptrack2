@@ -40,6 +40,11 @@ Bogues de l'ancienne app corrigés (décision de l'étape) : checkbox-list requi
    - habillage en champ MUI (libellé, erreur, `minHeight`, focus / blur pour `onTouched`) ;
    - détection du contenu vide.
    Lexical écarté (pensé pour JSON, import / export HTML faible). Stockage HTML imposé (base figée). Affichage assaini par DOMPurify quel que soit le choix. Décision au journal.
+   **Fait (2026-10-25) : Tiptap retenu** (voir journal). Conséquences pour la sous-étape 2 :
+   - conversion à l'entrée des listes plates Quill 1 (`li.ql-indent-N`) en listes imbriquées, et extension de retrait des paragraphes gardant la classe `ql-indent-N` (prototype et contenus de test : [`step-3-spike-rich-text.md`](step-3-spike-rich-text.md)) ; tests vitest d'aller-retour sur les contenus du spike ;
+   - vide = `getText().trim() === ''` (`isEmpty` voit `<p><br></p>` comme rempli) ;
+   - StarterKit sans titre, citation, code ni ligne horizontale ; lien sans ouverture au clic, protocoles `http`, `https`, `mailto` ; barre en boutons MUI ; chunk `lazy` (~130 kB gzip) ;
+   - **à vérifier en production** avant de figer les extensions : contenus collés hors barre (`<h1-6>`, `<blockquote>`, `style=`, `ql-size`, `ql-align`, `ql-font`, `<pre>`), sinon perdus à la première modification ; s'il y en a, ajouter les extensions correspondantes.
 1. **Schéma et défauts** (TS pur, `form-engine/`) :
    - `getTemplateSchema(template)` : yup par champ (requis, `max(maxLength)`, `oneOf` archivés compris, bornes `DateOnly`, objet adresse, checkbox-list requise `min(1)`, texte riche vide = vide) ; types sans valeur (`title`, `paragraph`) et inconnus ignorés ; valeurs sous `values`.
    - `getDefaultValues(template, values?)` : défauts par type fusionnés **sous** les valeurs existantes ; date du jour = jour local (`DateOnly`) ; tableau complet `{lineId: {colId: ''}}`.
@@ -72,3 +77,4 @@ Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[3]`
 | 2026-10-25 | Un seul `<TemplateView>` pour la consultation et l'impression | Une saisie désactivée est peu lisible et l'impression demanderait de toute façon un rendu à part ; la mise en page d'impression relève de l'étape 9 |
 | 2026-10-25 | Banc d'essai `/dev/form-engine`, dev seulement | Aucun consommateur avant l'étape 4 ; base de l'aperçu de l'éditeur (étape 8) |
 | 2026-10-25 | Tests : vitest sur la partie TS pure ; pas de Testing Library | Le rendu est vérifié sur le banc d'essai ; à revoir quand l'éditeur (étape 8) apportera de la logique d'interaction |
+| 2026-10-25 | Texte riche : **Tiptap** (spike contre Quill 2) ; HTML standard en sortie, conversion des listes Quill 1 à l'entrée | Les deux relisent tout le HTML Quill 1 de la barre ; Quill 2 écrit soit un format propre (`<ol><li data-list="bullet">`, CSS Quill requis), soit, par `getSemanticHTML`, un HTML où chaque espace devient `&nbsp;` (plus de retour à la ligne), sans correctif à attendre : aucune version de `quill` depuis janvier 2025. Coût de Tiptap : ~30 lignes de conversion testables, +65 kB gzip dans un chunk paresseux |
