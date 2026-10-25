@@ -8,14 +8,20 @@
 - Every variable is `VITE_`-prefixed, present in **both** files and declared `readonly` in `src/vite-env.d.ts` (strings, even for flags).
 - No secrets: everything ends up in the bundle.
 - Each service reads its own variable where it uses it (`http.ts` reads `VITE_API_URL`); no central config object.
+- `VITE_API_MOCK`: `'true'` makes the MSW mock answer the API, in dev builds only (`isMockApi`, `src/api/mock-mode.ts`). To develop against the real backend, set it to `false` and point `VITE_API_URL` at the server. A condition that must drop code from the production build keeps `import.meta.env.DEV` inline (see `main.tsx`): the bundler does not fold a constant imported from another module.
 - Build mode checks use Vite's built-ins (`import.meta.env.DEV`, `MODE`), not a custom variable.
 - Values that must change without a rebuild do not belong in env files.
 
 ## Example
 
 ```
-# .env.development / .env.production
-VITE_API_URL=
+# .env.development
+VITE_API_URL=/api
+VITE_API_MOCK=true
+
+# .env.production
+VITE_API_URL=/api
+VITE_API_MOCK=false
 ```
 
 ```ts

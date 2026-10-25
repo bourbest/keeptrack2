@@ -5,53 +5,64 @@
 ## Rules
 
 - HTTP goes through `http` (`src/api/http.ts`); it throws `HttpError`. Never `fetch` from a component. No axios.
-- Components never call `useQuery` / `useMutation`: one named hook per operation in the domain's `src/api/<domain>-api.ts`, named `use[Action][Resource]` (`useGetClient`, `useArchiveClient`).
+  - `http.getBlob(path)` for a download (`{ blob, filename }` from `Content-Disposition`), saved with `downloadBlob` (`src/api/download-blob.ts`). Never a plain link to the API: errors and 401s would not be handled.
+  - `http.upload(path, file, { onProgress, signal })` for a file: XHR, the only exception to `fetch` (no upload progress with `fetch`).
+  - Every write sends the CSRF token kept at sign-in (`src/api/csrf.ts`); cookies go with `credentials: 'include'`.
+- Components never call `useQuery` / `useMutation`: one named hook per operation in the domain's `src/api/<domain>-api.ts`, named `use[Action][Resource]` (`useGetClient`, `useArchiveClients`).
 - Hooks return the TanStack result as is. Callers destructure and rename, which keeps type narrowing (`data` is defined after an `isPending` check):
   `const { data: client, isPending: isClientPending, error: clientError } = useGetClient(clientId)`
-- One query key factory per domain, `<domain>QueryKeys`, hierarchical, every entry `as const`. Filters go into the key as a typed object, never as a query string.
+- One query key factory per domain, `<domain>QueryKeys`, hierarchical, every entry `as const`, all in `src/api/query-keys.ts` (mutations invalidate other domains' keys; keys in the modules would import each other in cycles). Filters go into the key as a typed object, never as a query string.
 - Pass TanStack's `signal` to `http` so superseded queries cancel.
 - `enabled: false` (not a fake key) while a parameter is unknown.
-- Mutations: `setQueryData` when the server returns the updated resource, otherwise `invalidateQueries` on the narrowest scope that is now stale. Not both on the same key.
+- Mutations: `setQueryData` when the server returns the updated resource, otherwise `invalidateQueries` on the narrowest scope that is now stale. Not both on the same key. The map of what each mutation invalidates is in `doc/plan/step-2.md`.
 - Get the client with `useQueryClient()` inside the hook.
 - Non-critical follow-ups in `onSuccess` go in `try/catch` so the cache update still happens; await every async call.
-- DTOs (`<Resource>Dto`) are private to `src/api/<domain>-api.ts`, never exported. The API module transforms them into the domain model of `src/types/` before data leaves `src/api/`: `_id` → `id`, dates, enums. Mocks produce DTOs, so the transformation runs from day one.
 - Global defaults (`main.tsx`): `staleTime` / `gcTime: Infinity`, no refetch on focus, no retry. Override per query only with a reason (e.g. `refetchInterval` for polling).
 - The default error type is `HttpError` (`src/@types/react-query.d.ts`): no per-hook `TError`.
+
+### DTOs and the old server
+
+- The wire format is the old Express API as is (`../KeepTrack/client/api`); what to fix there goes to `doc/plan/backend.md`.
+- DTOs (`<Resource>Dto`) are private to `src/api/<domain>-api.ts`, never exported. The module converts them into the domain model of `src/types/` before data leaves `src/api/`: dates, enums (`'MANDATORY'` → `'mandatory'`), roles → permissions, the template's flat node list → grids and fields. Shared helpers in `src/api/dto.ts`.
+- **No loss**: the old server's PUT replaces the whole stored document. Attributes the frontend does not model go into the resource's `passthrough` and are sent back unchanged (`passthroughOf`, `withoutReserved`). A conversion change needs its round-trip test (`*-api.test.ts`).
+- Days are `DateOnly` (`'YYYY-MM-DD'`, `src/types/date-only.ts`), timestamps are `Date`. Read a stored day as its UTC date part (`dateOnlyFromIso`), write UTC midnight (`dateOnlyToIso`). Field values in `values` are written as `'YYYY-MM-DD'`: the server turns date fields into timestamps.
+- For a "creation date" template, the caller sets `documentDate` to `today()` (local day), not the server's UTC day.
+
+### Mock
+
+- In dev, MSW answers the API (`src/api/mock/`, `VITE_API_MOCK`, see [env](env.md)): handlers on the old URLs, a seeded database in localStorage, the target rights of `doc/plan/step-2.md`. `api/` does not know whether it talks to the mock or the real server.
+- A new endpoint gets its mock handler in the same change. Mock-only endpoints live under `/__mock/`.
 
 ## Example
 
 ```ts
 // src/api/client-api.ts
-export const clientQueryKeys = {
-  all: ['clients'] as const,
-  lists: () => [...clientQueryKeys.all, 'list'] as const,
-  list: (filters: ClientFilters) => [...clientQueryKeys.lists(), filters] as const,
-  item: (clientId: string) => [...clientQueryKeys.all, 'item', clientId] as const,
+// Not exported: the storage shape stays in the API module.
+interface ClientDto extends DtoRecord {
+  id?: string
+  createdOn?: string
+  modifiedOn?: string
 }
 
-// Not exported: the storage shape stays in the API module.
-type ClientDto = Omit<Client, 'id' | 'birthDate'> & { _id: string; birthDate: string }
-
-const toClient = ({ _id, birthDate, ...rest }: ClientDto): Client => ({
-  ...rest,
-  id: _id,
-  birthDate: parseISO(birthDate),
+export const toClient = (dto: ClientDto): Client => ({
+  id: String(dto.id),
+  createdOn: toDate(String(dto.createdOn)),
+  // …
 })
 
-const getClient = async (clientId: string, signal: AbortSignal) =>
-  toClient(await http.get<ClientDto>(`/clients/${clientId}`, { signal }))
-
 export const useGetClient = (clientId: string) =>
-  useQuery({ queryKey: clientQueryKeys.item(clientId), queryFn: ({ signal }) => getClient(clientId, signal) })
+  useQuery({
+    queryKey: clientQueryKeys.item(clientId),
+    queryFn: async ({ signal }) => toClient(await http.get<ClientDto>(`/client-files/${clientId}`, { signal })),
+    throwOnError: isPageError,
+  })
 
-export const useArchiveClient = () => {
+export const useArchiveClients = () => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (clientId: string) => http.post<ClientDto>(`/clients/${clientId}/archive`).then(toClient),
-    onSuccess: (client) => {
-      queryClient.setQueryData(clientQueryKeys.item(client.id), client)
-      void queryClient.invalidateQueries({ queryKey: clientQueryKeys.lists() })
-    },
+    mutationFn: (clientIds: string[]) => http.post<void>('/client-files/archive', clientIds),
+    meta: { success: 'clients.archived' },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: clientQueryKeys.lists() }),
   })
 }
 ```
@@ -62,8 +73,10 @@ export const useArchiveClient = () => {
 - Inline keys (`['client', id]`) or a second key factory for the same domain.
 - `queryKey: ['clients', searchParams.toString()]`.
 - A module-level `QueryClient` inside hooks.
-- Raw DTOs (`_id`, ISO strings for dates) reaching components, or an exported `…Dto` type.
+- Raw DTOs (ISO strings for dates, `'DRAFT'`, roles) reaching components, or an exported `…Dto` type.
+- A conversion that keeps only the attributes it knows: the next PUT erases the others.
+- `new Date('2024-03-01')` for a day: it is UTC midnight, the previous day west of Greenwich. Use `DateOnly`.
 
 ## Source
 
-Adapted from `react-tanstack-query` and `react-custom-hook-extraction` (continuousai catalog). Deviations: see `doc/plan/step-0.6.md` (journal).
+Adapted from `react-tanstack-query` and `react-custom-hook-extraction` (continuousai catalog). Deviations: see `doc/plan/step-0.6.md` and `doc/plan/step-2.md` (journals).

@@ -13,7 +13,7 @@
 | `components/<Technical>/` | Domain-free building blocks: `Form`, `Dialog`, `Error`, `Layout`, `Auth`                                                 |
 | `components/<Domain>/`    | Domain UI shared by several containers, singular name (`Client`, `Document`)                                             |
 | `form-engine/`            | Dynamic forms: internal types, tree walking, schema and defaults generation, entry / read-only / print rendering         |
-| `api/`                    | `<domain>-api.ts` (DTOs, transformation, query keys, query and mutation hooks), `http`, mocks                            |
+| `api/`                    | `<domain>-api.ts` (DTOs, transformation, query and mutation hooks), `query-keys.ts`, `http`, MSW mock (`mock/`)          |
 | `types/`                  | Domain models (`Client`, `FormTemplate` and its control tree…)                                                           |
 | `errors/`                 | Error types and their text: `HttpError`, `TranslatedError`, `describeError`                                              |
 | `hooks/`                  | Generic hooks (`useRouteParam`)                                                                                          |
