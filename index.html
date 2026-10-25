@@ -1,0 +1,166 @@
+<!doctype html>
+<html translate="no">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/keeptrack-icon-192.png" />
+    <meta name="theme-color" content="#123F63" />
+    <link rel="preload" href="/fonts/poppins-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="manifest" href="/manifest.json" />
+
+    <title>KeepTrack</title>
+  </head>
+  <body>
+    <!-- Boot splash: pure HTML/CSS, paints on the first HTML parse (before the React bundle loads).
+     <AppLoader> fades it out once the app has initialized. Keep as a sibling of #root so React never touches it. -->
+    <div id="app-boot-splash" role="status" aria-label="Loading">
+      <div class="app-boot-splash__lockup">
+        <img class="app-boot-splash__icon" src="/keeptrack-icon-192.png" width="96" height="96" alt="" />
+        <span class="app-boot-splash__brand"
+          ><span class="app-boot-splash__keep">Keep</span><span class="app-boot-splash__track">Track</span></span
+        >
+        <div class="app-boot-splash__progress" aria-hidden="true">
+          <span class="app-boot-splash__bar"></span>
+        </div>
+      </div>
+    </div>
+    <style>
+      /* Self-hosted and preloaded: the wordmark is the only text on the splash, so it may briefly block on it. */
+      @font-face {
+        font-family: 'Poppins';
+        font-style: normal;
+        font-weight: 800;
+        font-display: block;
+        src: url('/fonts/poppins-latin-800-normal.woff2') format('woff2');
+      }
+      #app-boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #ffffff;
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 250ms ease;
+        --keep: #123f63;
+        --accent: #20a17f;
+        --track: rgba(18, 63, 99, 0.12);
+      }
+      #app-boot-splash.app-boot-splash--dark {
+        background: #0f1724;
+        --keep: #ffffff;
+        --track: rgba(255, 255, 255, 0.16);
+      }
+      /* AppLoader toggles this class to fade the splash out (and back in if an init task re-pends). */
+      #app-boot-splash.app-boot-splash--hide {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+          opacity 250ms ease,
+          visibility 0s linear 250ms;
+      }
+      #app-boot-splash .app-boot-splash__lockup {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 24px;
+      }
+      #app-boot-splash .app-boot-splash__icon {
+        display: block;
+        width: 96px;
+        height: 96px;
+        margin-bottom: -8px;
+        animation: app-boot-splash-rise 1s cubic-bezier(0.22, 0.7, 0.2, 1) 0.1s both;
+      }
+      /* The PNG has an opaque white background: show it as an app-icon tile on the dark splash. */
+      #app-boot-splash.app-boot-splash--dark .app-boot-splash__icon {
+        border-radius: 22px;
+      }
+      #app-boot-splash .app-boot-splash__brand {
+        font:
+          800 36px/1 'Poppins',
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        letter-spacing: -0.01em;
+        animation: app-boot-splash-rise 1s cubic-bezier(0.22, 0.7, 0.2, 1) 0.2s both;
+      }
+      #app-boot-splash .app-boot-splash__keep {
+        color: var(--keep);
+      }
+      #app-boot-splash .app-boot-splash__track {
+        color: var(--accent);
+      }
+      #app-boot-splash .app-boot-splash__progress {
+        position: relative;
+        width: 160px;
+        height: 3px;
+        border-radius: 3px;
+        overflow: hidden;
+        background: var(--track);
+        animation: app-boot-splash-fade 0.5s ease 0.5s both;
+      }
+      #app-boot-splash .app-boot-splash__bar {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 40%;
+        border-radius: 3px;
+        background: var(--accent);
+        animation: app-boot-splash-sweep 1.6s ease-in-out infinite;
+      }
+      @keyframes app-boot-splash-rise {
+        0% {
+          opacity: 0;
+          transform: translateY(8px) scale(1.04);
+        }
+        100% {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes app-boot-splash-fade {
+        0% {
+          opacity: 0;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+      @keyframes app-boot-splash-sweep {
+        0% {
+          transform: translateX(-100%);
+        }
+        100% {
+          transform: translateX(250%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #app-boot-splash * {
+          animation: none !important;
+        }
+      }
+    </style>
+    <script>
+      // Stamps when the splash painted — <AppLoader> measures its minimum display window from that — and follows
+      // the color scheme MUI stored (`mui-mode`), falling back to the OS preference.
+      ;(function () {
+        var root = document.getElementById('app-boot-splash')
+        if (!root) return
+        root.setAttribute('data-started-at', String(Date.now()))
+        var mode = localStorage.getItem('mui-mode')
+        var dark = mode === 'dark' || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        root.classList.toggle('app-boot-splash--dark', dark)
+      })()
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

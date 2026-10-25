@@ -1,0 +1,29 @@
+{
+  // Use the project's TypeScript (5.8.x) instead of the one bundled with VS Code,
+  // so the IDE reports the same diagnostics as `pnpm check` (the bundled TS 6.x
+  // flags `baseUrl` as a deprecation error, which blocks F5 debugging).
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  // Start debugging even when the Problems panel has entries.
+  "debug.onTaskErrors": "debugAnyway",
+  "editor.formatOnSaveMode": "modificationsIfAvailable",
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnType": true,
+  "editor.tabSize": 2,
+  "editor.autoClosingBrackets": "always",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "always",
+    "source.organizeImports": "always",
+    "source.sortMembers": "always"
+  },
+  "eslint.enable": true,
+  "eslint.format.enable": true,
+  "eslint.useFlatConfig": true,
+  "files.autoSave": "onFocusChange",
+  "files.trimFinalNewlines": true,
+  "js/ts.format.semicolons": "remove",
+  "js/ts.preferences.quoteStyle": "single",
+  "js/ts.updateImportsOnFileMove.enabled": "always",
+  "js/ts.preferences.autoImportFileExcludePatterns": ["@emotion/react", "i18next"]
+}

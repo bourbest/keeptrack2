@@ -1,0 +1,180 @@
+{
+  "success": "Your operation was successfully completed",
+  "error": "An error occurred during the operation",
+  "serverError": "A server error occurred. Please try again later.",
+  "conflict": "A conflict occurred during the operation. Please reload the page and try again.",
+  "conflictTitle": "Conflicting changes",
+  "conflictReload": "Reload",
+  "back": "Back",
+  "labelSeparator": ":",
+  "next": "Next",
+  "submit": "Submit",
+  "apply": "Apply",
+  "searchSubmit": "Search",
+  "create": "Create",
+  "save": "Save",
+  "delete": "Delete",
+  "cancel": "Cancel",
+  "formSuccess": {
+    "create": "Created successfully",
+    "edit": "Changes saved",
+    "step": "Saved",
+    "delete": "Deleted successfully",
+    "autosave": "Changes saved"
+  },
+  "dialog": {
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "close": "Close",
+    "ok": "OK",
+    "discardTitle": "Discard changes?",
+    "discardMessage": "You have unsaved changes. If you leave, your changes will be lost.",
+    "discardConfirm": "Discard",
+    "discardCancel": "Back to editing"
+  },
+  "field": {
+    "optional": "(optional)",
+    "clear": "Clear"
+  },
+  "chipsField": {
+    "invalidValue": "Invalid value"
+  },
+  "dialogSelect": {
+    "placeholder": "Select…",
+    "unresolved": "Unknown (#{{id}})",
+    "remove": "Remove {{label}}"
+  },
+  "actionList": {
+    "openActions": "Open actions"
+  },
+  "appLoader": {
+    "loading": "Getting things ready…"
+  },
+  "fieldReadyGate": {
+    "fillPrerequisitesFirst": "Fill in {{fields}} first.",
+    "waitingForPrerequisites": "Waiting for {{fields}} to load…"
+  },
+  "resourceContainer": {
+    "notFoundTitle": "Page not found",
+    "notFoundMessage": "The resource you are looking for does not exist or is no longer available."
+  },
+  "splitContainer": {
+    "showAside": "Show side panel",
+    "hideAside": "Hide side panel"
+  },
+  "access": {
+    "forbiddenTitle": "Access denied",
+    "forbiddenMessage": "You do not have permission to view this page."
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "message": "This page stopped working unexpectedly. Reloading usually fixes it.",
+    "reload": "Reload the page"
+  },
+  "systemBanner": {
+    "environment": "You are viewing the {{env}} environment.",
+    "versionStale": "A new version of the application is available.",
+    "reload": "Reload"
+  },
+  "theme": {
+    "auto": "Auto Mode",
+    "light": "Light Mode",
+    "dark": "Dark Mode"
+  },
+  "dataGrid": {
+    "previous": "Previous",
+    "next": "Next",
+    "firstPage": "First page",
+    "goToPage": "Go to page {{page}}",
+    "rowsPerPage": "Rows per page",
+    "range": "Showing {{from}} to {{to}}",
+    "noResults": "No results",
+    "noResultsForFilter": "No results match the current filters",
+    "noItemsOnPage": "No items on this page — go back to the previous page",
+    "actions": "Actions",
+    "openActions": "Open actions",
+    "selectAll": "Select all",
+    "clearSelection": "Clear selection",
+    "selectedCount": "{{count}} selected",
+    "selectRow": "Select row {{rowIndex}}",
+    "selectGroup": "Select group {{groupIndex}}",
+    "expandGroup": "Expand group {{groupIndex}}",
+    "collapseGroup": "Collapse group {{groupIndex}}",
+    "moreChips": "{{count}} more: {{labels}}",
+    "openReference": "Open {{reference}}",
+    "selection": "Selection",
+    "details": "Details",
+    "rowDetail": "Row {{rowIndex}} details",
+    "columns": "Columns",
+    "showColumns": "Show columns",
+    "toolbar": "Table controls"
+  },
+  "dataGridPage": {
+    "filters": "Filters",
+    "clearFilters": "Clear all",
+    "resetFilters": "Reset to default",
+    "searchPlaceholder": "Search…",
+    "clearSearch": "Clear search",
+    "activeFilterCount": "{{count}} active filter",
+    "activeFilterCount_other": "{{count}} active filters",
+    "removeFilter": "Remove {{label}} filter"
+  },
+  "selectDialog": {
+    "searchPlaceholder": "Search…",
+    "confirm": "Confirm",
+    "noResults": "No results",
+    "loadError": "Could not load the list. Please try again.",
+    "selectedCount": "{{count}} selected",
+    "selectedCount_other": "{{count}} selected"
+  },
+  "radioTable": {
+    "noOptions": "No options available"
+  },
+  "progressTabs": {
+    "stepXofN": "Step {{current}} of {{total}}",
+    "overall": "Overall",
+    "statusActive": "Current",
+    "statusDone": "Completed",
+    "statusPending": "Not started",
+    "statusError": "Error",
+    "viewing": "Viewing"
+  },
+  "enumStepper": {
+    "title": "Progress",
+    "progress": "{{current}} of {{total}}",
+    "completed": "Completed",
+    "current": "Current",
+    "blocked": "Needs attention",
+    "rejected": "Rejected",
+    "pending": "Pending"
+  },
+  "navigation": "Navigation",
+  "openNavigation": "Open navigation",
+  "toggleNavigation": "Toggle navigation",
+  "closeNavigation": "Close navigation",
+  "expand": "Expand",
+  "collapse": "Collapse",
+  "logout": "Logout",
+  "profile": "Profile",
+  "search": {
+    "trigger": "Search",
+    "placeholder": "Search pages…",
+    "noResults": "No matching pages",
+    "hints": {
+      "navigate": {
+        "keys": "↑↓",
+        "label": "to navigate"
+      },
+      "open": {
+        "keys": "↵",
+        "label": "to open"
+      },
+      "close": {
+        "keys": "esc",
+        "label": "to close"
+      }
+    },
+    "clear": "Clear search"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "menus": {
+    "appTitle": "KeepTrack",
+    "examples": "Exemple"
+  },
+  "login": {
+    "title": "Connexion",
+    "subtitle": "Connectez-vous pour continuer",
+    "username": "Nom d'utilisateur",
+    "password": "Mot de passe",
+    "submit": "Se connecter",
+    "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide",
+    "mockHint": "Données simulées : n'importe quel nom d'utilisateur, mot de passe « ok »"
+  },
+  "example": {
+    "title": "Exemple",
+    "editTitle": "Modifier la fiche",
+    "backToList": "Exemple",
+    "searchPlaceholder": "Rechercher par nom, courriel ou ville",
+    "saved": "Fiche {{name}} enregistrée",
+    "fields": {
+      "id": "No",
+      "fullName": "Nom",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "email": "Courriel",
+      "phone": "Téléphone",
+      "address": "Adresse",
+      "city": "Ville",
+      "province": "Province",
+      "postalCode": "Code postal",
+      "createdOn": "Créé le"
+    },
+    "sections": {
+      "identity": "Identité",
+      "contact": "Coordonnées"
+    }
+  },
+  "provinces": {
+    "AB": "Alberta",
+    "BC": "Colombie-Britannique",
+    "MB": "Manitoba",
+    "NB": "Nouveau-Brunswick",
+    "NL": "Terre-Neuve-et-Labrador",
+    "NS": "Nouvelle-Écosse",
+    "NT": "Territoires du Nord-Ouest",
+    "NU": "Nunavut",
+    "ON": "Ontario",
+    "PE": "Île-du-Prince-Édouard",
+    "QC": "Québec",
+    "SK": "Saskatchewan",
+    "YT": "Yukon"
+  }
+}

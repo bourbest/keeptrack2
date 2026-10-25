@@ -1,0 +1,9 @@
+# Wait 7 days before installing newly published versions.
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  - '@types/*'
+
+strictDepBuilds: false
+allowBuilds: { '@swc/core': true, esbuild: true, core-js-pure: false, unrs-resolver: false }
+
+blockExoticSubdeps: true

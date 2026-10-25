@@ -1,0 +1,36 @@
+{
+  // Based on https://www.npmjs.com/package/@tsconfig/vite-react
+  "compilerOptions": {
+    "target": "ESNext",
+    "useDefineForClassFields": true,
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* Native Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true,
+    "forceConsistentCasingInFileNames": true,
+
+    "baseUrl": "./",
+    // `@ds/*` is the design system copied from Iceberg.Common under src/design-system.
+    "paths": {
+      "@src/*": ["./src/*"],
+      "@ds/core/*": ["./src/design-system/core/*"],
+      "@ds/ui": ["./src/design-system/ui/index.ts"]
+    }
+  },
+  "include": ["./src", "./eslint.config.mts", "./vite.config.ts"],
+  "exclude": ["./node_modules", "./dist"]
+}

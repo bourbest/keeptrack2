@@ -1,0 +1,54 @@
+{
+  "menus": {
+    "appTitle": "KeepTrack",
+    "examples": "Example"
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Sign in to continue",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in",
+    "invalidCredentials": "Invalid username or password",
+    "mockHint": "Mock data: any username, password \"ok\""
+  },
+  "example": {
+    "title": "Example",
+    "editTitle": "Edit record",
+    "backToList": "Example",
+    "searchPlaceholder": "Search by name, email or city",
+    "saved": "Record {{name}} saved",
+    "fields": {
+      "id": "No",
+      "fullName": "Name",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address",
+      "city": "City",
+      "province": "Province",
+      "postalCode": "Postal code",
+      "createdOn": "Created on"
+    },
+    "sections": {
+      "identity": "Identity",
+      "contact": "Contact information"
+    }
+  },
+  "provinces": {
+    "AB": "Alberta",
+    "BC": "British Columbia",
+    "MB": "Manitoba",
+    "NB": "New Brunswick",
+    "NL": "Newfoundland and Labrador",
+    "NS": "Nova Scotia",
+    "NT": "Northwest Territories",
+    "NU": "Nunavut",
+    "ON": "Ontario",
+    "PE": "Prince Edward Island",
+    "QC": "Quebec",
+    "SK": "Saskatchewan",
+    "YT": "Yukon"
+  }
+}
