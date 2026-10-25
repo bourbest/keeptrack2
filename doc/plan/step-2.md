@@ -30,6 +30,37 @@
    - Règles de droits **cibles** (trous corrigés, voir matrice).
 6. **Doc et i18n** : `data-fetching.md` (DTO = ancien contrat, conversion sans perte, `DateOnly`, `http.upload` / `getBlob`, mock MSW), `env.md` si nouvelle variable, `CLAUDE.md` (« Currently mocked (MSW) »), clés fr/en (`enum.organismRole`, actions mock).
 
+Réalisé (2026-10-25, sur `master`, un commit par sous-étape) :
+
+- 0. MSW **3.0.3** (pas 2) + `@faker-js/faker` 10. Plugin `msw/vite` : worker servi par Vite en dev, émis seulement si `virtual:msw` survit à la garde ; rien dans `public/`. Spike (page jetable, upload XHR de 20 Mo) : à travers le worker, `upload.loadstart` puis la réponse, **ni `upload.progress` ni `upload.load`** → progression testable seulement contre le vrai backend ; `http.upload` se fie à `xhr.onload`.
+- 1. `http` : `credentials: 'include'`, `x-csrf-token` relu à chaque écriture (`api/csrf.ts`, localStorage), `getBlob` (`{ blob, filename }`, `filename*=` RFC 5987 compris), `upload` (XHR PUT multipart, partie `file`, via `withSession`), `delete(path, body)` (lots d'ids), `fromServerRoot` (l'`uri` d'un fichier est hors `/api`), `withoutSession` (voir journal) ; `downloadBlob` dans `api/download-blob.ts`.
+- 2. `src/types/` : `date-only.ts` (+ tests), `common.ts` (`Labels`, `Passthrough`, `Page`, `PageRequest`, `Unsaved`), `field-value.ts`, `form-template.ts`, `client.ts` (+ `PurgeCandidate`), `client-document.ts`, `uploaded-file.ts`, `client-link.ts`, `subscription.ts`, `notification.ts` (+ `NotificationCounts`), `account.ts` (+ `BlockedFile`), `form-shortcut.ts`, `organism-role.ts`, `report.ts`. `User` : `email` retiré (absent de l'ancien serveur), `username` et `organismRole` ajoutés ; le menu profil montre le nom d'utilisateur.
+- 3. Conversions dans chaque `api/<domaine>-api.ts`, helpers dans `api/dto.ts`, rôles ↔ droits dans `api/roles.ts`. Seed des modèles (`mock/seed/form-templates.ts` : système avec révisions de production, « Suivi de rencontre » couvrant tous les contrôles et cas limites dont un nœud `file` mort, « Inscription » sans lien ni brouillon, un modèle archivé) et des comptes. vitest : aller-retour des 5 modèles et des 150 clients du seed, normalisations, nœuds non modélisés, document, compte (rôle inconnu, `email`), notifications (sujet, compteurs), `DateOnly`.
+- 4. 12 modules : auth, client (liste paginée, fiche, mes clients, archive / restore / delete, purge, export), form-template, document (« supprimer » = archiver, comme l'ancien serveur), uploaded-file (2 temps + nettoyage, renommer, supprimer, télécharger), client-link, subscription, notification (polling 5 min + focus, `select` pour les compteurs, lecture optimiste avec retour arrière), account (+ archive / restore, dossiers bloqués), form-shortcut, report, organism-role. `useOrganismRoleLabel` dans `components/Account/`. Clés et invalidations selon la carte.
+- 5. Mock : `mock/kit.ts` (latence `delay()`, CSRF puis session comme l'ancien ordre des middlewares, erreurs `{ message, errors }`, pagination, droits), `db.ts` (localStorage `keeptrack.mock-db.v1`, contenus en mémoire), `validation.ts` (valeurs contre le modèle, structure du modèle), `effects.ts` (notifications aux abonnés, cascade, purge, `clientType`), handlers par domaine, `seed/seed.ts` (faker fr_CA, graine fixe, dates relatives à `now`). Démarré dans `main.tsx` avant le rendu. Menu profil (mock seulement) : « Simuler l'expiration », « Réinitialiser les données mock ».
+- 6. `data-fetching.md` réécrit (ancien contrat, DTO sans perte, `DateOnly`, `getBlob` / `upload`, mock), `env.md` (`VITE_API_MOCK`, garde `DEV` en ligne), `permissions.md` (comptes mock), `structure.md`, `CLAUDE.md`. Tests des règles du mock (validation, purge, cascade).
+- Vérifications : `pnpm check`, `pnpm lint`, `pnpm build` (aucune trace de MSW, faker ni du worker dans `dist/`), vitest 27 tests OK. Test dans Chrome contre le mock : login admin par l'UI ; par script (statuts seulement) : pagination, recherche, archivés, CSRF absent → 403, tri invalide → 400, document invalide → 400 par champ, `clientId` requis si MANDATORY, auteur posé, lien vers soi / en double → 400, exports CSV ; login refusé / désactivé → 401 distincts ; droits de `saisie` (403 partout sauf modèles, ses propres documents) et d'`intervenant` (dossiers bloqués absents de la liste, 403 sur fiche, documents, liens ; comptes 403) ; upload 2 temps + téléchargement ; suppression en cascade (fiche 404, liens et fichier disparus) ; session expirée → 401 même sur une écriture ; reconnexion par la modale (bon et mauvais mot de passe) ; réinitialisation des données.
+
+Écarts :
+
+- MSW 3 et son plugin Vite au lieu de MSW 2 + `msw init` (version courante, worker hors du dépôt et hors du build de prod).
+- Clés de requête dans `api/query-keys.ts` (une fabrique par domaine), pas dans chaque module : voir journal.
+- Pas de requête « profil » : l'ancien serveur n'a pas de `GET /authenticate` (le `resume()` de l'ancien front appelait une route absente) ; l'utilisateur reste celui reçu au login, gardé en localStorage.
+- Valeurs de champ converties sans le modèle (voir journal).
+- Actions mock par des routes `/__mock/*` passant par `http`, pas par un import du code mock depuis `components/`.
+- Comptes mock : « tout autre nom = tous les droits » retiré (un vrai serveur ne connaît pas les comptes inexistants) ; `coordo` ajouté (gestion des modèles, rapports, comptes, rôle inconnu `legacyRole`, `email` hérité).
+- Bogues de l'étape 0 révélés par le vrai cycle HTTP : la modale de reconnexion se connectait avec `user.id` (le mock de l'étape 0 confondait id et nom d'utilisateur) et un refus y bloquait tout (le 401 du login attendait la modale elle-même) → `username` et `withoutSession`.
+- Le build de production embarquait le mock : `isMockApi` importé n'est pas replié par rolldown → `import.meta.env.DEV &&` en ligne dans `main.tsx`.
+- Clés `enum.organismRole.*` : `ADJ.ADM` lu `ADJ_ADM` (i18next coupe les clés sur `.`).
+- Ajouts hors liste : archive / restore des comptes et des modèles (routes existantes), `useUpdateFile`, `useDownloadFile`.
+
+Reports :
+
+- Progression d'upload : à vérifier contre le vrai backend (étape 5 ou 12).
+- Test manuel des profils autres qu'admin par l'UI : fait par appels directs à l'API mock, pas par l'interface (pages encore vides).
+- Avertissement de taille de chunk (> 500 kB) au build : préexistant (810 kB avant l'étape), à traiter avec le `lazy` des pages lourdes.
+- Seed : les dossiers « purgeables » sont tous archivés ; un purgeable actif serait un meilleur cas limite (ajout trivial si l'étape 10 le demande).
+
 ## Matrice des droits appliquée par le mock (spec du backend)
 
 | Ressource | Lecture | Écriture |
@@ -92,3 +123,10 @@ Trous et défauts de l'ancien serveur relevés à cette étape (sécurité, cont
 | 2026-10-25 | Exports : `http.getBlob` + `downloadBlob` ; le mock renvoie un CSV | Erreurs et 401 gérés (un lien direct afficherait du JSON) ; la mise en forme Excel est de la logique serveur |
 | 2026-10-25 | Rôles d'organisme : liste depuis `/list-options`, libellé i18n avec repli sur le nom en base puis le code | La base reste la source des valeurs ; anglais ; anciens `authorRole` toujours affichables |
 | 2026-10-25 | Couche API complète à l'étape 2 (hooks et invalidations inclus) pour les 11 domaines | Contrat figé par l'ancien serveur, faible risque ; la carte d'invalidation n'existe vraiment que dans les hooks ; les étapes 4–11 ne font que de l'UI |
+| 2026-10-25 | Valeurs de champ converties sans le modèle : lecture, un horodatage ISO complet devient un `DateOnly` ; écriture, le `DateOnly` part tel quel (`'YYYY-MM-DD'`) | Le serveur valide les valeurs contre le modèle et fait `new Date(value)` sur les champs date (sapin), soit minuit UTC : même stockage que l'écriture explicite ; évite de charger le modèle dans chaque conversion (listes de clients, documents de plusieurs modèles). Risque accepté : un texte saisi au format horodatage ISO complet serait lu comme une date |
+| 2026-10-25 | Clés de requête dans `api/query-keys.ts`, une fabrique par domaine | Les invalidations traversent les domaines (suppression d'un client → liens, notifications, blocages…) et les modules s'importent déjà pour `toClient` : des clés dans les modules formeraient des cycles (`import-x/no-cycle`) |
+| 2026-10-25 | Sac `passthrough` par ressource ; clés réservées préfixées `#` pour ce qu'un convertisseur met de côté (nœuds non modélisés, rôles inconnus), retirées avant l'envoi | Un seul mécanisme sans perte pour tout ; les nœuds de type inconnu (`file`) ou hors grille et les rôles inconnus repartent tels quels |
+| 2026-10-25 | MSW 3 avec le plugin `msw/vite` ; démarrage dans `main.tsx` sous `import.meta.env.DEV && isMockApi` (garde `DEV` en ligne), variable `VITE_API_MOCK` | Worker hors du dépôt et absent du build ; brancher le vrai backend = `VITE_API_MOCK=false` + `VITE_API_URL`. La garde importée n'était pas repliée par rolldown : le mock partait en production |
+| 2026-10-25 | Actions de dev (expiration de session, réinitialisation) par des routes `/__mock/*` passant par `http` | Le menu profil n'importe pas de code mock ; l'expiration teste le vrai cycle 401 → modale → rejeu, CSRF compris |
+| 2026-10-25 | La connexion passe par `http` sans `withSession` (`withoutSession`) | Un 401 au login = identifiants refusés, pas session expirée ; sinon la modale de reconnexion s'attend elle-même |
+| 2026-10-25 | Session mock = « cookie » d'utilisateur et jeton CSRF séparés en localStorage ; CSRF vérifié avant la session | Ordre des middlewares de l'ancien serveur : une session expirée répond 401 (rejouable), pas 403 |

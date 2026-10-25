@@ -30,7 +30,7 @@ Document vivant, mis à jour à chaque session. Chaque étape fait l'objet d'un 
 ### Nouvelle application (état actuel)
 
 - Vite + React 19 + TypeScript, TanStack Query, MUI 9 (sans MUI X pour l'instant), react-hook-form + yup, react-router 8, i18next fr/en. Pas de design system : MUI brut + thème « Fresh » (`src/theme/`) + blocs maison (formulaires, dialogs, erreurs, coquille ; voir `CLAUDE.md`).
-- Déjà en place : coquille (AppBar, drawer, navigation, menu profil, langue/thème), login mock (`AuthProvider`, session en localStorage), `ProtectedRoute`, client `http` (fetch), toasts, page d'erreur / 404, accueil vide.
+- Déjà en place : coquille (AppBar, drawer, navigation, menu profil, langue/thème), login (`AuthProvider`, session en localStorage), `ProtectedRoute`, client `http` (fetch, CSRF, upload XHR, téléchargements), toasts, page d'erreur / 404, accueil vide ; couche API complète des 11 domaines sur l'ancien contrat, mock MSW (étape 2).
 
 ## Inventaire fonctionnel (par domaine)
 
@@ -55,7 +55,7 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 0.5. ✅ [**Mise à jour des packages**](doc/plan/step-0.5.md) : Vite 8, TS 6, ESLint 10, react-router 8, i18next 26, `@hookform/resolvers` 6, MUI 9.
 0.6. ✅ [**Conventions d'équipe**](doc/plan/step-0.6.md) : catalogue continuousai trié, conventions dans `doc/conventions/`.
 1. ✅ [**Découpage et conventions**](doc/plan/step-1.md) : `form-engine/`, `*-paths.ts`, frontières par lint, `structure.md`.
-2. 🟨 [**Modèle de domaine et API mock**](doc/plan/step-2.md) : ancien contrat Express en DTO, domaine propre, couche API complète, mock MSW, `DateOnly`, CSRF / upload XHR / blob dans `http`.
+2. ✅ [**Modèle de domaine et API mock**](doc/plan/step-2.md) : ancien contrat Express en DTO, domaine propre, couche API complète, mock MSW, `DateOnly`, CSRF / upload XHR / blob dans `http`.
 3. ⬜ **Moteur de formulaires dynamiques** : rendu d'un modèle, génération du schéma de validation, mode lecture seule / impression. Bloquant pour 4, 5, 6, 9.
 4. ⬜ **Clients** : liste, création/édition, fiche, archivage/restauration/suppression, export.
 5. ⬜ **Dossier client** : notes d'évolution, documents, fichiers (upload), liens entre dossiers.
@@ -78,8 +78,8 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 - **Notifications** (étape 7) : moment du marquage « lu » (ouverture du document, de l'onglet, clic sur un fichier) ; transport et modèle tranchés à l'étape 2.
 - **Rôles par organisme** (horizon lointain, ne pas bloquer) : rôles = regroupements de droits configurés par organisme ; écran de gestion (étape 10) et multi-organisme (login, données, modèles) à cadrer le moment venu.
 - **Durée et renouvellement de session** côté backend (étape 12) ; l'ancienne app : JWT 24 h.
-- **Fichiers** (étape 5) : aperçu, limite de taille, types acceptés ; contrat et progression (XHR) tranchés à l'étape 2.
+- **Fichiers** (étape 5) : aperçu, limite de taille, types acceptés ; contrat et progression (XHR) tranchés à l'étape 2 ; la progression n'est pas émise à travers MSW, à vérifier contre le vrai backend.
 - 🔬 **Impression** : CSS print sur une page dédiée vs génération PDF.
 - **Navigation retour sans `?backTo=`** (étape 4) : fil d'Ariane / `PageHeader`, retour vers la liste avec ses filtres (désormais dans l'URL, décidé en 0.6), cas du lien direct.
 - 🔬 **oxlint + tsgolint** à la place d'ESLint : seule voie propre vers TS 7 (règles typées via TS 7) ; couverture d'import-x et du plugin TanStack Query à vérifier. Pas avant que le besoin (vitesse, pérennité) se fasse sentir.
-- **Tests** : niveau visé au-delà du minimum (vitest sur les conversions DTO et les règles du mock dès l'étape 2, moteur de formulaires à l'étape 3).
+- **Tests** : niveau visé au-delà du minimum (vitest en place depuis l'étape 2 : conversions DTO, `DateOnly`, règles du mock ; moteur de formulaires à l'étape 3).
