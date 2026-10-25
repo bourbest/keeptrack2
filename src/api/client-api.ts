@@ -145,6 +145,23 @@ export const useGetClients = (filters: ClientFilters, page: PageRequest) =>
     placeholderData: keepPreviousData,
   })
 
+const SEARCH_RESULT_COUNT = 10
+
+/**
+ * The first active files whose full name starts with `search`, open to every account (quick entry); disabled while
+ * `search` is empty, like the old app's search.
+ */
+export const useSearchClients = (search: string) => {
+  const filters: ClientFilters = { search: search.trim(), isArchived: false }
+  const page: PageRequest = { page: 1, pageSize: SEARCH_RESULT_COUNT }
+  return useQuery({
+    queryKey: clientQueryKeys.list(filters, page),
+    queryFn: ({ signal }) => getClients(filters, page, signal),
+    enabled: filters.search !== '',
+    placeholderData: keepPreviousData,
+  })
+}
+
 /** Disabled while `clientId` is unknown. */
 export const useGetClient = (clientId: string | undefined) =>
   useQuery({

@@ -61,9 +61,10 @@ const CLIENT_LIST_COLUMNS: [string, (client: StoredClient) => unknown][] = [
 
 export const clientHandlers = [
   mockApi.get('/client-files', ({ db, user, query }) => {
-    requireRole(user, ROLES.access)
-    const isArchived = archivedFilter(query)
     const search = normalize(query.get('contains') ?? '')
+    // A search is open to every account: quick entry picks the client of a document. The list is not.
+    if (!search) requireRole(user, ROLES.access)
+    const isArchived = archivedFilter(query)
     const clients = db.clients.filter(
       (client) =>
         client.isArchived === isArchived &&

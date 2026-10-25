@@ -205,8 +205,6 @@
       "otherFile": "Dossier à lier",
       "create": "Créer le lien",
       "created": "Lien créé",
-      "searching": "Recherche…",
-      "noResult": "Aucun dossier actif ne commence par ce nom",
       "self": "Ce dossier",
       "alreadyLinked": "Déjà lié",
       "remove": "Retirer le lien",
@@ -298,5 +296,10 @@
       "draft": "Brouillon",
       "complete": "Complété"
     }
+  },
+  "clientSearch": {
+    "searching": "Recherche…",
+    "noResult": "Aucun dossier actif ne commence par ce nom",
+    "typeToSearch": "Tapez le début du prénom"
   }
 }
