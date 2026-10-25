@@ -155,6 +155,22 @@
       "showLess": "Afficher moins",
       "deleteTitle": "Supprimer la note du {{date}} ?",
       "deleteMessage": "La note ne sera plus visible dans le dossier."
+    },
+    "documents": {
+      "create": "Nouveau document",
+      "createTitle": "Nouveau document",
+      "template": "Modèle",
+      "noTemplate": "Aucun modèle",
+      "empty": "Aucun document.",
+      "date": "Date",
+      "author": "Auteur",
+      "selectAll": "Sélectionner tous les documents supprimables",
+      "select": "Sélectionner {{name}}",
+      "cannotDelete": "Vous ne pouvez pas supprimer ce document",
+      "deleteTitle_one": "Supprimer ce document ?",
+      "deleteTitle_other": "Supprimer ces {{count}} documents ?",
+      "deleteMessage_one": "Il ne sera plus visible dans le dossier.",
+      "deleteMessage_other": "Ils ne seront plus visibles dans le dossier."
     }
   },
   "documents": {

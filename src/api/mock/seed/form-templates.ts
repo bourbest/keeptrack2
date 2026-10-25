@@ -516,10 +516,59 @@ export const oldSurveyTemplate: StoredFormTemplate = {
   modifiedOn: '2020-01-15T12:00:00.000Z',
 }
 
+// Production has more than twenty client-linked templates: enough to need a search when creating a document.
+const SMALL_TEMPLATE_NAMES = [
+  'Accueil et évaluation des besoins',
+  "Plan d'intervention",
+  "Révision du plan d'intervention",
+  'Bilan de fin de suivi',
+  'Demande de service',
+  'Référence vers un partenaire',
+  'Accompagnement au logement',
+  'Accompagnement médical',
+  'Accompagnement juridique',
+  "Soutien à la recherche d'emploi",
+  'Aide alimentaire',
+  'Aide financière ponctuelle',
+  'Atelier de groupe',
+  'Consentement à la communication',
+  'Évaluation du risque',
+  'Intervention de crise',
+  'Rencontre familiale',
+  'Suivi téléphonique',
+  'Visite à domicile',
+  'Zoothérapie',
+]
+
+export const smallTemplates: StoredFormTemplate[] = SMALL_TEMPLATE_NAMES.map((name, index) => ({
+  id: `6a1f${String(100 + index).padStart(20, '0')}`,
+  name,
+  isArchived: false,
+  clientLink: 'MANDATORY',
+  documentStatus: index % 2 ? 'NO_DRAFT' : 'USE_DRAFT',
+  documentDate: 'SET_BY_USER',
+  documentDateLabels: labels('Date', 'Date'),
+  fields: [
+    { id: 'c1', controlType: 'grid', columnCount: 1, order: 0, parentId: 'c0' },
+    {
+      id: 'c2',
+      controlType: 'textarea',
+      labels: labels('Observations', 'Observations'),
+      required: false,
+      maxLength: null,
+      order: 0,
+      parentId: 'c1',
+    },
+  ],
+  createdOn: SEED_DATE,
+  modifiedOn: SEED_DATE,
+}))
+
 export const seedFormTemplates: StoredFormTemplate[] = [
   clientFormTemplate,
   evolutiveNoteTemplate,
   meetingTemplate,
   registrationTemplate,
   oldSurveyTemplate,
+  ...smallTemplates,
 ]

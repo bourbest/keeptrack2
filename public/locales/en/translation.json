@@ -155,6 +155,22 @@
       "showLess": "Show less",
       "deleteTitle": "Delete the note of {{date}}?",
       "deleteMessage": "The note will no longer be visible in the file."
+    },
+    "documents": {
+      "create": "New document",
+      "createTitle": "New document",
+      "template": "Template",
+      "noTemplate": "No template",
+      "empty": "No documents.",
+      "date": "Date",
+      "author": "Author",
+      "selectAll": "Select all deletable documents",
+      "select": "Select {{name}}",
+      "cannotDelete": "You cannot delete this document",
+      "deleteTitle_one": "Delete this document?",
+      "deleteTitle_other": "Delete these {{count}} documents?",
+      "deleteMessage_one": "It will no longer be visible in the file.",
+      "deleteMessage_other": "They will no longer be visible in the file."
     }
   },
   "documents": {
