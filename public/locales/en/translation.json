@@ -60,7 +60,8 @@
     "max": "Must be at most {{max}}",
     "integer": "Must be a whole number",
     "dateMin": "Date is too early",
-    "dateMax": "Date is too late"
+    "dateMax": "Date is too late",
+    "url": "Invalid address: start with http://, https:// or mailto:"
   },
   "errors": {
     "title": "Something went wrong",
@@ -108,6 +109,33 @@
     "archived": "Accounts disabled",
     "restored": "Accounts enabled",
     "filesUnblocked": "Files unblocked"
+  },
+  "richText": {
+    "toolbar": "Formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "strike": "Strikethrough",
+    "orderedList": "Numbered list",
+    "bulletList": "Bulleted list",
+    "outdent": "Decrease indent",
+    "indent": "Increase indent",
+    "link": "Link",
+    "clear": "Clear formatting",
+    "linkTitle": "Link",
+    "linkUrl": "Address (empty to remove the link)"
+  },
+  "formEngine": {
+    "yes": "Yes",
+    "no": "No",
+    "address": {
+      "civicNumber": "Number",
+      "streetName": "Street",
+      "app": "Apt.",
+      "city": "City",
+      "postalCode": "Postal code",
+      "appShort": "apt. {{app}}"
+    }
   },
   "enum": {
     "organismRole": {

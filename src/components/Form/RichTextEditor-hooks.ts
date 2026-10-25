@@ -1,0 +1,61 @@
+import { useEditor } from '@tiptap/react'
+import { useEffect, useMemo, useRef } from 'react'
+import { fromQuillHtml } from './quill-html'
+import { richTextExtensions } from './rich-text-extensions'
+
+export interface RichTextEditorOptions {
+  value: string
+  onChange: (html: string) => void
+  onBlur: () => void
+  /** Receives `{ focus }`, for react-hook-form to focus the field on error. */
+  inputRef: (instance: { focus: () => void }) => void
+  label: string
+  disabled?: boolean
+  invalid?: boolean
+}
+
+/**
+ * A Tiptap editor bound to an HTML value. It emits `''` when it holds no text, and only on user edits: an untouched
+ * Quill value stays as stored. A value changed from outside (form reset) is loaded again.
+ */
+export const useRichTextEditor = ({
+  value,
+  onChange,
+  onBlur,
+  inputRef,
+  label,
+  disabled,
+  invalid,
+}: RichTextEditorOptions) => {
+  const emittedRef = useRef(value)
+  // Stable: a new object would make Tiptap update the editor's options on every render.
+  const editorProps = useMemo(
+    () => ({
+      attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': label, 'aria-invalid': String(!!invalid) },
+    }),
+    [label, invalid],
+  )
+  const editor = useEditor({
+    extensions: richTextExtensions,
+    content: fromQuillHtml(value),
+    editable: !disabled,
+    editorProps,
+    onUpdate: ({ editor: e }) => {
+      emittedRef.current = e.getText().trim() === '' ? '' : e.getHTML()
+      onChange(emittedRef.current)
+    },
+    onBlur,
+  })
+
+  useEffect(() => {
+    if (value === emittedRef.current) return
+    emittedRef.current = value
+    editor.commands.setContent(fromQuillHtml(value), { emitUpdate: false })
+  }, [editor, value])
+
+  useEffect(() => editor.setEditable(!disabled, false), [editor, disabled])
+
+  useEffect(() => inputRef({ focus: () => editor.commands.focus() }), [editor, inputRef])
+
+  return editor
+}

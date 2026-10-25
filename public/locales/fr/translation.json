@@ -60,7 +60,8 @@
     "max": "Doit être au plus {{max}}",
     "integer": "Doit être un nombre entier",
     "dateMin": "Date trop ancienne",
-    "dateMax": "Date trop récente"
+    "dateMax": "Date trop récente",
+    "url": "Adresse invalide : commencez par http://, https:// ou mailto:"
   },
   "errors": {
     "title": "Une erreur est survenue",
@@ -108,6 +109,33 @@
     "archived": "Comptes désactivés",
     "restored": "Comptes réactivés",
     "filesUnblocked": "Dossiers débloqués"
+  },
+  "richText": {
+    "toolbar": "Mise en forme",
+    "bold": "Gras",
+    "italic": "Italique",
+    "underline": "Souligné",
+    "strike": "Barré",
+    "orderedList": "Liste numérotée",
+    "bulletList": "Liste à puces",
+    "outdent": "Diminuer le retrait",
+    "indent": "Augmenter le retrait",
+    "link": "Lien",
+    "clear": "Effacer la mise en forme",
+    "linkTitle": "Lien",
+    "linkUrl": "Adresse (vide pour retirer le lien)"
+  },
+  "formEngine": {
+    "yes": "Oui",
+    "no": "Non",
+    "address": {
+      "civicNumber": "Numéro",
+      "streetName": "Rue",
+      "app": "App.",
+      "city": "Ville",
+      "postalCode": "Code postal",
+      "appShort": "app. {{app}}"
+    }
   },
   "enum": {
     "organismRole": {

@@ -5,6 +5,8 @@ import { useFieldError } from './useFieldError'
 export interface SelectOption {
   value: string | number
   label: string
+  /** Shown but not selectable (an archived choice that is the current value). */
+  disabled?: boolean
 }
 
 export type ControlledSelectProps<T extends FieldValues> = Omit<
@@ -40,8 +42,9 @@ const ControlledSelect = <T extends FieldValues>({
       helperText={error ?? helperText}
     >
       {options.map((option) => (
-        <MenuItem key={option.value} value={option.value}>
-          {option.label}
+        <MenuItem key={option.value} value={option.value} disabled={option.disabled}>
+          {/* An empty option keeps a line's height. */}
+          {option.label || ' '}
         </MenuItem>
       ))}
     </TextField>
