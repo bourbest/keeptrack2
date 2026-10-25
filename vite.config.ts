@@ -1,14 +1,25 @@
 import react from '@vitejs/plugin-react-swc'
 import { msw } from 'msw/vite'
 import { readFileSync } from 'node:fs'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 
 // The sidebar footer shows the app version.
 const { version } = JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8')) as { version: string }
 
+// i18next-http-backend reads the translations once at startup and Vite has no HMR for `public/`: reload on change.
+const reloadOnLocaleChange = (): Plugin => ({
+  name: 'reload-on-locale-change',
+  apply: 'serve',
+  configureServer(server) {
+    server.watcher.on('change', (file) => {
+      if (file.replaceAll('\\', '/').includes('/public/locales/')) server.ws.send({ type: 'full-reload' })
+    })
+  },
+})
+
 export default defineConfig({
   // msw serves the mock worker in dev; a build only gets it if `virtual:msw` survives the `DEV` guard in main.tsx.
-  plugins: [react(), msw()],
+  plugins: [react(), msw(), reloadOnLocaleChange()],
   resolve: { tsconfigPaths: true },
   build: { sourcemap: true },
   define: {
