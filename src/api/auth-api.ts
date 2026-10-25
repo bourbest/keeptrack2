@@ -1,4 +1,4 @@
-import type { AppUser } from '@ds/ui'
+import type { User } from '@src/types/user'
 import { mockResponse } from './mock/mock-latency'
 
 const MOCK_PASSWORD = 'ok'
@@ -9,7 +9,7 @@ export interface Credentials {
 }
 
 /** Mock sign-in: any username with the password "ok". Resolves `null` on bad credentials. */
-export const login = async ({ username, password }: Credentials): Promise<AppUser | null> => {
+export const login = async ({ username, password }: Credentials): Promise<User | null> => {
   if (password !== MOCK_PASSWORD) return mockResponse(null)
   const [firstName = '', ...rest] = username.split(/[.\s_-]+/)
   return mockResponse({
@@ -18,6 +18,5 @@ export const login = async ({ username, password }: Credentials): Promise<AppUse
     firstName,
     lastName: rest.join(' '),
     email: `${username}@example.com`,
-    rights: {},
   })
 }

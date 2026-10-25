@@ -24,11 +24,8 @@
     "forceConsistentCasingInFileNames": true,
 
     "baseUrl": "./",
-    // `@ds/*` is the design system copied from Iceberg.Common under src/design-system.
     "paths": {
-      "@src/*": ["./src/*"],
-      "@ds/core/*": ["./src/design-system/core/*"],
-      "@ds/ui": ["./src/design-system/ui/index.ts"]
+      "@src/*": ["./src/*"]
     }
   },
   "include": ["./src", "./eslint.config.mts", "./vite.config.ts"],

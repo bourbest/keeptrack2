@@ -1,0 +1,66 @@
+import type { Components, Theme } from '@mui/material'
+
+// Only what the defaults get wrong for a flat, Linear-like look.
+export const components: Components<Theme> = {
+  MuiAppBar: {
+    // The `dark` class scopes the dark scheme's variables to the bar: light text and hovers, white "Keep".
+    defaultProps: { color: 'inherit', elevation: 0, className: 'dark' },
+    styleOverrides: {
+      root: ({ theme }) => ({
+        backgroundColor: theme.vars.palette.background.header,
+        color: theme.vars.palette.text.primary,
+      }),
+    },
+  },
+  MuiPaper: {
+    // No light overlay on elevated paper in dark mode: surfaces come from the palette.
+    styleOverrides: { root: { backgroundImage: 'none' } },
+  },
+  MuiCard: {
+    defaultProps: { variant: 'outlined' },
+    styleOverrides: { root: { borderRadius: 10 } },
+  },
+  MuiPopover: {
+    styleOverrides: {
+      paper: ({ theme }) => ({
+        backgroundColor: theme.vars.palette.background.elevated,
+        border: `1px solid ${theme.vars.palette.divider}`,
+      }),
+    },
+  },
+  MuiDialog: {
+    styleOverrides: {
+      paper: ({ theme }) => ({
+        backgroundColor: theme.vars.palette.background.elevated,
+        border: `1px solid ${theme.vars.palette.divider}`,
+      }),
+    },
+  },
+  MuiDialogTitle: {
+    defaultProps: { variant: 'h2' },
+  },
+  MuiButton: {
+    defaultProps: { disableElevation: true },
+  },
+  MuiTextField: {
+    defaultProps: { size: 'small', fullWidth: true },
+  },
+  MuiFormControl: {
+    defaultProps: { size: 'small', fullWidth: true },
+  },
+  MuiListItemButton: {
+    styleOverrides: {
+      root: ({ theme }) => ({
+        borderRadius: theme.shape.borderRadius,
+        '&.Mui-selected, &.Mui-selected:hover': {
+          backgroundColor: theme.vars.palette.action.selected,
+        },
+      }),
+    },
+  },
+  MuiTooltip: {
+    styleOverrides: {
+      tooltip: ({ theme }) => ({ fontSize: theme.typography.pxToRem(12) }),
+    },
+  },
+}

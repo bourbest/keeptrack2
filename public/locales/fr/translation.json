@@ -1,7 +1,27 @@
 {
   "menus": {
     "appTitle": "KeepTrack",
-    "examples": "Exemple"
+    "home": "Accueil"
+  },
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "close": "Fermer",
+    "saved": "Modifications enregistrées",
+    "home": "Retour à l'accueil",
+    "reload": "Recharger",
+    "logout": "Se déconnecter",
+    "openNavigation": "Ouvrir la navigation",
+    "openProfile": "Ouvrir le menu du profil",
+    "language": "Langue",
+    "themeToDark": "Passer au thème sombre",
+    "themeToLight": "Passer au thème clair",
+    "version": "Version {{version}}"
+  },
+  "home": {
+    "title": "Accueil",
+    "subtitle": "Bienvenue dans KeepTrack"
   },
   "login": {
     "title": "Connexion",
@@ -12,43 +32,31 @@
     "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide",
     "mockHint": "Données simulées : n'importe quel nom d'utilisateur, mot de passe « ok »"
   },
-  "example": {
-    "title": "Exemple",
-    "editTitle": "Modifier la fiche",
-    "backToList": "Exemple",
-    "searchPlaceholder": "Rechercher par nom, courriel ou ville",
-    "saved": "Fiche {{name}} enregistrée",
-    "fields": {
-      "id": "No",
-      "fullName": "Nom",
-      "firstName": "Prénom",
-      "lastName": "Nom",
-      "email": "Courriel",
-      "phone": "Téléphone",
-      "address": "Adresse",
-      "city": "Ville",
-      "province": "Province",
-      "postalCode": "Code postal",
-      "createdOn": "Créé le"
-    },
-    "sections": {
-      "identity": "Identité",
-      "contact": "Coordonnées"
-    }
+  "validation": {
+    "required": "Ce champ est requis",
+    "invalid": "Valeur invalide",
+    "email": "Courriel invalide",
+    "minLength": "{{min}} caractères minimum",
+    "maxLength": "{{max}} caractères maximum",
+    "min": "Doit être au moins {{min}}",
+    "max": "Doit être au plus {{max}}",
+    "integer": "Doit être un nombre entier",
+    "dateMin": "Date trop ancienne",
+    "dateMax": "Date trop récente"
   },
-  "provinces": {
-    "AB": "Alberta",
-    "BC": "Colombie-Britannique",
-    "MB": "Manitoba",
-    "NB": "Nouveau-Brunswick",
-    "NL": "Terre-Neuve-et-Labrador",
-    "NS": "Nouvelle-Écosse",
-    "NT": "Territoires du Nord-Ouest",
-    "NU": "Nunavut",
-    "ON": "Ontario",
-    "PE": "Île-du-Prince-Édouard",
-    "QC": "Québec",
-    "SK": "Saskatchewan",
-    "YT": "Yukon"
+  "errors": {
+    "title": "Une erreur est survenue",
+    "network": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+    "forbidden": "Vous n'avez pas accès à cette ressource.",
+    "notFoundTitle": "Page introuvable",
+    "notFound": "La page demandée n'existe pas ou n'est plus disponible.",
+    "conflict": "Ces données ont été modifiées entre-temps. Rechargez la page et réessayez.",
+    "badRequest": "La demande est invalide.",
+    "server": "Le serveur a rencontré une erreur. Réessayez plus tard.",
+    "unexpected": "Une erreur inattendue est survenue."
+  },
+  "dialog": {
+    "unsavedTitle": "Abandonner les modifications ?",
+    "unsavedMessage": "Les modifications non enregistrées seront perdues."
   }
 }

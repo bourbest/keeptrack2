@@ -1,9 +1,6 @@
-import type { InferSubmit } from '@ds/core/yup'
-import * as yup from '@ds/core/yup'
+import * as yup from 'yup'
 
 export const loginSchema = yup.object({
-  username: yup.text().required().max(100),
-  password: yup.text().required().max(100),
+  username: yup.string().trim().required().max(100),
+  password: yup.string().required().max(100),
 })
-
-export type LoginSchemaType = InferSubmit<typeof loginSchema>

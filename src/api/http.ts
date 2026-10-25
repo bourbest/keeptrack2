@@ -1,4 +1,4 @@
-import { HttpError } from '@ds/core/utils/http'
+import { HttpError } from './http-error'
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? ''
 const TIMEOUT_MS = 30_000
@@ -25,7 +25,7 @@ const parseBody = async (response: Response): Promise<unknown> => {
   return response.headers.get('Content-Type')?.includes('json') ? JSON.parse(text) : text
 }
 
-// Failures are thrown as `HttpError`, which the design-system error pipeline (describeError, PageContainer's 404 handling)
+// Failures are thrown as `HttpError`, which `describeError`
 // classifies by `status`: undefined means no response arrived.
 const request = async <T>(method: Method, path: string, body: unknown, { query, signal }: RequestOptions = {}) => {
   const timeout = AbortSignal.timeout(TIMEOUT_MS)

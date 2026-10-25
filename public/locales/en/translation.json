@@ -1,7 +1,27 @@
 {
   "menus": {
     "appTitle": "KeepTrack",
-    "examples": "Example"
+    "home": "Home"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "saved": "Changes saved",
+    "home": "Back to home",
+    "reload": "Reload",
+    "logout": "Sign out",
+    "openNavigation": "Open navigation",
+    "openProfile": "Open profile menu",
+    "language": "Language",
+    "themeToDark": "Switch to dark theme",
+    "themeToLight": "Switch to light theme",
+    "version": "Version {{version}}"
+  },
+  "home": {
+    "title": "Home",
+    "subtitle": "Welcome to KeepTrack"
   },
   "login": {
     "title": "Sign in",
@@ -12,43 +32,31 @@
     "invalidCredentials": "Invalid username or password",
     "mockHint": "Mock data: any username, password \"ok\""
   },
-  "example": {
-    "title": "Example",
-    "editTitle": "Edit record",
-    "backToList": "Example",
-    "searchPlaceholder": "Search by name, email or city",
-    "saved": "Record {{name}} saved",
-    "fields": {
-      "id": "No",
-      "fullName": "Name",
-      "firstName": "First name",
-      "lastName": "Last name",
-      "email": "Email",
-      "phone": "Phone",
-      "address": "Address",
-      "city": "City",
-      "province": "Province",
-      "postalCode": "Postal code",
-      "createdOn": "Created on"
-    },
-    "sections": {
-      "identity": "Identity",
-      "contact": "Contact information"
-    }
+  "validation": {
+    "required": "This field is required",
+    "invalid": "Invalid value",
+    "email": "Invalid email",
+    "minLength": "At least {{min}} characters",
+    "maxLength": "At most {{max}} characters",
+    "min": "Must be at least {{min}}",
+    "max": "Must be at most {{max}}",
+    "integer": "Must be a whole number",
+    "dateMin": "Date is too early",
+    "dateMax": "Date is too late"
   },
-  "provinces": {
-    "AB": "Alberta",
-    "BC": "British Columbia",
-    "MB": "Manitoba",
-    "NB": "New Brunswick",
-    "NL": "Newfoundland and Labrador",
-    "NS": "Nova Scotia",
-    "NT": "Northwest Territories",
-    "NU": "Nunavut",
-    "ON": "Ontario",
-    "PE": "Prince Edward Island",
-    "QC": "Quebec",
-    "SK": "Saskatchewan",
-    "YT": "Yukon"
+  "errors": {
+    "title": "Something went wrong",
+    "network": "Can't reach the server. Check your connection and try again.",
+    "forbidden": "You don't have access to this resource.",
+    "notFoundTitle": "Page not found",
+    "notFound": "The page you are looking for does not exist or is no longer available.",
+    "conflict": "This data changed in the meantime. Reload the page and try again.",
+    "badRequest": "The request is invalid.",
+    "server": "The server ran into an error. Try again later.",
+    "unexpected": "An unexpected error occurred."
+  },
+  "dialog": {
+    "unsavedTitle": "Discard changes?",
+    "unsavedMessage": "Unsaved changes will be lost."
   }
 }

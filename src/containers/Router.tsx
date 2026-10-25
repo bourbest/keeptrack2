@@ -1,7 +1,7 @@
+import ErrorPage from '@src/components/Error/ErrorPage'
 import type { JSX } from 'react'
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
-import ExampleEditPage from './Examples/ExampleEditPage'
-import ExampleListPage from './Examples/ExampleListPage'
+import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import HomePage from './Home/HomePage'
 import LoginPage from './Login/LoginPage'
 import ProtectedRoute from './ProtectedRoute'
 
@@ -12,12 +12,10 @@ const router = createBrowserRouter([
   {
     element: <ProtectedRoute />,
     children: [
-      { path: '/', element: <Navigate to="/examples" replace /> },
-      { path: '/examples', element: <ExampleListPage /> },
-      { path: '/examples/:id', element: <ExampleEditPage /> },
+      { path: '/', element: <HomePage /> },
+      { path: '*', element: <ErrorPage /> },
     ],
   },
-  { path: '*', element: <Navigate to="/" replace /> },
 ])
 
 const Router = (): JSX.Element => {

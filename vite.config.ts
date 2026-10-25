@@ -1,13 +1,15 @@
+import react from '@vitejs/plugin-react-swc'
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
-import { viteConfig } from './src/design-system/core/vite'
+import tsconfigPaths from 'vite-tsconfig-paths'
 
-// `DashboardLayout` shows the app version in the sidebar footer and has no default for it.
+// The sidebar footer shows the app version.
 const { version } = JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8')) as { version: string }
 
-export default defineConfig((env) => ({
-  ...viteConfig(env),
+export default defineConfig({
+  plugins: [tsconfigPaths(), react()],
+  build: { sourcemap: true },
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
-}))
+})

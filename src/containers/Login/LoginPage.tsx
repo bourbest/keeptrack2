@@ -1,9 +1,11 @@
-import { Caption, LanguagePicker, PageTitle, Subtitle, ThemeModePicker } from '@ds/ui'
-import { Box, Card, CardContent, Stack } from '@mui/material'
-import LoginForm from './components/LoginForm'
+import { Box, Card, CardContent, Stack, Typography } from '@mui/material'
+import LanguagePicker from '@src/components/Layout/LanguagePicker'
+import ThemeModePicker from '@src/components/Layout/ThemeModePicker'
+import Wordmark from '@src/components/Layout/Wordmark'
 import { useAuth } from '@src/contexts/auth-context'
 import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router-dom'
+import LoginForm from './components/LoginForm'
 
 const LoginPage = () => {
   const { t } = useTranslation()
@@ -12,23 +14,28 @@ const LoginPage = () => {
   if (user) return <Navigate to="/" replace />
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2, bgcolor: 'background.default' }}>
+    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}>
       <Stack direction="row" spacing={1} sx={{ position: 'fixed', top: 16, right: 16 }}>
         <LanguagePicker />
         <ThemeModePicker />
       </Stack>
-      <Card sx={{ width: '100%', maxWidth: 420 }}>
-        <CardContent>
-          <Stack spacing={3}>
-            <Stack spacing={0.5}>
-              <PageTitle>{t('login.title')}</PageTitle>
-              <Subtitle>{t('login.subtitle')}</Subtitle>
+      <Stack spacing={3} sx={{ width: '100%', maxWidth: 420, alignItems: 'center' }}>
+        <Wordmark />
+        <Card sx={{ width: '100%' }}>
+          <CardContent sx={{ p: 3 }}>
+            <Stack spacing={3}>
+              <Stack spacing={0.5}>
+                <Typography variant="h1">{t('login.title')}</Typography>
+                <Typography color="text.secondary">{t('login.subtitle')}</Typography>
+              </Stack>
+              <LoginForm />
+              <Typography variant="body2" color="text.secondary">
+                {t('login.mockHint')}
+              </Typography>
             </Stack>
-            <LoginForm />
-            <Caption>{t('login.mockHint')}</Caption>
-          </Stack>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </Stack>
     </Box>
   )
 }

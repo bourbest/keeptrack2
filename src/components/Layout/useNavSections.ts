@@ -1,12 +1,23 @@
-import { type NavSection } from '@ds/ui'
-import { Users } from 'lucide-react'
+import { House, type LucideIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+
+export interface NavItem {
+  to: string
+  label: string
+  icon: LucideIcon
+}
+
+export interface NavSection {
+  /** Omitted for the first, untitled section. */
+  title?: string
+  items: NavItem[]
+}
 
 const useNavSections = (): NavSection[] => {
   const { t } = useTranslation()
 
-  return useMemo<NavSection[]>(() => [{ items: [{ to: '/examples', label: t('menus.examples'), icon: Users }] }], [t])
+  return useMemo<NavSection[]>(() => [{ items: [{ to: '/', label: t('menus.home'), icon: House }] }], [t])
 }
 
 export default useNavSections

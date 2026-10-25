@@ -1,0 +1,81 @@
+import { yupResolver } from '@hookform/resolvers/yup'
+import { Button, Stack } from '@mui/material'
+import ErrorAlert from '@src/components/Error/ErrorAlert'
+import { useSnackbar } from '@src/contexts/snackbar-context'
+import { useState, type ReactNode } from 'react'
+import { useForm, type DefaultValues, type Resolver, type UseFormReturn } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+import type { AnyObjectSchema, InferType } from 'yup'
+
+export interface FormContainerProps<TSchema extends AnyObjectSchema> {
+  schema: TSchema
+  defaultValues?: DefaultValues<InferType<TSchema>>
+  /** Throw to keep the form open: the error is shown above the actions (see `describeError`). */
+  onSubmit: (values: InferType<TSchema>) => Promise<unknown> | void
+  /** Defaults to "Save". */
+  submitLabel?: string
+  /** Toast after a successful submit. Defaults to "Changes saved"; `false` for none. */
+  successMessage?: string | false
+  /** Shows a Cancel button. */
+  onCancel?: () => void
+  /** `id` of the <form>, for a submit button rendered elsewhere (`<Button type="submit" form={id}>`). */
+  id?: string
+  /** Renders no action row; pair with `id` to submit from outside. */
+  hideActions?: boolean
+  children: (form: UseFormReturn<InferType<TSchema>>) => ReactNode
+}
+
+/** react-hook-form + yup, with the submit error and success toast handled. */
+const FormContainer = <TSchema extends AnyObjectSchema>({
+  schema,
+  defaultValues,
+  onSubmit,
+  submitLabel,
+  successMessage,
+  onCancel,
+  id,
+  hideActions = false,
+  children,
+}: FormContainerProps<TSchema>) => {
+  const { t } = useTranslation()
+  const showSnackbar = useSnackbar()
+  const [submitError, setSubmitError] = useState<unknown>()
+  const form = useForm<InferType<TSchema>>({
+    defaultValues,
+    resolver: yupResolver(schema) as unknown as Resolver<InferType<TSchema>>,
+  })
+
+  const submit = form.handleSubmit(async (values) => {
+    setSubmitError(undefined)
+    try {
+      await onSubmit(values)
+    } catch (error) {
+      setSubmitError(error)
+      return
+    }
+    if (successMessage !== false) showSnackbar(successMessage ?? t('common.saved'))
+  })
+
+  return (
+    <form id={id} onSubmit={submit} noValidate>
+      <Stack spacing={2}>
+        {children(form)}
+        {submitError !== undefined && <ErrorAlert error={submitError} />}
+        {!hideActions && (
+          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+            {onCancel && (
+              <Button onClick={onCancel} disabled={form.formState.isSubmitting}>
+                {t('common.cancel')}
+              </Button>
+            )}
+            <Button type="submit" variant="contained" loading={form.formState.isSubmitting}>
+              {submitLabel ?? t('common.save')}
+            </Button>
+          </Stack>
+        )}
+      </Stack>
+    </form>
+  )
+}
+
+export default FormContainer

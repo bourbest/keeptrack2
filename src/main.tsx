@@ -1,21 +1,17 @@
-import { LocaleProvider } from '@ds/core/i18n'
-import {
-  AppErrorBoundary,
-  AppLoader,
-  DesignSystemThemeProvider,
-  DialogProvider,
-  ErrorProvider,
-  FeatureSwitchProvider,
-  SnackbarProvider,
-} from '@ds/ui'
-import { LocalizationProvider } from '@mui/x-date-pickers'
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
+// Must run before any yup schema is built (see yup-locale.ts).
+import './i18n/yup-locale'
+import AppErrorBoundary from '@src/components/Error/AppErrorBoundary'
+import HideBootSplash from '@src/components/Layout/HideBootSplash'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import Router from './containers/Router'
 import AuthProvider from './providers/AuthProvider'
+import DialogProvider from './providers/DialogProvider'
+import I18nProvider from './providers/I18nProvider'
+import SnackbarProvider from './providers/SnackbarProvider'
+import ThemeProvider from './theme/ThemeProvider'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,32 +24,24 @@ const queryClient = new QueryClient({
   },
 })
 
-// @ds/ui's GlobalDesignSystemProvider stack, with its MSAL AuthProvider swapped for the app's mock one.
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <LocaleProvider>
-      <AppLoader>
-        <QueryClientProvider client={queryClient}>
-          <DesignSystemThemeProvider>
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
-              <AuthProvider>
-                <FeatureSwitchProvider>
-                  <SnackbarProvider>
-                    <DialogProvider>
-                      <ErrorProvider>
-                        <AppErrorBoundary>
-                          <Router />
-                          <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
-                        </AppErrorBoundary>
-                      </ErrorProvider>
-                    </DialogProvider>
-                  </SnackbarProvider>
-                </FeatureSwitchProvider>
-              </AuthProvider>
-            </LocalizationProvider>
-          </DesignSystemThemeProvider>
-        </QueryClientProvider>
-      </AppLoader>
-    </LocaleProvider>
+    <I18nProvider>
+      <ThemeProvider>
+        <AppErrorBoundary>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <SnackbarProvider>
+                <DialogProvider>
+                  <Router />
+                  <HideBootSplash />
+                  <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
+                </DialogProvider>
+              </SnackbarProvider>
+            </AuthProvider>
+          </QueryClientProvider>
+        </AppErrorBoundary>
+      </ThemeProvider>
+    </I18nProvider>
   </StrictMode>,
 )
