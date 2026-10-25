@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, use, type ReactNode } from 'react'
 
 /** Renders a dialog's content; `close` resolves the promise returned by `openDialog` and unmounts the dialog. */
 export type DialogRenderer<T> = (close: (result?: T) => void) => ReactNode
@@ -9,7 +9,7 @@ export const DialogContext = createContext<OpenDialog | null>(null)
 
 /** Low-level: prefer `useConfirmDialog` / `useFormDialog`. */
 export const useOpenDialog = (): OpenDialog => {
-  const ctx = useContext(DialogContext)
+  const ctx = use(DialogContext)
   if (!ctx) throw new Error('useOpenDialog was used outside of a <DialogProvider>.')
   return ctx
 }

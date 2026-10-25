@@ -36,9 +36,9 @@ const TemplateGlobal = () => {
     <Stack sx={{ height: '100%' }}>
       <Toolbar />
       <Box sx={{ flex: 1, overflowY: 'auto', px: 1, py: 1 }}>
-        {sections.map((section, index) => (
+        {sections.map((section) => (
           <List
-            key={section.title ?? index}
+            key={section.id}
             dense
             subheader={section.title && <ListSubheader disableSticky>{section.title}</ListSubheader>}
           >

@@ -35,7 +35,7 @@ const ControlledCheckbox = <T extends FieldValues>({
           />
         }
       />
-      {(error ?? helperText) && <FormHelperText>{error ?? helperText}</FormHelperText>}
+      {!!(error ?? helperText) && <FormHelperText>{error ?? helperText}</FormHelperText>}
     </FormControl>
   )
 }

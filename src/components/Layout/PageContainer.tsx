@@ -19,9 +19,9 @@ const PageContainer = ({ title, subtitle, actions, children }: PageContainerProp
     >
       <Stack spacing={0.5}>
         <Typography variant="h1">{title}</Typography>
-        {subtitle && <Typography color="text.secondary">{subtitle}</Typography>}
+        {!!subtitle && <Typography color="text.secondary">{subtitle}</Typography>}
       </Stack>
-      {actions && (
+      {!!actions && (
         <Stack direction="row" spacing={1}>
           {actions}
         </Stack>

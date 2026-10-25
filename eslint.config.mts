@@ -1,10 +1,10 @@
+import eslintReact from '@eslint-react/eslint-plugin'
 import eslint from '@eslint/js'
 import pluginQuery from '@tanstack/eslint-plugin-query'
 import eslintConfigPrettier from 'eslint-config-prettier/flat'
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript'
 import { flatConfigs as importConfigs } from 'eslint-plugin-import-x'
-import reactPlugin from 'eslint-plugin-react'
-import { configs as reactHooksConfigs } from 'eslint-plugin-react-hooks'
+import reactHooks from 'eslint-plugin-react-hooks'
 import { defineConfig } from 'eslint/config'
 import globals from 'globals'
 import { configs as tsConfigs } from 'typescript-eslint'
@@ -15,12 +15,11 @@ export default defineConfig(
   eslint.configs.recommended,
   tsConfigs.recommendedTypeChecked,
   tsConfigs.stylisticTypeChecked,
-  reactPlugin.configs.flat.recommended,
-  reactPlugin.configs.flat['jsx-runtime'],
+  eslintReact.configs['recommended-type-checked'],
   importConfigs.recommended,
   importConfigs.typescript,
   eslintConfigPrettier,
-  reactHooksConfigs['recommended-latest'],
+  reactHooks.configs.flat.recommended,
   pluginQuery.configs['flat/recommended'],
   {
     languageOptions: {
@@ -32,7 +31,6 @@ export default defineConfig(
       globals: { ...globals.node, ...globals.browser },
     },
     settings: {
-      react: { version: 'detect' },
       'import-x/resolver-next': [createTypeScriptImportResolver({ alwaysTryTypes: true })],
     },
     rules: {
@@ -52,9 +50,20 @@ export default defineConfig(
       '@typescript-eslint/no-empty-function': 0,
       '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: false }],
       '@typescript-eslint/no-deprecated': 'warn',
-      'react/prop-types': 0,
-      'react/function-component-definition': ['error', { namedComponents: 'arrow-function' }],
       'react-hooks/exhaustive-deps': 'error',
+      // eslint-plugin-react-hooks owns the hook rules; turn off @eslint-react's duplicates.
+      '@eslint-react/error-boundaries': 'off',
+      '@eslint-react/exhaustive-deps': 'off',
+      '@eslint-react/globals': 'off',
+      '@eslint-react/immutability': 'off',
+      '@eslint-react/purity': 'off',
+      '@eslint-react/refs': 'off',
+      '@eslint-react/rules-of-hooks': 'off',
+      '@eslint-react/set-state-in-effect': 'off',
+      '@eslint-react/set-state-in-render': 'off',
+      '@eslint-react/static-components': 'off',
+      '@eslint-react/unsupported-syntax': 'off',
+      '@eslint-react/use-memo': 'off',
       'import-x/no-extraneous-dependencies': 'error',
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       'no-restricted-syntax': [

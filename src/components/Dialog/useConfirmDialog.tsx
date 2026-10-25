@@ -22,7 +22,7 @@ export const useConfirmDialog = () => {
       (await openDialog<boolean>((close) => (
         <>
           <DialogTitle>{title}</DialogTitle>
-          {message && (
+          {!!message && (
             <DialogContent>
               <DialogContentText>{message}</DialogContentText>
             </DialogContent>

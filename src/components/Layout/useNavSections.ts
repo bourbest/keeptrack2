@@ -9,6 +9,7 @@ export interface NavItem {
 }
 
 export interface NavSection {
+  id: string
   /** Omitted for the first, untitled section. */
   title?: string
   items: NavItem[]
@@ -17,7 +18,7 @@ export interface NavSection {
 const useNavSections = (): NavSection[] => {
   const { t } = useTranslation()
 
-  return useMemo<NavSection[]>(() => [{ items: [{ to: '/', label: t('menus.home'), icon: House }] }], [t])
+  return useMemo<NavSection[]>(() => [{ id: 'main', items: [{ to: '/', label: t('menus.home'), icon: House }] }], [t])
 }
 
 export default useNavSections

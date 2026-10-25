@@ -19,7 +19,7 @@ const SnackbarProvider = ({ children }: { children: ReactNode }) => {
   }, [])
 
   return (
-    <SnackbarContext.Provider value={show}>
+    <SnackbarContext value={show}>
       {children}
       <Snackbar
         key={toast?.id}
@@ -32,7 +32,7 @@ const SnackbarProvider = ({ children }: { children: ReactNode }) => {
           {toast?.message}
         </Alert>
       </Snackbar>
-    </SnackbarContext.Provider>
+    </SnackbarContext>
   )
 }
 

@@ -34,7 +34,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [queryClient])
 
   const value = useMemo<AuthContextValue>(() => ({ user, login, logout }), [user, login, logout])
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return <AuthContext value={value}>{children}</AuthContext>
 }
 
 export default AuthProvider

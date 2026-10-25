@@ -1,6 +1,6 @@
 import type { User } from '@src/types/user'
 import type { Credentials } from '@src/api/auth-api'
-import { createContext, useContext } from 'react'
+import { createContext, use } from 'react'
 
 export interface AuthContextValue {
   user: User | null
@@ -12,7 +12,7 @@ export interface AuthContextValue {
 export const AuthContext = createContext<AuthContextValue | null>(null)
 
 export const useAuth = (): AuthContextValue => {
-  const ctx = useContext(AuthContext)
+  const ctx = use(AuthContext)
   if (!ctx) throw new Error('useAuth was used outside of an <AuthProvider>.')
   return ctx
 }

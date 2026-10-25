@@ -38,14 +38,14 @@ const DialogProvider = ({ children }: { children: ReactNode }) => {
   }
 
   return (
-    <DialogContext.Provider value={openDialog}>
+    <DialogContext value={openDialog}>
       {children}
       {entries.map((entry) => (
         <Dialog key={entry.id} open={entry.open} onClose={() => close(entry)} maxWidth="sm" fullWidth>
           {entry.render((result) => close(entry, result))}
         </Dialog>
       ))}
-    </DialogContext.Provider>
+    </DialogContext>
   )
 }
 
