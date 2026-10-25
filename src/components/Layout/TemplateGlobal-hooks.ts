@@ -1,17 +1,31 @@
 import { usePermissions } from '@src/components/Auth/usePermissions'
+import { useGetFormShortcuts } from '@src/api/form-shortcut-api'
 import { accountPaths } from '@src/containers/Accounts/account-paths'
 import { clientPaths } from '@src/containers/Clients/client-paths'
 import { dashboardPaths } from '@src/containers/Dashboard/dashboard-paths'
+import { documentPaths } from '@src/containers/Documents/document-paths'
 import { formShortcutPaths } from '@src/containers/FormShortcuts/form-shortcut-paths'
 import { formTemplatePaths } from '@src/containers/FormTemplates/form-template-paths'
 import { purgePaths } from '@src/containers/Purge/purge-paths'
 import { reportPaths } from '@src/containers/Reports/report-paths'
 import type { Permission } from '@src/types/user'
-import { ChartColumn, FileStack, LayoutDashboard, Trash2, UserCog, Users, Zap, type LucideIcon } from 'lucide-react'
+import {
+  ChartColumn,
+  FilePen,
+  FileStack,
+  LayoutDashboard,
+  Trash2,
+  UserCog,
+  Users,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export interface NavItem {
+  /** Defaults to `to`; two shortcuts may open the same template. */
+  id?: string
   to: string
   label: string
   icon: LucideIcon
@@ -28,8 +42,11 @@ export interface NavSection {
 
 /** The drawer's sections, keeping only the links the user may open; a section left empty is hidden. */
 export const useNavSections = (): NavSection[] => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { hasPermission } = usePermissions()
+  // Every account, in the server's order; the section is left out while loading or after an error.
+  const { data: shortcuts } = useGetFormShortcuts()
+  const language = i18n.resolvedLanguage === 'en' ? 'en' : 'fr'
 
   return useMemo<NavSection[]>(() => {
     const sections: NavSection[] = [
@@ -41,8 +58,16 @@ export const useNavSections = (): NavSection[] => {
           { to: reportPaths.generate(), label: t('menus.reports'), icon: ChartColumn, permission: 'reports.generate' },
         ],
       },
-      // Filled with the user's form shortcuts (step 6).
-      { id: 'quickEntry', title: t('menus.quickEntry'), items: [] },
+      {
+        id: 'quickEntry',
+        title: t('menus.quickEntry'),
+        items: (shortcuts ?? []).map((shortcut) => ({
+          id: shortcut.id,
+          to: documentPaths.fill(shortcut.formTemplateId),
+          label: shortcut.labels[language],
+          icon: FilePen,
+        })),
+      },
       {
         id: 'administration',
         title: t('menus.administration'),
@@ -71,5 +96,5 @@ export const useNavSections = (): NavSection[] => {
         items: section.items.filter((item) => !item.permission || hasPermission(item.permission)),
       }))
       .filter((section) => section.items.length > 0)
-  }, [t, hasPermission])
+  }, [t, hasPermission, shortcuts, language])
 }

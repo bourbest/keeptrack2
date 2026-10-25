@@ -43,11 +43,11 @@ const TemplateGlobal = () => {
             dense
             subheader={section.title && <ListSubheader disableSticky>{section.title}</ListSubheader>}
           >
-            {section.items.map(({ to, label, icon: Icon }) => {
+            {section.items.map(({ id, to, label, icon: Icon }) => {
               const selected = to === dashboardPaths.home() ? pathname === to : pathname.startsWith(to)
               return (
                 <ListItemButton
-                  key={to}
+                  key={id ?? to}
                   href={to}
                   selected={selected}
                   aria-current={selected ? 'page' : undefined}
