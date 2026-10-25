@@ -240,7 +240,21 @@
     "restored": "Forms restored"
   },
   "formShortcuts": {
-    "deleted": "Shortcuts deleted"
+    "deleted_one": "{{count}} shortcut deleted",
+    "deleted_other": "{{count}} shortcuts deleted",
+    "create": "New shortcut",
+    "createTitle": "New shortcut",
+    "editTitle": "Edit shortcut",
+    "empty": "No shortcut.",
+    "template": "Template",
+    "labelFr": "French label",
+    "labelEn": "English label",
+    "selectAll": "Select all shortcuts",
+    "select": "Select {{name}}",
+    "deleteTitle_one": "Delete this shortcut?",
+    "deleteTitle_other": "Delete these {{count}} shortcuts?",
+    "deleteMessage_one": "It leaves quick entry; the template and its documents are kept.",
+    "deleteMessage_other": "They leave quick entry; the templates and their documents are kept."
   },
   "accounts": {
     "archived": "Accounts disabled",

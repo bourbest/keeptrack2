@@ -240,7 +240,21 @@
     "restored": "Formulaires restaurés"
   },
   "formShortcuts": {
-    "deleted": "Raccourcis supprimés"
+    "deleted_one": "{{count}} raccourci supprimé",
+    "deleted_other": "{{count}} raccourcis supprimés",
+    "create": "Nouveau raccourci",
+    "createTitle": "Nouveau raccourci",
+    "editTitle": "Modifier le raccourci",
+    "empty": "Aucun raccourci.",
+    "template": "Modèle",
+    "labelFr": "Libellé français",
+    "labelEn": "Libellé anglais",
+    "selectAll": "Sélectionner tous les raccourcis",
+    "select": "Sélectionner {{name}}",
+    "deleteTitle_one": "Supprimer ce raccourci ?",
+    "deleteTitle_other": "Supprimer ces {{count}} raccourcis ?",
+    "deleteMessage_one": "Il disparaîtra de la saisie rapide ; le modèle et ses documents sont conservés.",
+    "deleteMessage_other": "Ils disparaîtront de la saisie rapide ; les modèles et leurs documents sont conservés."
   },
   "accounts": {
     "archived": "Comptes désactivés",
