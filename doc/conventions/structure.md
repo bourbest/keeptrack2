@@ -22,6 +22,7 @@
 
 - A component used by one container lives in that container. At its **2nd consumer** it moves to `components/<Domain>/`. A container never imports another container.
 - The form engine makes no API call: template, values and `onSubmit` come through props. The template editor is a container (`containers/FormTemplates/`): tree walking belongs to the engine, tree editing to the editor.
+- `form-engine/` contents: `template-fields.ts` (tree walking, value paths), `template-schema.ts` / `template-defaults.ts` (pure TS, tested on the seed templates), `TemplateForm` (entry), `TemplateView` (read-only and print), one component per rendering part (`TemplateGrids`, `TemplateFieldInput`, `TemplateFieldView`, `AddressInput`, `TemplateTable`…), `HtmlContent` (the only HTML injection, through DOMPurify). Its tests may import `api/` to convert the seed templates; its code may not.
 - `types/` holds the domain models, persisted data included (the control tree). `form-engine/` keeps only its internal types. DTOs never leave their `api/<domain>-api.ts` (see [data-fetching](data-fetching.md)).
 
 ### Boundaries

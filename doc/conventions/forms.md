@@ -34,6 +34,15 @@
 - `setValue(name, value, { shouldValidate: true, shouldDirty: true })` when a change must re-run a dependent rule.
 - Domain wrappers (`ClientSelect`…) are generic: `<T extends FieldValues>` with `name: FieldPathByValue<T, Client | null>`.
 - Form state lives in react-hook-form only, never in a context or a query cache.
+- Available fields: `ControlledTextField`, `ControlledSelect` (options may be `disabled`), `ControlledCheckbox`, `ControlledCheckboxList` (`string[]`), `ControlledRadioGroup`, `ControlledDateField` (native date input, `DateOnly | null`, `min` / `max`), `ControlledRichText` (Tiptap, loaded lazily, HTML value, `''` when empty, Quill 1 lists converted on load).
+
+### Template forms (form engine)
+
+- A form built from a `FormTemplate` is a `TemplateForm` (`src/form-engine/`): it generates the yup schema (`getTemplateSchema`), the defaults (`getDefaultValues`, merged under the stored values) and the controls. Never assemble them by hand.
+- The template's values are always under `values`; the consumer maps them in and out (a client's values included).
+- Fields outside the template (status, document date, client) come through `extraSchema` (memoized), `extraValues` for an edit form, and `renderExtra`, rendered above the template's fields.
+- Read-only display (consultation, print): `TemplateView`. Stored HTML is shown through `HtmlContent` only (DOMPurify).
+- The engine decides nothing about rights: the consumer chooses between `TemplateForm` and `TemplateView`.
 
 ## Example
 
