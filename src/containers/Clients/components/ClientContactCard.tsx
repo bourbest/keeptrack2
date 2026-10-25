@@ -1,4 +1,4 @@
-import { Box, Card, CardContent, Link, Stack, Typography } from '@mui/material'
+import { Box, Card, CardContent, Link, Stack, Tooltip, Typography } from '@mui/material'
 import { useFormatDay } from '@src/hooks/useFormatDay'
 import type { Client, PhoneNumber } from '@src/types/client'
 import { today, toDateOnly } from '@src/types/date-only'
@@ -8,11 +8,14 @@ import { useTranslation } from 'react-i18next'
 import { getAge } from '../client-view'
 import { useClientChoiceLabel } from '../useClientChoiceLabel'
 
-const IconLine = ({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) => (
+/** `label` names the line on hover and for screen readers, when the value alone does not say what it is. */
+const IconLine = ({ icon: Icon, label, children }: { icon: LucideIcon; label?: string; children: ReactNode }) => (
   <Stack direction="row" spacing={1}>
-    <Box sx={{ color: 'text.secondary', display: 'flex', pt: '1px' }}>
-      <Icon size={18} />
-    </Box>
+    <Tooltip title={label}>
+      <Box role={label ? 'img' : undefined} sx={{ color: 'text.secondary', display: 'flex', pt: '1px' }}>
+        <Icon size={18} />
+      </Box>
+    </Tooltip>
     <Typography component="div" sx={{ overflowWrap: 'anywhere' }}>
       {children}
     </Typography>
@@ -73,13 +76,13 @@ const ClientContactCard = ({ client }: { client: Client }) => {
               ))}
             </IconLine>
           )}
-          <IconLine icon={Mails}>
+          <IconLine icon={Mails} label={t('clients.view.publipostage')}>
             {acceptPublipostageModifiedOn
               ? t('clients.view.publipostageSince', {
                   answer,
                   date: formatDay(toDateOnly(acceptPublipostageModifiedOn)),
                 })
-              : t('clients.view.publipostage', { answer })}
+              : answer}
           </IconLine>
         </Stack>
       </CardContent>

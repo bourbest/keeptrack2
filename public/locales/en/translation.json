@@ -135,8 +135,8 @@
       "otherInformation": "Other information",
       "ageAndBirthDate_one": "{{count}} year old ({{date}})",
       "ageAndBirthDate_other": "{{count}} years old ({{date}})",
-      "publipostage": "Mailings: {{answer}}",
-      "publipostageSince": "Mailings: {{answer}} (since {{date}})"
+      "publipostage": "Mailings",
+      "publipostageSince": "{{answer}} (since {{date}})"
     }
   },
   "documents": {
