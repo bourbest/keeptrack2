@@ -30,7 +30,8 @@ const boundaryZones = [
     except: pathBuilders,
   })),
   {
-    target: 'src/form-engine',
+    // Tests excepted: they run the engine on the seed templates, converted by the API module.
+    target: 'src/form-engine/**/!(*.test).{ts,tsx}',
     from: ['src/containers/**', 'src/api/**', 'src/components/!(Form|Dialog|Error)/**'],
     message: 'The form engine receives its template, values and onSubmit through props.',
   },

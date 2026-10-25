@@ -1,0 +1,195 @@
+import '@src/i18n/yup-locale'
+import { toFormTemplate } from '@src/api/form-template-api'
+import { clientFormTemplate, meetingTemplate, registrationTemplate } from '@src/api/mock/seed/form-templates'
+import { today } from '@src/types/date-only'
+import type { FieldValues } from '@src/types/field-value'
+import { get, set } from 'react-hook-form'
+import { describe, expect, it } from 'vitest'
+import { ValidationError } from 'yup'
+import { isRichTextEmpty } from './rich-text-html'
+import { getDefaultValues } from './template-defaults'
+import { getTemplateSchema } from './template-schema'
+
+const meeting = toFormTemplate(meetingTemplate)
+const client = toFormTemplate(clientFormTemplate)
+
+/** A valid meeting document. */
+const validMeeting = (): FieldValues => ({
+  ...getDefaultValues(meeting),
+  c5: '1',
+  c8: '2',
+  c12: '45',
+  c17: '<p>Compte rendu</p>',
+})
+
+/** Errors by path, with their i18n key. */
+const errorsOf = (template = meeting, values: FieldValues = validMeeting()) => {
+  try {
+    getTemplateSchema(template).validateSync({ values }, { abortEarly: false })
+    return {}
+  } catch (error) {
+    if (!(error instanceof ValidationError)) throw error
+    return Object.fromEntries(
+      error.inner.map((inner) => [inner.path ?? '', (inner.message as unknown as { key: string }).key]),
+    )
+  }
+}
+
+describe('getDefaultValues', () => {
+  it('gives each type its default', () => {
+    expect(getDefaultValues(meeting)).toEqual({
+      c5: '',
+      c6: today(),
+      c8: '',
+      c9: [],
+      c10: false,
+      c12: '',
+      c13: '',
+      c14: '',
+      c15: '',
+      c17: '',
+      c18: { civicNumber: '', streetName: '', app: '', city: '', postalCode: '' },
+      c19: {
+        L1: { col1: '', col2: '', col3: '' },
+        L2: { col1: '', col2: '', col3: '' },
+        L3: { col1: '', col2: '', col3: '' },
+      },
+    })
+  })
+
+  it('merges the defaults under the existing values', () => {
+    const values = getDefaultValues(meeting, {
+      c5: '2',
+      c6: null,
+      c9: null,
+      c18: { city: 'Québec' },
+      c19: { L1: { col2: 'x' } },
+      extra: 'kept',
+    })
+
+    expect(values).toMatchObject({
+      c5: '2',
+      c6: null,
+      c9: [],
+      c13: '',
+      c18: { civicNumber: '', city: 'Québec' },
+      c19: { L1: { col1: '', col2: 'x', col3: '' }, L2: { col1: '' } },
+      extra: 'kept',
+    })
+  })
+
+  it('nests dotted ids', () => {
+    expect(getDefaultValues(client, { mainPhoneNumber: { value: '418' } })).toMatchObject({
+      mainPhoneNumber: { value: '418', messageOption: '' },
+      alternatePhoneNumber: { value: '', messageOption: '' },
+    })
+  })
+
+  it('does not touch the given values', () => {
+    const values: FieldValues = { c18: { city: 'Québec' } }
+    getDefaultValues(meeting, values)
+    expect(values).toEqual({ c18: { city: 'Québec' } })
+  })
+})
+
+describe('getTemplateSchema', () => {
+  it('accepts a valid document and ignores titles, paragraphs and unknown types', () => {
+    expect(errorsOf()).toEqual({})
+  })
+
+  it('has the defaults of getDefaultValues', () => {
+    expect(getTemplateSchema(meeting).getDefault()).toEqual({ values: getDefaultValues(meeting) })
+  })
+
+  it('requires non-blank text, a choice, a date, a checked box of a list, and filled rich text', () => {
+    const registration = toFormTemplate(registrationTemplate)
+    expect(errorsOf(registration, { ...getDefaultValues(registration), c3: '  ' })).toEqual({
+      'values.c2': 'validation.required',
+      'values.c3': 'validation.required',
+    })
+    expect(errorsOf(meeting, { ...validMeeting(), c5: '', c8: '', c17: '<p><br></p>' })).toEqual({
+      'values.c5': 'validation.required',
+      'values.c8': 'validation.required',
+      'values.c17': 'validation.required',
+    })
+  })
+
+  it('requires a checked box in a required checkbox list', () => {
+    const required = structuredClone(meeting)
+    const list = required.grids[2].fields[1]
+    if (list.controlType === 'checkbox-list') list.required = true
+    expect(errorsOf(required)).toEqual({ 'values.c9': 'validation.required' })
+    expect(errorsOf(required, { ...validMeeting(), c9: ['1'] })).toEqual({})
+  })
+
+  it('checks maxLength', () => {
+    expect(errorsOf(meeting, { ...validMeeting(), c12: '123456', c13: 'x'.repeat(60) })).toEqual({
+      'values.c12': 'validation.maxLength',
+    })
+  })
+
+  it('accepts archived choices and rejects unknown ones', () => {
+    expect(errorsOf(meeting, { ...validMeeting(), c5: '3', c9: ['4'] })).toEqual({})
+    expect(errorsOf(meeting, { ...validMeeting(), c5: '9', c8: '9', c9: ['1', '9'] })).toEqual({
+      'values.c5': 'validation.invalid',
+      'values.c8': 'validation.invalid',
+      'values.c9': 'validation.invalid',
+    })
+  })
+
+  it('checks date bounds and type, null being empty', () => {
+    expect(errorsOf(meeting, { ...validMeeting(), c6: null })).toEqual({})
+    expect(errorsOf(meeting, { ...validMeeting(), c6: '2020-01-01' })).toEqual({})
+    expect(errorsOf(meeting, { ...validMeeting(), c6: '2019-12-31' })).toEqual({ 'values.c6': 'validation.dateMin' })
+    expect(errorsOf(meeting, { ...validMeeting(), c6: '2031-01-01' })).toEqual({ 'values.c6': 'validation.dateMax' })
+    expect(errorsOf(meeting, { ...validMeeting(), c6: '2025-02-30' })).toEqual({ 'values.c6': 'validation.invalid' })
+  })
+
+  it('requires the address parts but the apartment when the address is required', () => {
+    const values = getDefaultValues(client, {
+      firstName: 'A',
+      lastName: 'B',
+      gender: 'F',
+      clientTypeId: '1',
+      pronoun: '2',
+      address: { civicNumber: '1', streetName: 'Rue', app: '', city: '', postalCode: '' },
+    })
+    expect(errorsOf(client, values)).toEqual({
+      'values.address.city': 'validation.required',
+      'values.address.postalCode': 'validation.required',
+    })
+  })
+
+  it('nests dotted ids', () => {
+    expect(
+      errorsOf(client, { ...getDefaultValues(client), mainPhoneNumber: { value: '', messageOption: '7' } }),
+    ).toMatchObject({ 'values.mainPhoneNumber.messageOption': 'validation.invalid' })
+  })
+})
+
+describe('isRichTextEmpty', () => {
+  it.each(['', '<p><br></p>', '<p> &nbsp;</p><p><br></p>', '<ul><li></li></ul>'])('%j is empty', (html) => {
+    expect(isRichTextEmpty(html)).toBe(true)
+  })
+
+  it('sees text', () => {
+    expect(isRichTextEmpty('<p>a</p>')).toBe(false)
+  })
+})
+
+// react-hook-form reads a numeric path segment as an array index when it has to create the container: a table line or
+// column id like `1` is safe only because the defaults always build the whole table.
+describe('react-hook-form and numeric path segments', () => {
+  it('creates an array for a missing container', () => {
+    const values: FieldValues = {}
+    set(values, 'values.c19.1.2', 'x')
+    expect(Array.isArray((values.values as FieldValues).c19)).toBe(true)
+  })
+
+  it('writes into an existing object', () => {
+    const values = { values: { c19: { 1: { 2: '' } } } }
+    set(values, 'values.c19.1.2', 'x')
+    expect(values.values.c19).toEqual({ 1: { 2: 'x' } })
+    expect(get(values, 'values.c19.1.2')).toBe('x')
+  })
+})
