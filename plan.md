@@ -59,7 +59,7 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 3. ✅ [**Moteur de formulaires dynamiques**](doc/plan/step-3.md) : `TemplateForm` (schéma yup généré, défauts, contrôles), `TemplateView` (lecture / impression), banc d'essai ; spike texte riche. Bloquant pour 4, 5, 6, 9.
 4. ✅ [**Clients**](doc/plan/step-4.md) : liste, création/édition, fiche (synthèse, champs ajoutés au modèle), archivage/restauration/suppression, export ; retour par `location.state.from`.
 4.5. ✅ [**Lint : oxlint + tsgolint**](doc/plan/step-4.5.md) : ESLint remplacé (parité + `correctness`, config en TS, JS plugins, ≈ 5 s au lieu de 97) ; `typescript` 7 reporté.
-5. ⬜ **Dossier client** : notes d'évolution, documents, fichiers (upload), liens entre dossiers.
+5. 🟨 [**Dossier client**](doc/plan/step-5.md) : onglets en routes imbriquées (notes, documents, fichiers), page du document (lecture seule si non modifiable), envoi de fichiers par dialogue, liens gérés dans la fiche.
 6. ⬜ **Saisie rapide et raccourcis** : page fill-form, CRUD des raccourcis, liens dans la navigation.
 7. ⬜ **Tableau de bord, suivi et notifications** : mes clients, documents incomplets, abonnements, compteurs, marquage lu.
 8. ⬜ [**Éditeur de modèles de formulaire**](doc/plan/step-8.md) : palette, arbre, glisser-déposer, attributs, propriétés, champs verrouillés.
@@ -76,8 +76,8 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 - **Notifications** (étape 7) : moment du marquage « lu » (ouverture du document, de l'onglet, clic sur un fichier) ; transport et modèle tranchés à l'étape 2.
 - **Rôles par organisme** (horizon lointain, ne pas bloquer) : rôles = regroupements de droits configurés par organisme ; écran de gestion (étape 10) et multi-organisme (login, données, modèles) à cadrer le moment venu.
 - **Durée et renouvellement de session** côté backend (étape 12) ; l'ancienne app : JWT 24 h.
-- **Fichiers** (étape 5) : aperçu, limite de taille, types acceptés ; contrat et progression (XHR) tranchés à l'étape 2 ; la progression n'est pas émise à travers MSW, à vérifier contre le vrai backend.
+- **Fichiers** (étape 12) : limite de taille à fixer côté serveur puis à reprendre dans le front ; progression d'upload non émise à travers MSW, à vérifier contre le vrai backend.
+- **Brouillon à deux boutons** (« Enregistrer le brouillon » / « Terminer ») : seulement si le serveur accepte un brouillon incomplet (`backend.md` `[3]`, étape 12).
 - 🔬 **Impression** : CSS print sur une page dédiée vs génération PDF.
-- **Onglets de la fiche client** (étape 5) : routes imbriquées ou `?tab=` ; à choisir avec les liens profonds des notifications (étape 7).
 - **`typescript` 7** (sans échéance) : quand les JS plugins d'oxlint (`import-x`, `@eslint-react`) se chargent sans l'API JS de `typescript` et que l'IDE suit (`typescript.tsdk`) ; inférence des génériques sans source différente de TS 6 (`TemplateForm`, voir l'étape 4.5).
 - **Tests** : niveau visé au-delà du minimum (vitest en place depuis l'étape 2 : conversions DTO, `DateOnly`, règles du mock ; moteur de formulaires à l'étape 3 : vitest seulement, Testing Library à revoir à l'étape 8).

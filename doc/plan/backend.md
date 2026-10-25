@@ -25,6 +25,9 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [2] `PUT /uploaded-files/:id` = `replaceOne` du body : `uri`, `clientId` et auteur modifiables (un `uri` pointé ailleurs sert un autre fichier) → n'accepter que `name` et `documentDate`.
 - [2] Modèles : `isSystem` modifiable par PUT, archivage d'un modèle système permis → les interdire.
 - [3] HTML des textes riches et des paragraphes de modèle stocké sans assainissement (XSS stocké ; l'ancienne impression injectait aussi toutes les valeurs en HTML) → assainir à l'écriture (le nouveau front assainit à l'affichage).
+- [5] `GET /client-documents/:id` (`makeFindById`) sans contrôle : un compte sans `canInteractWithClient` lit n'importe quel document par son id (la liste, elle, est restreinte aux siens) → même règle que la liste, dossiers bloqués compris.
+- [5] Envoi de fichiers sans limite de taille ni contrôle de type (`multiparty` sans `maxFilesSize`) : disque saturable par tout compte `canInteractWithClient` → limite serveur, 413 explicite (le front l'affiche sur la ligne du fichier), constante reprise ensuite dans le front.
+- [5] `POST /uploaded-files` ne vérifie pas que `clientId` existe ni qu'il n'est pas bloqué → 400 / 403.
 
 ## Contrat et comportement
 
@@ -56,6 +59,8 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [4] `GET /client-files/:clientId/client-links` joint le dossier complet de l'autre bout (coordonnées, notes, champs ajoutés) alors que la fiche n'affiche que son nom et son type → ne joindre que `id`, `firstName`, `lastName`, `clientTypeId`, `isArchived` (moins de données exposées, surtout tant que les dossiers bloqués ne s'appliquent pas aux liens).
 - [4] Aucun format vérifié sur le courriel, les téléphones ni le code postal (`isPhone` existe dans `modules/common/validate.js` mais rien ne l'appelle) : des valeurs invalides existent sans doute en production et bloqueront l'édition d'un dossier jusqu'à leur correction dans le nouveau front → mêmes règles côté serveur, et mesurer les valeurs invalides avant la mise en production.
 - [2] `Content-Disposition` du rapport : `filename="<nom du modèle>.xlsx"` sans encodage (accents, guillemets) → `filename*=UTF-8''…`.
+- [5] Contenu d'un fichier servi en statique sous son id (`/public/uploaded-files/…/<id>.<ext>`) : le front le lit en blob et le renomme au téléchargement → la route authentifiée (voir Sécurité) renvoie `Content-Type` et `Content-Disposition` avec le nom (`filename*=UTF-8''…`).
+- [5] Recherche de dossiers (`contains`, choix de l'autre bout d'un lien) : renvoie les dossiers complets → un mode léger (`id`, nom, type, téléphone principal, adresse, courriel) suffit.
 
 ## Bogues
 
@@ -66,3 +71,4 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [2] Log `console.log` de chaque appel d'API.
 - [2] Comparaisons `===` entre `ObjectId` (le schéma `objectId` transforme les ids côté serveur ; lecture du code, non exécuté) : unicité des liens (`ensureLinkIsUnique`) et des dossiers bloqués (`ensureBlockedFileIsUniqueForUser`) jamais vérifiée, doublons acceptés ; lien vers soi refusé seulement par hasard (« At least one end of the link does not exist »).
 - [2] Écriture du contenu d'un fichier : chemin découpé sur `\` (`saveFile`), correct sous Windows seulement.
+- [5] Suppression de fichiers : `deleteLocalFiles` attend tous les `unlink` avant de supprimer les métadonnées ; un contenu absent (fichier fantôme d'un ancien envoi échoué) fait échouer tout le lot et les métadonnées restent → ignorer `ENOENT`.
