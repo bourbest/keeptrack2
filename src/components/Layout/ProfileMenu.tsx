@@ -42,7 +42,7 @@ const ProfileMenu = () => {
         <Stack sx={{ px: 2, py: 1, minWidth: 220 }}>
           <Typography variant="subtitle1">{user.name}</Typography>
           <Typography variant="body2" color="text.secondary">
-            {user.email}
+            {user.username}
           </Typography>
         </Stack>
         <Divider />

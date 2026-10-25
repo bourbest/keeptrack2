@@ -37,7 +37,8 @@ export const login = async ({ username, password }: Credentials): Promise<User> 
     name: [firstName, ...rest].join(' '),
     firstName,
     lastName: rest.join(' '),
-    email: `${username}@example.com`,
+    username,
+    organismRole: null,
     permissions,
   })
 }
