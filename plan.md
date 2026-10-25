@@ -10,6 +10,7 @@ Document vivant, mis à jour à chaque session. Chaque étape fait l'objet d'un 
 - **Aucune perte de fonctionnalité** par rapport à l'ancienne application (éditeur visuel par glisser-déposer inclus). Les simplifications ne portent que sur l'implémentation.
 - Les choix techno se font par **spikes** : prototype jetable comparant les candidats, puis décision consignée au journal.
 - Avancer par sessions de travail : brainstorm d'une étape → spikes si besoin → décisions → implémentation.
+- Tout ce qu'une étape révèle sur l'ancien backend (trou, bogue, contrat à revoir) va dans [`doc/plan/backend.md`](doc/plan/backend.md), traité à l'étape 12.
 - Focus frontend ; le backend reste mocké (`src/api/mock/`) tant qu'on n'a pas décidé autrement.
 
 ## Contexte de départ
@@ -23,7 +24,8 @@ Document vivant, mis à jour à chaque session. Chaque étape fait l'objet d'un 
   - Propriétés d'un modèle : lien client (aucun / obligatoire), brouillon (oui / non), date du document (création / saisie, avec libellé fr/en).
 - Droits (appelés « rôles » dans l'ancien code ; renommés, voir étape 0) : `canInteractWithClient`, `canCreateClientFiles`, `formsManager`, `statsProducer`, `usersManager` + permission dérivée `canSeeClientFileContent`. Exclusion par utilisateur : « dossiers bloqués ».
 - Connus comme bogués dans l'ancienne app (`todo.txt`) : marquage « lu » des notifications de documents. Ne pas reproduire la logique telle quelle.
-- À ne pas reproduire : textes FR codés en dur, « Access denied » brut, SSR, CSRF, `?backTo=` partout, dragula.
+- À ne pas reproduire : textes FR codés en dur, « Access denied » brut, SSR, `?backTo=` partout, dragula. (Le CSRF reste : imposé par le backend, voir étape 2.)
+- Base Mongo en production : **schéma figé**. Le front parle l'ancienne API telle quelle (étape 2) ; ce qui est à revoir côté serveur est listé dans [`doc/plan/backend.md`](doc/plan/backend.md).
 
 ### Nouvelle application (état actuel)
 
@@ -53,7 +55,7 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 0.5. ✅ [**Mise à jour des packages**](doc/plan/step-0.5.md) : Vite 8, TS 6, ESLint 10, react-router 8, i18next 26, `@hookform/resolvers` 6, MUI 9.
 0.6. ✅ [**Conventions d'équipe**](doc/plan/step-0.6.md) : catalogue continuousai trié, conventions dans `doc/conventions/`.
 1. ✅ [**Découpage et conventions**](doc/plan/step-1.md) : `form-engine/`, `*-paths.ts`, frontières par lint, `structure.md`.
-2. ⬜ **Modèle de domaine et API mock** : types (Client, FormTemplate, Document, UploadedFile, ClientLink, Notification, Subscription, User, FormShortcut, BlockedFile), contrats d'API, jeu de données mock, factories de clés par domaine et invalidation (forme fixée en 0.6).
+2. 🟨 [**Modèle de domaine et API mock**](doc/plan/step-2.md) : ancien contrat Express en DTO, domaine propre, couche API complète, mock MSW, `DateOnly`, CSRF / upload XHR / blob dans `http`.
 3. ⬜ **Moteur de formulaires dynamiques** : rendu d'un modèle, génération du schéma de validation, mode lecture seule / impression. Bloquant pour 4, 5, 6, 9.
 4. ⬜ **Clients** : liste, création/édition, fiche, archivage/restauration/suppression, export.
 5. ⬜ **Dossier client** : notes d'évolution, documents, fichiers (upload), liens entre dossiers.
@@ -63,23 +65,21 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 9. ⬜ **Impression** du dossier client complet.
 10. ⬜ **Administration** : comptes et rôles, dossiers bloqués, purge.
 11. ⬜ **Rapports et mon compte** : génération de rapport, changement de mot de passe.
-12. ⬜ **Backend** (hors périmètre pour l'instant) : garder l'ancien Express/Mongo, le réécrire, ou autre.
+12. ⬜ [**Backend**](doc/plan/backend.md) : une fois le front testé contre le mock, traiter la liste `backend.md` dans l'Express existant ; schéma Mongo figé.
 13. ⬜ **Retirer l'exception `minimumReleaseAge`** de `@hookform/resolvers@6.0.0` dans `pnpm-workspace.yaml` (possible dès le 2026-10-26 ~05:35 UTC), puis vérifier que `pnpm check` passe sans elle.
 
 ## Décisions ouvertes (à brainstormer)
 
 🔬 = à trancher par spike.
 
-- **`DateOnly` côté front** (étape 2, avec MUI X DatePickers / date-fns de l'étape 3) : le backend enverra des `DateOnly` (`"YYYY-MM-DD"`) quand c'est pertinent (date du document, naissance, période de rapport). Pressenti : chaîne typée `DateOnly`, pas `Date` (minuit UTC = la veille à Montréal).
-- **Format du modèle de formulaire** : arbre imbriqué vs nœuds à plat + `parentId` (ancien), versionnage des modèles vs archivage de choix/colonnes.
 - 🔬 **Validation dynamique** : yup généré depuis le modèle (cohérent avec `FormContainer`) vs autre.
 - 🔬 **Texte riche** : remplaçant de Quill (Tiptap, Lexical…) et stockage (HTML vs JSON).
 - 🔬 **Glisser-déposer** de l'éditeur : `@dnd-kit`, `pragmatic-drag-and-drop`… (le DnD est conservé).
-- 🔬 **Notifications** : polling (`refetchInterval`) vs SSE/WebSocket ; modèle de données « lu / non lu ».
+- **Notifications** (étape 7) : moment du marquage « lu » (ouverture du document, de l'onglet, clic sur un fichier) ; transport et modèle tranchés à l'étape 2.
 - **Rôles par organisme** (horizon lointain, ne pas bloquer) : rôles = regroupements de droits configurés par organisme ; écran de gestion (étape 10) et multi-organisme (login, données, modèles) à cadrer le moment venu.
 - **Durée et renouvellement de session** côté backend (étape 12) ; l'ancienne app : JWT 24 h.
-- **Fichiers** : stockage, aperçu, limite de taille, progression d'upload sans axios.
+- **Fichiers** (étape 5) : aperçu, limite de taille, types acceptés ; contrat et progression (XHR) tranchés à l'étape 2.
 - 🔬 **Impression** : CSS print sur une page dédiée vs génération PDF.
 - **Navigation retour sans `?backTo=`** (étape 4) : fil d'Ariane / `PageHeader`, retour vers la liste avec ses filtres (désormais dans l'URL, décidé en 0.6), cas du lien direct.
 - 🔬 **oxlint + tsgolint** à la place d'ESLint : seule voie propre vers TS 7 (règles typées via TS 7) ; couverture d'import-x et du plugin TanStack Query à vérifier. Pas avant que le besoin (vitesse, pérennité) se fasse sentir.
-- **Tests** : niveau visé (vitest unitaires sur le moteur de formulaires au minimum ?).
+- **Tests** : niveau visé au-delà du minimum (vitest sur les conversions DTO et les règles du mock dès l'étape 2, moteur de formulaires à l'étape 3).
