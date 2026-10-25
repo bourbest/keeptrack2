@@ -1,4 +1,4 @@
-import type { Page, Passthrough } from '@src/types/common'
+import type { Page, PageRequest, Passthrough } from '@src/types/common'
 import { dateOnlyFromIso, isDateOnly, type DateOnly } from '@src/types/date-only'
 import type { FieldValues } from '@src/types/field-value'
 
@@ -12,6 +12,17 @@ export interface PageDto<T> {
   totalCount: number
   entities: T[]
 }
+
+/** Query parameters of a paginated list, sorted by full name (the only sort the old server accepts on its lists). */
+export const pageQuery = ({ page, pageSize, sortDirection = 'asc' }: PageRequest) => ({
+  page,
+  limit: pageSize,
+  sortby: 'fullname',
+  sortdirection: sortDirection,
+})
+
+/** Lists the old server returns without pagination when no `limit` is given: all of them. */
+export const toItems = <T, R>({ entities }: PageDto<T>, convert: (dto: T) => R): R[] => entities.map(convert)
 
 export const toPage = <T, R>({ totalCount, entities }: PageDto<T>, convert: (dto: T) => R): Page<R> => ({
   totalCount,

@@ -1,9 +1,10 @@
 import { Avatar, Divider, IconButton, ListItemIcon, Menu, MenuItem, Stack, Typography } from '@mui/material'
-import { expireSession, useCheckSession } from '@src/api/auth-api'
+import { useExpireMockSession, useResetMockData } from '@src/api/auth-api'
+import { isMockApi } from '@src/api/mock-mode'
 import { profilePaths } from '@src/containers/Profile/profile-paths'
 import { useAuth } from '@src/contexts/auth-context'
 import LinkComponent from '@src/theme/LinkComponent'
-import { KeyRound, LogOut, TimerOff } from 'lucide-react'
+import { DatabaseBackup, KeyRound, LogOut, TimerOff } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -18,7 +19,8 @@ const initials = (name: string) =>
 const ProfileMenu = () => {
   const { t } = useTranslation()
   const { user, logout } = useAuth()
-  const { mutate: checkSession } = useCheckSession()
+  const { mutate: expireMockSession } = useExpireMockSession()
+  const { mutate: resetMockData } = useResetMockData()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
 
   if (!user) return null
@@ -54,18 +56,32 @@ const ProfileMenu = () => {
           {t('menus.changePassword')}
         </MenuItem>
         {/* Mock only: tries the reconnection dialog. */}
-        <MenuItem
-          onClick={() => {
-            close()
-            expireSession()
-            checkSession()
-          }}
-        >
-          <ListItemIcon>
-            <TimerOff size={16} />
-          </ListItemIcon>
-          {t('auth.expireSession')}
-        </MenuItem>
+        {isMockApi && (
+          <MenuItem
+            onClick={() => {
+              close()
+              expireMockSession()
+            }}
+          >
+            <ListItemIcon>
+              <TimerOff size={16} />
+            </ListItemIcon>
+            {t('auth.expireSession')}
+          </MenuItem>
+        )}
+        {isMockApi && (
+          <MenuItem
+            onClick={() => {
+              close()
+              resetMockData()
+            }}
+          >
+            <ListItemIcon>
+              <DatabaseBackup size={16} />
+            </ListItemIcon>
+            {t('auth.resetMockData')}
+          </MenuItem>
+        )}
         <MenuItem onClick={logout}>
           <ListItemIcon>
             <LogOut size={16} />

@@ -1,56 +1,99 @@
+import { isHttpError } from '@src/errors/http-error'
 import { TranslatedError } from '@src/errors/translated-error'
-import { PERMISSIONS, type Permission, type User } from '@src/types/user'
-import { useMutation } from '@tanstack/react-query'
-import {
-  expireMockSession,
-  mockAuthenticatedResponse,
-  mockFailure,
-  mockResponse,
-  startMockSession,
-} from './mock/mock-latency'
-
-const MOCK_PASSWORD = 'ok'
-
-// Mock accounts by username, to try guards and navigation; any other username gets every permission.
-const MOCK_PROFILES: Record<string, Permission[] | 'disabled'> = {
-  admin: [...PERMISSIONS],
-  intervenant: ['clientFiles.access', 'clientFiles.readContent'],
-  saisie: [],
-  desactive: 'disabled',
-}
+import type { User } from '@src/types/user'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { setCsrfToken } from './csrf'
+import type { DtoRecord } from './dto'
+import { http } from './http'
+import { permissionsFromRoles } from './roles'
 
 export interface Credentials {
   username: string
   password: string
 }
 
-/** Mock sign-in: any username with the password "ok". Throws a `TranslatedError` when refused. */
-export const login = async ({ username, password }: Credentials): Promise<User> => {
-  if (password !== MOCK_PASSWORD) return mockFailure(new TranslatedError('login.invalidCredentials'))
-  const permissions = MOCK_PROFILES[username] ?? [...PERMISSIONS]
-  if (permissions === 'disabled') return mockFailure(new TranslatedError('login.accountDisabled'))
-
-  startMockSession()
-  const [firstName = '', ...rest] = username.split(/[.\s_-]+/)
-  return mockResponse({
-    id: username,
-    name: [firstName, ...rest].join(' '),
-    firstName,
-    lastName: rest.join(' '),
-    username,
-    organismRole: null,
-    permissions,
-  })
+interface SignedInUserDto extends DtoRecord {
+  id: string
+  username: string
+  firstName: string
+  lastName: string
+  organismRole: string | null
+  roles: string[]
 }
 
-/** Mock only: the server forgets the session, so the next authenticated call answers 401. */
-export const expireSession = expireMockSession
+interface AuthenticationDto {
+  user: SignedInUserDto
+  csrfToken: string
+}
 
-/**
- * Mock only: two concurrent authenticated calls, to try the reconnection prompt (one prompt for both, both replayed).
- */
-export const useCheckSession = () =>
+// The old server only tells the two refusals apart by their French message (see doc/plan/backend.md).
+const ACCOUNT_DISABLED_MESSAGE = 'Le compte a été désactivé'
+
+const toUser = ({ id, username, firstName, lastName, organismRole, roles }: SignedInUserDto): User => ({
+  id,
+  username,
+  name: `${firstName} ${lastName}`.trim(),
+  firstName,
+  lastName,
+  organismRole: organismRole ?? null,
+  permissions: permissionsFromRoles(roles),
+})
+
+/** Sets the auth cookie and keeps the CSRF token. Throws a `TranslatedError` when refused. */
+export const login = async (credentials: Credentials): Promise<User> => {
+  try {
+    const { user, csrfToken } = await http.post<AuthenticationDto>('/authenticate', credentials)
+    setCsrfToken(csrfToken)
+    return toUser(user)
+  } catch (error) {
+    if (!isHttpError(error) || error.status !== 401) throw error
+    const message = (error.data as { message?: string } | undefined)?.message
+    throw new TranslatedError(
+      message === ACCOUNT_DISABLED_MESSAGE ? 'login.accountDisabled' : 'login.invalidCredentials',
+    )
+  }
+}
+
+/** Clears the auth cookie. Best effort: the local session is dropped whatever happens. */
+export const logout = async () => {
+  setCsrfToken(null)
+  try {
+    await http.delete('/authenticate')
+  } catch {
+    // Signed out locally anyway; the cookie expires on its own.
+  }
+}
+
+interface ChangePasswordVariables {
+  oldPassword: string
+  newPassword: string
+}
+
+export const useChangePassword = () =>
   useMutation({
-    mutationFn: () => Promise.all([mockAuthenticatedResponse(true), mockAuthenticatedResponse(true)]),
+    mutationFn: ({ oldPassword, newPassword }: ChangePasswordVariables) =>
+      http.post<void>('/my-account/change-password', { oldPassword, newPassword, confirmPassword: newPassword }),
+    meta: { inlineError: true },
+  })
+
+// Mock server only (`/__mock/*`, see src/api/mock/): dev menu actions.
+
+/** Expires the mock session, then fires two authenticated calls: one reconnection prompt, both replayed. */
+export const useExpireMockSession = () =>
+  useMutation({
+    mutationFn: async () => {
+      await http.post('/__mock/expire-session')
+      await Promise.all([http.get('/list-options'), http.get('/list-options')])
+    },
     meta: { success: 'auth.sessionValid' },
   })
+
+/** Restores the mock database to its seed; every cached query is stale. */
+export const useResetMockData = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => http.post('/__mock/reset'),
+    meta: { success: 'auth.mockDataReset' },
+    onSuccess: () => queryClient.invalidateQueries(),
+  })
+}

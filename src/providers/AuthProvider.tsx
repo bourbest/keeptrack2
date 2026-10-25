@@ -1,17 +1,17 @@
 import type { User } from '@src/types/user'
-import { login as loginApi, type Credentials } from '@src/api/auth-api'
+import { login as loginApi, logout as logoutApi, type Credentials } from '@src/api/auth-api'
 import { AuthContext, type AuthContextValue } from '@src/contexts/auth-context'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 
 const SESSION_STORAGE_KEY = 'keeptrack.session'
 
-// A session saved before permissions existed is dropped: the user signs in again.
+// A session saved by an older version (no permissions, no username) is dropped: the user signs in again.
 const readSession = (): User | null => {
   try {
     const raw = localStorage.getItem(SESSION_STORAGE_KEY)
     const user = raw ? (JSON.parse(raw) as User) : null
-    return Array.isArray(user?.permissions) ? user : null
+    return Array.isArray(user?.permissions) && typeof user.username === 'string' ? user : null
   } catch {
     return null
   }
@@ -28,6 +28,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [])
 
   const logout = useCallback(() => {
+    void logoutApi()
     localStorage.removeItem(SESSION_STORAGE_KEY)
     queryClient.clear()
     setUser(null)

@@ -1,6 +1,9 @@
 import { EVOLUTIVE_NOTE_FORM_ID } from '@src/types/form-template'
 import type { Notification, NotificationCounts, NotificationSubject, NotificationType } from '@src/types/notification'
-import { toDate, type DtoRecord } from './dto'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toDate, toItems, type DtoRecord, type PageDto } from './dto'
+import { http } from './http'
+import { notificationQueryKeys } from './query-keys'
 
 interface NotificationDto extends DtoRecord {
   id: string
@@ -55,4 +58,42 @@ export const countNotifications = (notifications: readonly Notification[]): Noti
     byClientSubject.set(clientId, subjects)
   }
   return { total: notifications.length, byClient, byClientSubject, byTarget }
+}
+
+const POLL_INTERVAL_MS = 5 * 60_000
+
+const unreadNotificationsQuery = {
+  queryKey: notificationQueryKeys.unread(),
+  queryFn: async ({ signal }: { signal: AbortSignal }) =>
+    toItems(
+      await http.get<PageDto<NotificationDto>>('/notifications', { query: { isRead: false }, signal }),
+      toNotification,
+    ).filter((notification) => notification !== null),
+  // Polled, and refreshed when the user comes back to the tab (the global default is off).
+  refetchInterval: POLL_INTERVAL_MS,
+  refetchOnWindowFocus: true,
+} as const
+
+/** The signed-in user's unread notifications, polled every 5 minutes. */
+export const useGetUnreadNotifications = () => useQuery(unreadNotificationsQuery)
+
+/** Badge counts of the unread notifications (same query, same polling). */
+export const useGetNotificationCounts = () => useQuery({ ...unreadNotificationsQuery, select: countNotifications })
+
+/** Reading deletes them on the server; they leave the cache at once and come back if the call fails. */
+export const useMarkNotificationsAsRead = () => {
+  const queryClient = useQueryClient()
+  const queryKey = notificationQueryKeys.unread()
+  return useMutation({
+    mutationFn: (notificationIds: string[]) => http.delete('/notifications', notificationIds),
+    onMutate: async (notificationIds) => {
+      await queryClient.cancelQueries({ queryKey })
+      const previous = queryClient.getQueryData<Notification[]>(queryKey)
+      queryClient.setQueryData<Notification[]>(queryKey, (notifications) =>
+        notifications?.filter((notification) => !notificationIds.includes(notification.id)),
+      )
+      return { previous }
+    },
+    onError: (_error, _notificationIds, context) => queryClient.setQueryData(queryKey, context?.previous),
+  })
 }

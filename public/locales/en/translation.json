@@ -46,7 +46,9 @@
     "signInAgain": "Sign in again",
     "notMe": "Not you?",
     "expireSession": "Simulate session expiry",
-    "sessionValid": "Session valid"
+    "sessionValid": "Session valid",
+    "resetMockData": "Reset the mock data",
+    "mockDataReset": "Mock data reset"
   },
   "validation": {
     "required": "This field is required",
@@ -75,5 +77,48 @@
   "dialog": {
     "unsavedTitle": "Discard changes?",
     "unsavedMessage": "Unsaved changes will be lost."
+  },
+  "clients": {
+    "archived": "Files archived",
+    "restored": "Files restored",
+    "deleted": "Files deleted",
+    "purged": "Files purged"
+  },
+  "documents": {
+    "deleted": "Documents deleted"
+  },
+  "files": {
+    "deleted": "Files deleted"
+  },
+  "clientLinks": {
+    "deleted": "Links deleted"
+  },
+  "subscriptions": {
+    "subscribed": "You follow this file",
+    "unsubscribed": "You no longer follow this file"
+  },
+  "formTemplates": {
+    "archived": "Forms archived",
+    "restored": "Forms restored"
+  },
+  "formShortcuts": {
+    "deleted": "Shortcuts deleted"
+  },
+  "accounts": {
+    "archived": "Accounts disabled",
+    "restored": "Accounts enabled",
+    "filesUnblocked": "Files unblocked"
+  },
+  "enum": {
+    "organismRole": {
+      "INTER": "Social worker",
+      "BENEV": "Volunteer",
+      "ADJ_ADM": "Administrative assistant",
+      "DIREC": "Management",
+      "STAG": "Intern",
+      "NUTRI": "Nutritionist",
+      "EEC": "EEC",
+      "OTHER": "Other"
+    }
   }
 }

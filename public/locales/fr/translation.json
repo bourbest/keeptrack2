@@ -46,7 +46,9 @@
     "signInAgain": "Se reconnecter",
     "notMe": "Ce n'est pas vous ?",
     "expireSession": "Simuler l'expiration de la session",
-    "sessionValid": "Session valide"
+    "sessionValid": "Session valide",
+    "resetMockData": "Réinitialiser les données mock",
+    "mockDataReset": "Données mock réinitialisées"
   },
   "validation": {
     "required": "Ce champ est requis",
@@ -75,5 +77,48 @@
   "dialog": {
     "unsavedTitle": "Abandonner les modifications ?",
     "unsavedMessage": "Les modifications non enregistrées seront perdues."
+  },
+  "clients": {
+    "archived": "Dossiers archivés",
+    "restored": "Dossiers restaurés",
+    "deleted": "Dossiers supprimés",
+    "purged": "Dossiers purgés"
+  },
+  "documents": {
+    "deleted": "Documents supprimés"
+  },
+  "files": {
+    "deleted": "Fichiers supprimés"
+  },
+  "clientLinks": {
+    "deleted": "Liens supprimés"
+  },
+  "subscriptions": {
+    "subscribed": "Vous suivez ce dossier",
+    "unsubscribed": "Vous ne suivez plus ce dossier"
+  },
+  "formTemplates": {
+    "archived": "Formulaires archivés",
+    "restored": "Formulaires restaurés"
+  },
+  "formShortcuts": {
+    "deleted": "Raccourcis supprimés"
+  },
+  "accounts": {
+    "archived": "Comptes désactivés",
+    "restored": "Comptes réactivés",
+    "filesUnblocked": "Dossiers débloqués"
+  },
+  "enum": {
+    "organismRole": {
+      "INTER": "Intervenant·e",
+      "BENEV": "Bénévole",
+      "ADJ_ADM": "Adjoint·e administratif·ve",
+      "DIREC": "Direction",
+      "STAG": "Stagiaire",
+      "NUTRI": "Nutritionniste",
+      "EEC": "EEC",
+      "OTHER": "Autre"
+    }
   }
 }
