@@ -46,6 +46,7 @@ const DocumentForm = ({ template, document, clientId, backPath, backState }: Doc
       extraSchema={schema}
       extraValues={extraValues}
       confirmLeave
+      stickyActions
       onCancel={() => void navigate(backPath, { state: backState })}
       renderExtra={({ control }) =>
         (template.usesDraft || isDateEntered) && (

@@ -29,7 +29,11 @@ const TemplateTable = ({ field, renderCell }: TemplateTableProps) => {
         </Typography>
       )}
       <TableContainer>
-        <Table size="small" sx={{ border: 1, borderColor: 'divider' }}>
+        <Table
+          size="small"
+          // In a collapsed table, the last row's (paler) cell border wins over the table's: removed so the frame closes.
+          sx={{ border: 1, borderColor: 'divider', '& tbody tr:last-child > *': { borderBottom: 0 } }}
+        >
           <TableHead>
             <TableRow>
               <TableCell sx={{ width: widthOf(labelColumn) }}>

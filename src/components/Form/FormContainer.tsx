@@ -31,6 +31,8 @@ export interface FormContainerProps<TSchema extends AnyObjectSchema> {
   hideActions?: boolean
   /** Asks before leaving the page with unsaved changes (edit pages; not for dialogs). */
   confirmLeave?: boolean
+  /** Keeps the action row at the bottom of the viewport while the form is taller (pages; not for dialogs). */
+  stickyActions?: boolean
   children: (form: UseFormReturn<InferType<TSchema>>) => ReactNode
 }
 
@@ -47,6 +49,7 @@ const FormContainer = <TSchema extends AnyObjectSchema>({
   id,
   hideActions = false,
   confirmLeave = false,
+  stickyActions = false,
   children,
 }: FormContainerProps<TSchema>) => {
   const { t } = useTranslation()
@@ -80,7 +83,14 @@ const FormContainer = <TSchema extends AnyObjectSchema>({
         {children(form)}
         {submitError !== undefined && <ErrorAlert error={submitError} />}
         {!hideActions && (
-          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={[
+              { justifyContent: 'flex-end' },
+              stickyActions && { position: 'sticky', bottom: 0, zIndex: 1, py: 2, bgcolor: 'background.default' },
+            ]}
+          >
             {onCancel && (
               <Button onClick={onCancel} disabled={form.formState.isSubmitting}>
                 {t('common.cancel')}

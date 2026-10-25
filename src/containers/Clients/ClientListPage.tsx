@@ -11,7 +11,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TablePagination,
   TableRow,
@@ -134,59 +133,68 @@ const ClientListPage = () => {
               onDelete={() => void actions.onDelete()}
             />
           )}
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell padding="checkbox">
-                    <Checkbox
-                      checked={selection.isAllSelected}
-                      indeterminate={selection.selectedIds.size > 0 && !selection.isAllSelected}
-                      onChange={selection.toggleAll}
-                      slotProps={{ input: { 'aria-label': t('clients.list.selectAll') } }}
-                    />
-                  </TableCell>
-                  <TableCell>{t('clients.firstName')}</TableCell>
-                  <TableCell>{t('clients.lastName')}</TableCell>
-                  <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{t('clients.type')}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {items.map((client) => {
-                  const { firstName, lastName, clientTypeId } = client.values
-                  const selected = selection.selectedIds.has(client.id)
-                  return (
-                    <TableRow key={client.id} hover selected={selected}>
-                      <TableCell padding="checkbox">
-                        <Checkbox
-                          checked={selected}
-                          onChange={() => selection.toggle(client.id)}
-                          slotProps={{
-                            input: { 'aria-label': t('clients.list.select', { name: `${firstName} ${lastName}` }) },
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Link href={clientPaths.detail(client.id)} state={fromHere}>
-                          {firstName}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link href={clientPaths.detail(client.id)} state={fromHere}>
-                          {lastName}
-                        </Link>
-                      </TableCell>
-                      <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
-                        {choiceLabel('clientTypeId', clientTypeId)}
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </TableContainer>
+          {/* No TableContainer: its overflow would make the header stick to it rather than to the window. */}
+          <Table size="small" stickyHeader>
+            {/* Below the fixed app bar: the default MUI toolbar's height. */}
+            <TableHead sx={{ '& th': { top: { xs: 56, sm: 64 } } }}>
+              <TableRow>
+                <TableCell padding="checkbox">
+                  <Checkbox
+                    checked={selection.isAllSelected}
+                    indeterminate={selection.selectedIds.size > 0 && !selection.isAllSelected}
+                    onChange={selection.toggleAll}
+                    slotProps={{ input: { 'aria-label': t('clients.list.selectAll') } }}
+                  />
+                </TableCell>
+                <TableCell>{t('clients.firstName')}</TableCell>
+                <TableCell>{t('clients.lastName')}</TableCell>
+                <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{t('clients.type')}</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {items.map((client) => {
+                const { firstName, lastName, clientTypeId } = client.values
+                const selected = selection.selectedIds.has(client.id)
+                return (
+                  <TableRow key={client.id} hover selected={selected}>
+                    <TableCell padding="checkbox">
+                      <Checkbox
+                        checked={selected}
+                        onChange={() => selection.toggle(client.id)}
+                        slotProps={{
+                          input: { 'aria-label': t('clients.list.select', { name: `${firstName} ${lastName}` }) },
+                        }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Link href={clientPaths.detail(client.id)} state={fromHere}>
+                        {firstName}
+                      </Link>
+                    </TableCell>
+                    <TableCell>
+                      <Link href={clientPaths.detail(client.id)} state={fromHere}>
+                        {lastName}
+                      </Link>
+                    </TableCell>
+                    <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
+                      {choiceLabel('clientTypeId', clientTypeId)}
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
           {pageCount !== undefined && pageCount > 1 && (
-            <Box sx={{ borderTop: 1, borderColor: 'divider' }}>
+            <Box
+              sx={{
+                position: 'sticky',
+                bottom: 0,
+                zIndex: 2,
+                borderTop: 1,
+                borderColor: 'divider',
+                bgcolor: 'background.paper',
+              }}
+            >
               <TablePagination
                 component="div"
                 count={page.totalCount}

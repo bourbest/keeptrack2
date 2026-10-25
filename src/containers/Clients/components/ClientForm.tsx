@@ -35,6 +35,7 @@ const ClientForm = ({ client, cancelPath, fromState }: ClientFormProps) => {
       values={client?.values}
       fieldSchemas={clientFieldSchemas}
       confirmLeave
+      stickyActions
       onCancel={() => void navigate(cancelPath, { state: fromState })}
       onSubmit={async (data: TemplateFormValues) => {
         const values = data.values as Client['values']
