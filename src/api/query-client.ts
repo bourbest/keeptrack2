@@ -15,8 +15,10 @@ export const queryClient = new QueryClient({
   // Mutation feedback (`meta`, typed in src/@types/react-query.d.ts). A 401 that reaches here means the user gave up
   // signing in again and was signed out: nothing to report.
   mutationCache: new MutationCache({
-    onSuccess: (_data, _variables, _onMutateResult, mutation) => {
-      if (mutation.meta?.success) showSnackbar(i18n.t(mutation.meta.success))
+    onSuccess: (_data, variables, _onMutateResult, mutation) => {
+      // A batch (array of ids) gives its size to plural messages: "3 files archived".
+      if (mutation.meta?.success)
+        showSnackbar(i18n.t(mutation.meta.success, Array.isArray(variables) ? { count: variables.length } : {}))
     },
     onError: (error, _variables, _onMutateResult, mutation) => {
       if (mutation.meta?.inlineError || error.status === 401) return
