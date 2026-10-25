@@ -14,6 +14,7 @@ import type { ClientDocument } from '@src/types/client-document'
 import { EVOLUTIVE_NOTE_FORM_ID } from '@src/types/form-template'
 import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 import DocumentForm from './components/DocumentForm'
 import DocumentReadOnly from './components/DocumentReadOnly'
 import DocumentSubtitle from './components/DocumentSubtitle'
@@ -33,6 +34,7 @@ const getFallbackPath = (document: ClientDocument | undefined, hasClientAccess: 
 const DocumentPage = () => {
   const { t } = useTranslation()
   const documentId = useRouteParam('documentId')
+  const navigate = useNavigate()
   const { hasPermission } = usePermissions()
   const canEditDocument = useCanEditDocument()
   const hasClientAccess = hasPermission('clientFiles.access')
@@ -70,8 +72,8 @@ const DocumentPage = () => {
             template={template}
             document={document}
             clientId={document.clientId}
-            backPath={backPath}
-            backState={backState}
+            onSaved={() => navigate(backPath, { replace: true, state: backState })}
+            onCancel={() => void navigate(backPath, { state: backState })}
           />
         ))}
     </PageContainer>

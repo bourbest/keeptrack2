@@ -219,7 +219,9 @@
     "date": "Date du document",
     "status": "Statut",
     "readOnly": "Vous ne pouvez pas modifier ce document : une note d'évolution complétée ne se modifie que par son auteur, un autre document par son auteur ou par un compte qui gère les dossiers.",
-    "writtenBy": "Le {{date}}, par {{author}}"
+    "writtenBy": "Le {{date}}, par {{author}}",
+    "client": "Client",
+    "noAddress": "Aucune adresse"
   },
   "files": {
     "deleted_one": "{{count}} fichier supprimé",
@@ -301,5 +303,11 @@
     "searching": "Recherche…",
     "noResult": "Aucun dossier actif ne commence par ce nom",
     "typeToSearch": "Tapez le début du prénom"
+  },
+  "fillForm": {
+    "subtitle": "Saisie rapide",
+    "reset": "Réinitialiser",
+    "resetTitle": "Réinitialiser le formulaire ?",
+    "resetMessage": "La saisie en cours sera perdue."
   }
 }

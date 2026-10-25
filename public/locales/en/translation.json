@@ -219,7 +219,9 @@
     "date": "Document date",
     "status": "Status",
     "readOnly": "You cannot change this document: a completed progress note can only be changed by its author, any other document by its author or by an account that manages client files.",
-    "writtenBy": "On {{date}}, by {{author}}"
+    "writtenBy": "On {{date}}, by {{author}}",
+    "client": "Client",
+    "noAddress": "No address"
   },
   "files": {
     "deleted_one": "{{count}} file deleted",
@@ -301,5 +303,11 @@
     "searching": "Searching…",
     "noResult": "No active file starts with this name",
     "typeToSearch": "Type the start of the first name"
+  },
+  "fillForm": {
+    "subtitle": "Quick entry",
+    "reset": "Reset",
+    "resetTitle": "Reset the form?",
+    "resetMessage": "The current entry will be lost."
   }
 }

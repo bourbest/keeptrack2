@@ -23,8 +23,10 @@ export interface FormContainerProps<TSchema extends AnyObjectSchema> {
   submitLabel?: string
   /** Toast after a successful submit. Defaults to "Changes saved"; `false` for none. */
   successMessage?: string | false
-  /** Shows a Cancel button. */
-  onCancel?: () => void
+  /** Shows a Cancel button; it receives the form (`formState.isDirty` to confirm first). */
+  onCancel?: (form: UseFormReturn<InferType<TSchema>>) => void
+  /** Defaults to "Cancel". */
+  cancelLabel?: string
   /** `id` of the <form>, for a submit button rendered elsewhere (`<Button type="submit" form={id}>`). */
   id?: string
   /** Renders no action row; pair with `id` to submit from outside. */
@@ -46,6 +48,7 @@ const FormContainer = <TSchema extends AnyObjectSchema>({
   submitLabel,
   successMessage,
   onCancel,
+  cancelLabel,
   id,
   hideActions = false,
   confirmLeave = false,
@@ -92,8 +95,8 @@ const FormContainer = <TSchema extends AnyObjectSchema>({
             ]}
           >
             {onCancel && (
-              <Button onClick={onCancel} disabled={form.formState.isSubmitting}>
-                {t('common.cancel')}
+              <Button onClick={() => onCancel(form)} disabled={form.formState.isSubmitting}>
+                {cancelLabel ?? t('common.cancel')}
               </Button>
             )}
             <Button type="submit" variant="contained" loading={form.formState.isSubmitting}>

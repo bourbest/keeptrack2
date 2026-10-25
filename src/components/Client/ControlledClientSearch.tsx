@@ -15,7 +15,7 @@ interface ControlledClientSearchProps<T extends FieldValues> {
   name: FieldPathByValue<T, Client | null>
   label: string
   /** Shown but not selectable, with why (the file itself, a file already linked). */
-  getDisabledReason: (client: Client) => string | null
+  getDisabledReason?: (client: Client) => string | null
 }
 
 const fullName = (client: Client) => `${client.values.firstName} ${client.values.lastName}`
@@ -28,7 +28,7 @@ const ControlledClientSearch = <T extends FieldValues>({
   control,
   name,
   label,
-  getDisabledReason,
+  getDisabledReason = () => null,
 }: ControlledClientSearchProps<T>) => {
   const { t } = useTranslation()
   const choiceLabel = useClientChoiceLabel()
