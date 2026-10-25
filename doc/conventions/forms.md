@@ -1,0 +1,86 @@
+# Forms
+
+**When to read:** writing a form, a form dialog, a yup schema or a `Controlled*` field.
+
+## Rules
+
+### Container
+
+- A form is a `FormContainer` (or `useFormDialog` for a dialog) with a yup schema and `Controlled*` fields received from its render prop.
+- Validation runs `onTouched` by default (on blur, then on every change), like the old app. Override with `mode` only with a reason.
+- Default values come from the schema (`schema.getDefault()`). Pass `defaultValues` only for edit forms, from the loaded data, and render the form once that data is there.
+- To show an error, throw from `onSubmit`; use `TranslatedError` for an i18n key. The container shows it above the actions. No `errors.root`.
+- Success toast: `successMessage`, or `false` for none.
+- `useBlocker` on edit forms that can be left dirty (see [routing](routing.md)).
+
+### Schemas
+
+- One schema per form in `<name>-schema.ts`, next to the component. Import from `yup`.
+- A constant when it has no parameter, a factory (`getXSchema(params)`) otherwise. The caller memoizes a factory's result (`useMemo`), since the container rebuilds its resolver when the schema changes.
+- Export the form type: `export type XSchemaType = yup.InferType<typeof xSchema>`.
+- Every field has a `.default()`.
+- Messages are i18n references (`src/i18n/yup-locale.ts`), translated where they are displayed (`useFieldError`). For a custom message pass a `ValidationMessage` (`{ key: 'clients.errors.x' }`), not a translated string.
+- Conditional rules with `.when()`. Cross-field and external checks with `.test()` + `ref('field')` / `ref('$variable')`; pass `$` variables through the container's `context` prop, with a typed context interface at the top of the schema file.
+- The schema validates. Visibility and disabled states are computed in the component.
+- Reusable extensions (`emptyToNull`, `dateOnly`…) are added with `addMethod` in a shared module when first needed.
+
+### Fields
+
+- Inside a form, only `Controlled*` fields (`src/components/Form/`), never a bare MUI `TextField` / `Select`. A missing control type gets its own `ControlledX`.
+- Labels are translated (`t('…')`).
+- Layout with `Grid` and `size`.
+- Enum options from `useEnumOptions` (to be written on first need), never a hand-written `.map()` over an enum.
+- Table rows editing one form: `FormProvider` around the table, `useFormContext` + `useWatch` in the row.
+- `setValue(name, value, { shouldValidate: true, shouldDirty: true })` when a change must re-run a dependent rule.
+- Domain wrappers (`ClientSelect`…) are generic: `<T extends FieldValues>` with `name: FieldPathByValue<T, Client | null>`.
+- Form state lives in react-hook-form only, never in a context or a query cache.
+
+## Example
+
+```ts
+// containers/Clients/components/client-schema.ts
+export const clientSchema = yup.object({
+  firstName: yup.string().trim().required().max(100).default(''),
+  lastName: yup.string().trim().required().max(100).default(''),
+  birthDate: yup.date().nullable().default(null),
+  status: yup.mixed<ClientStatus>().oneOf(CLIENT_STATUSES).required().default('active'),
+})
+
+export type ClientSchemaType = yup.InferType<typeof clientSchema>
+```
+
+```tsx
+// containers/Clients/components/ClientForm.tsx
+const ClientForm = ({ client, onSubmit }: ClientFormProps) => {
+  const { t } = useTranslation()
+  const statusOptions = useEnumOptions('ClientStatus', CLIENT_STATUSES)
+
+  return (
+    <FormContainer schema={clientSchema} defaultValues={client && toClientFormValues(client)} onSubmit={onSubmit}>
+      {({ control }) => (
+        <Grid container spacing={2}>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <ControlledTextField control={control} name="firstName" label={t('clients.firstName')} />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <ControlledSelect control={control} name="status" label={t('clients.status')} options={statusOptions} />
+          </Grid>
+        </Grid>
+      )}
+    </FormContainer>
+  )
+}
+```
+
+## Avoid
+
+- A schema defined inside a component, or a factory called on every render without `useMemo`.
+- `defaultValues={{ firstName: '', lastName: '' }}` duplicating the schema.
+- `required(() => t('…'))`: the message would not follow a language change.
+- `<TextField {...register('name')} />`.
+- `.strip()` / `.when('$isAdmin')` to hide or disable a field.
+- Loading default values with `queueMicrotask`: render the form once the query resolved.
+
+## Source
+
+Adapted from `react-schema-validation` and `react-mui-controls` (continuousai catalog). Deviations: see `plan.md`, journal, step 0.6.

@@ -12,6 +12,7 @@ React + TypeScript SPA (Vite, TanStack Query, MUI 9), structured like `Loan/fron
 - `src/contexts/`, `src/providers/` — React contexts / providers (auth mock with session in localStorage, snackbar, dialog host, i18n gate)
 - `src/types/` — shared types
 - `public/locales/{en,fr}/translation.json` — i18next translations (incl. `common`, `validation`, `errors`)
+- `doc/conventions.md`, `doc/conventions/` — coding conventions (index + one file per topic)
 
 ## Commands
 
@@ -19,10 +20,15 @@ React + TypeScript SPA (Vite, TanStack Query, MUI 9), structured like `Loan/fron
 
 ## Conventions
 
+**Before writing code, read [`doc/conventions.md`](doc/conventions.md), then every convention it lists whose "when to read" matches the task** (data fetching, hooks, forms, routing, MUI components, i18n, env).
+
+Always:
+
 - Formatting: no semicolons, single quotes, 120 char width
-- Forms: `FormContainer` + `Controlled*` fields with a plain `yup` schema. Validation messages are i18n references (`yup-locale.ts`), translated by `useFieldError`. Throw from `onSubmit` to show an error (`TranslatedError` for an i18n key)
+- Server state goes through TanStack Query; HTTP calls go through `http` — never call fetch from components. No axios.
+- Forms: `FormContainer` + `Controlled*` fields + a yup schema
 - Typography: semantic variants — `h1` page title, `h2` section, `h3` card title, `body1` text, `body2` + `color="text.secondary"` secondary text, `subtitle2` labels
 - Colors come from the theme palette; the logo colors (`palette.legacy`) are for the wordmark/splash only
-- Server state goes through TanStack Query; HTTP calls go through `http` — never call fetch from components. No axios.
 - MUI 9: `slotProps` instead of `InputProps`/`PaperProps`/…, no system props outside `sx`
 - All user-facing text needs `en` and `fr` keys
+- Naming: no `Async` / `Sync` suffix on functions
