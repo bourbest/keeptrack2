@@ -28,7 +28,12 @@
     "themeToLight": "Switch to light theme",
     "version": "Version {{version}}",
     "retry": "Retry",
-    "comingSoon": "Coming soon"
+    "comingSoon": "Coming soon",
+    "back": "Back",
+    "edit": "Edit",
+    "yes": "Yes",
+    "no": "No",
+    "notAvailable": "N/A"
   },
   "login": {
     "title": "Sign in",
@@ -120,6 +125,26 @@
     "edit": {
       "createTitle": "New client file",
       "title": "Edit {{name}}"
+    },
+    "view": {
+      "archived": "Archived",
+      "contact": "Contact details",
+      "links": "Links",
+      "noLinks": "No linked file.",
+      "notes": "Notes",
+      "otherInformation": "Other information",
+      "birthDate": "Age and date of birth",
+      "ageAndBirthDate_one": "{{count}} year old ({{date}})",
+      "ageAndBirthDate_other": "{{count}} years old ({{date}})",
+      "gender": "Gender",
+      "pronoun": "Pronoun",
+      "email": "Email",
+      "publipostage": "Accepts mailings",
+      "publipostageSince": "Since {{date}}",
+      "mainPhone": "Main phone",
+      "alternatePhone": "Alternate phone",
+      "origin": "Origin",
+      "address": "Address"
     }
   },
   "documents": {

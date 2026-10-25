@@ -128,6 +128,8 @@ const fakeClient = (now: Date, index: number): StoredClient => {
       ? { value: fakePhone(), messageOption: pick(['1', '2', '3']) }
       : { value: '', messageOption: '' },
     address: fakeAddress(),
+    // Fields the organism added to the client template (`c18` grid).
+    ...(faker.datatype.boolean(0.6) && { c19: pick(['1', '1', '2', '3']), c20: faker.person.fullName() }),
   }
 }
 

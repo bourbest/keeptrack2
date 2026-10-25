@@ -22,7 +22,7 @@ describe('form template conversion', () => {
 
   it('builds two levels ordered by `order`, ties in list order', () => {
     const template = toFormTemplate(seedFormTemplates[0])
-    expect(template.grids.map((grid) => grid.id)).toEqual(['c7', 'c1', 'c11', 'c9', 'c14', 'c17'])
+    expect(template.grids.map((grid) => grid.id)).toEqual(['c7', 'c1', 'c11', 'c9', 'c14', 'c17', 'c18'])
     expect(template.grids[1].fields.map((field) => field.id)).toEqual([
       'firstName',
       'lastName',

@@ -214,6 +214,24 @@ const clientFields: StoredNode[] = [
     isSystem: true,
     parentId: 'c17',
   },
+  // Added by the organism: not system fields, shown under "Other information" on the client file.
+  { id: 'c18', controlType: 'grid', columnCount: 2, order: 7, parentId: 'c0' },
+  {
+    id: 'c19',
+    controlType: 'combobox',
+    labels: labels('Langue parlée', 'Spoken language'),
+    choices: [choice('1', 'Français', 'French'), choice('2', 'Anglais', 'English'), choice('3', 'Autre', 'Other')],
+    order: 0,
+    parentId: 'c18',
+  },
+  {
+    id: 'c20',
+    controlType: 'input',
+    labels: labels('Référé par', 'Referred by'),
+    maxLength: 100,
+    order: 1,
+    parentId: 'c18',
+  },
 ]
 
 export const clientFormTemplate: StoredFormTemplate = {

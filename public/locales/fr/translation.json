@@ -28,7 +28,12 @@
     "themeToLight": "Passer au thème clair",
     "version": "Version {{version}}",
     "retry": "Réessayer",
-    "comingSoon": "Page à venir"
+    "comingSoon": "Page à venir",
+    "back": "Retour",
+    "edit": "Modifier",
+    "yes": "Oui",
+    "no": "Non",
+    "notAvailable": "N/D"
   },
   "login": {
     "title": "Connexion",
@@ -120,6 +125,26 @@
     "edit": {
       "createTitle": "Nouveau dossier client",
       "title": "Modifier {{name}}"
+    },
+    "view": {
+      "archived": "Archivé",
+      "contact": "Coordonnées",
+      "links": "Liens",
+      "noLinks": "Aucun dossier lié.",
+      "notes": "Notes",
+      "otherInformation": "Autres renseignements",
+      "birthDate": "Âge et date de naissance",
+      "ageAndBirthDate_one": "{{count}} an ({{date}})",
+      "ageAndBirthDate_other": "{{count}} ans ({{date}})",
+      "gender": "Genre",
+      "pronoun": "Pronom",
+      "email": "Courriel",
+      "publipostage": "Accepte le publipostage",
+      "publipostageSince": "Depuis le {{date}}",
+      "mainPhone": "Téléphone principal",
+      "alternatePhone": "Téléphone secondaire",
+      "origin": "Origine",
+      "address": "Adresse"
     }
   },
   "documents": {
