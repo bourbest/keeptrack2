@@ -27,7 +27,7 @@ Document vivant, mis à jour à chaque session. Chaque étape fait l'objet d'un 
 
 ### Nouvelle application (état actuel)
 
-- Vite + React 19 + TypeScript, TanStack Query, MUI 9 (sans MUI X pour l'instant), react-hook-form + yup, react-router 6, i18next fr/en. Pas de design system : MUI brut + thème « Fresh » (`src/theme/`) + blocs maison (formulaires, dialogs, erreurs, coquille ; voir `CLAUDE.md`).
+- Vite + React 19 + TypeScript, TanStack Query, MUI 9 (sans MUI X pour l'instant), react-hook-form + yup, react-router 8, i18next fr/en. Pas de design system : MUI brut + thème « Fresh » (`src/theme/`) + blocs maison (formulaires, dialogs, erreurs, coquille ; voir `CLAUDE.md`).
 - Déjà en place : coquille (AppBar, drawer, navigation, menu profil, langue/thème), login mock (`AuthProvider`, session en localStorage), `ProtectedRoute`, client `http` (fetch), toasts, page d'erreur / 404, accueil vide.
 
 ## Inventaire fonctionnel (par domaine)
@@ -69,12 +69,12 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
    | modèles, **raccourcis** | `formTemplates.manage` |
    | comptes, dossiers bloqués | `accounts.manage` |
    | rapports | `reports.generate` |
-0.5. ✅ **Mise à jour des packages** (brainstorm et réalisation le 2026-10-25, branche `step-0.5-packages`). À faire **avant le reste de l'étape 0** (gardes et `errorElement` écrits directement en react-router 7). Un commit par lot ; chaque lot se termine par `pnpm check`, `pnpm lint`, `pnpm build` et un test manuel (login + accueil). Aucun test automatisé n'existe encore.
+0.5. ✅ **Mise à jour des packages** (brainstorm et réalisation le 2026-10-25, branche `step-0.5-packages`). À faire **avant le reste de l'étape 0** (gardes et `errorElement` écrits directement en react-router 8). Un commit par lot ; chaque lot se termine par `pnpm check`, `pnpm lint`, `pnpm build` et un test manuel (login + accueil). Aucun test automatisé n'existe encore.
    0. Commit préalable de l'état actuel de l'étape 0 (fondations sans design system), pour isoler chaque lot.
    1. Outillage : `vite` 8, `@vitejs/plugin-react-swc` 4, `vitest` 5 (mis à jour même sans tests), `globals` 17, `@types/node` 24 (Node 24). `vite-tsconfig-paths` retiré : `resolve.tsconfigPaths` natif de Vite 8.
    2. `typescript` 6.0 : retirer `baseUrl` (`paths` relatifs au tsconfig) et régler les autres dépréciations (ce qui cassera en 7).
    3. ESLint 10 : `eslint` / `@eslint/js` 10, `eslint-plugin-react` remplacé par `@eslint-react/eslint-plugin` 5, `eslint-plugin-react-hooks` 7 (config `recommended-latest` à adapter dans `eslint.config.mts`). Mini-spike : comparer la sortie du lint avant / après et recenser les règles perdues / gagnées. `react/function-component-definition` abandonnée sans remplacement. Résultat : les `react/*` perdues sont couvertes par TS (`jsx-no-undef`, `no-unknown-property`, `jsx-no-duplicate-props`, `no-deprecated`), ont un équivalent `@eslint-react` (`jsx-key` → `no-missing-key`…) ou visent les classes ; gagnées : `@eslint-react` (fuites de rendu conditionnel, `use()`, `<Context>` provider, `web-api-no-leaked-*`…) et les règles React Compiler de react-hooks 7. Nouvelles erreurs corrigées dans le code.
-   4. `react-router-dom` 6 → `react-router` 7, mode **data** (`createBrowserRouter`), sans `loader`.
+   4. `react-router-dom` 6 → `react-router` 7 puis 8, mode **data** (`createBrowserRouter`), sans `loader`.
    5. `i18next` 26 + `react-i18next` 17 + `i18next-http-backend` 4 ensemble ; `@hookform/resolvers` 5 (le cast du resolver yup dans `FormContainer` a disparu).
    - ✅ `@mui/material` 9.5 (2026-10-24). MUI X retiré ; à réinstaller en version 9 au besoin (DataGrid pour les listes, DatePickers pour les champs date).
    - Bloqué : `typescript` 7 — `typescript-eslint` (même en canary) exige `<6.1.0` : ses règles typées dépendent de l'API JS du compilateur, absente de TS 7 (Go).
@@ -135,4 +135,4 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 | 2026-10-25 | 0.5 | TypeScript 6.0, pas 7 | Les règles typées de typescript-eslint dépendent de l'API JS du compilateur, absente de TS 7 ; deux compilateurs = bricolage ; TS 6 règle les dépréciations qui casseront en 7 |
 | 2026-10-25 | 0.5 | react-hooks 7 en `configs.flat.recommended` (pas `recommended-latest`, devenu le jeu expérimental) ; les règles de hooks dupliquées par `@eslint-react` 5 désactivées côté `@eslint-react` | react-hooks (React Compiler) reste la référence officielle ; éviter les doublons de signalement |
 | 2026-10-25 | 0.5 | Sections de nav identifiées par un `id` (clé React) | `no-array-index-key` ; le titre traduit change avec la langue |
-| 2026-10-25 | 0.5 | Restés en retrait volontairement : react-router 7 (8 dispo), `@hookform/resolvers` 5 (6 dispo), `@types/node` 24 (Node 24), TS 6 | Périmètre décidé au brainstorm ; à réévaluer dans un prochain lot |
+| 2026-10-25 | 0.5 | react-router 8 (8.4, `minimumReleaseAge` de pnpm : 7 jours) ; restés en retrait : `@hookform/resolvers` 5 (6 dispo), `@types/node` 24 (Node 24), TS 6 | Périmètre décidé au brainstorm ; à réévaluer dans un prochain lot |
