@@ -46,6 +46,10 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [3] Un brouillon est validé comme un document complété (`required` appliqué quel que soit le statut) : impossible d'enregistrer un brouillon incomplet → ignorer `required` pour un brouillon ; le front (et le mock) suivront.
 - [3] `checkbox-list` requise : `arrayOf(string(required))` valide chaque élément, une liste vide passe → `min(1)` (le front l'exige déjà).
 - [3] `rich-text` requis : un contenu vide (`<p><br></p>`) passe → traiter le HTML sans texte comme vide (le front l'exige déjà).
+- [3] Rapport Excel : un `rich-text` est écrit tel quel, balises comprises (`{ richText: [{ text: html }] }`) ; le HTML change de forme à la première modification par le nouvel éditeur (listes imbriquées `<li><p>`, au lieu des `ql-indent-N` de Quill) → convertir le HTML en texte à l'export.
+- [3] Rapport Excel : les colonnes d'une `checkbox-list` omettent les choix archivés : un document qui les a cochés perd l'information → garder une colonne pour un choix archivé présent dans les documents de la période.
+- [3] Adresse : seule la présence des parties est vérifiée ; le code postal n'a pas de longueur maximale côté serveur (l'ancien front limitait la saisie à 7 caractères) → règle serveur si la limite doit tenir.
+- [3] Valeurs de champs : aucune vérification des clés d'un `table` (lignes, colonnes) ni du type des cellules → valider contre `lines` / `columns` (archivées comprises).
 - [2] `Content-Disposition` du rapport : `filename="<nom du modèle>.xlsx"` sans encodage (accents, guillemets) → `filename*=UTF-8''…`.
 
 ## Bogues

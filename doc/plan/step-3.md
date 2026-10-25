@@ -57,6 +57,36 @@ Bogues de l'ancienne app corrigés (décision de l'étape) : checkbox-list requi
 5. **Banc d'essai** `/dev/form-engine`, servi en dev seulement (garde `import.meta.env.DEV` en ligne, absent du build vérifié) : sélecteur de modèle du seed (dont « Suivi de rencontre » et le modèle client), saisie, lecture des valeurs soumises, JSON, sélecteur brouillon / complété pour exercer un champ propre au consommateur. Aucune écriture d'API. Base de l'aperçu de l'éditeur (étape 8).
 6. **Doc et i18n** : `structure.md` (contenu de `form-engine/`), `forms.md` (moteur, nouveaux `Controlled*`), `CLAUDE.md` si besoin ; clés fr / en (sous-libellés d'adresse, Oui / Non, banc d'essai, `validation.*` manquants).
 
+Réalisé (2026-10-25, sur `master`, un commit par sous-étape) :
+
+- 1. `form-engine/template-fields.ts` (champs à valeur, chemin `values.<id>`, `getPath` / `setPath` qui ne crée jamais de tableau), `template-defaults.ts` (`getFieldDefault`, `getDefaultValues` : valeurs existantes par-dessus les défauts, adresse et tableau partiels complétés, `null` gardé pour une date, remplacé sinon ; entrée non modifiée), `template-schema.ts` (`getTemplateSchema`, ids pointés en objets imbriqués, `TemplateFormValues`), `rich-text-html.ts` (`isRichTextEmpty`). vitest sur les modèles du seed : défauts, fusion, ids pointés, chaque règle (requis = non blanc, `maxLength`, `oneOf` archivés compris, bornes et type de date, adresse sans `app`, liste de cases requise, texte riche vide), et `set` de react-hook-form sur un segment numérique (crée un tableau si le conteneur manque, écrit dans l'objet sinon).
+- 2. `components/Form/` : `ControlledRadioGroup`, `ControlledCheckboxList`, `ControlledDateField`, `ControlledRichText` (cadre MUI + `lazy` de `RichTextEditor`), `RichTextToolbar` (+ dialogue de lien), `rich-text-extensions.ts` (StarterKit réduit, retrait `ql-indent-N`, `shiftIndent`), `quill-html.ts` (`fromQuillHtml`, sans Tiptap, aussi utilisé par la vue), `rich-text-styles.ts` ; `SelectOption.disabled`. Tests d'aller-retour des contenus du spike sous jsdom. `form-engine/` : `TemplateGrids`, `TemplateFieldInput`, `AddressInput`, `TemplateTable` (saisie et lecture), `TemplateTitle`, `TemplateParagraph`, `HtmlContent` (seule injection de HTML, DOMPurify), `choice-options.ts`, `useLabel`.
+- 3. `TemplateForm` : `extraSchema` (concaténé), `extraValues`, `renderExtra` (au-dessus des champs du modèle), `onSubmit({ values, ...extra })`, props de `FormContainer` reprises.
+- 4. `TemplateView` / `TemplateFieldView` ; `hooks/useFormatDay` (date-fns, `fr-CA` / `en-CA`, format `PP`).
+- 5. `containers/DevFormEngine/` : route `lazy` ajoutée par `Router.tsx` derrière `import.meta.env.DEV` en ligne ; modèles lus par l'API (le mock en dev), choix par `?template=`, statut en champ du consommateur, vue et JSON des valeurs soumises.
+- 6. `structure.md`, `forms.md` (champs disponibles, section « Template forms »), `i18n.md` (`useFormatDay`), `CLAUDE.md` (moteur, banc, `pnpm test`) ; clés `richText.*`, `formEngine.*`, `devFormEngine.*`, `enum.documentStatus`, `validation.url`.
+- Vérifications : `pnpm check`, `pnpm lint` (sans avertissement), `pnpm build` (aucune trace du banc ; Tiptap et DOMPurify absents faute de consommateur en production, chunk principal inchangé à 810 kB), vitest 67 tests OK. Banc dans Chrome contre le mock : « Suivi de rencontre » (erreurs requises au bon endroit, combobox triée avec option vide et « Téléphone » archivé masqué, date du jour et bornes, colonne et ligne archivées masquées, gras, liste, retrait imbriqué, lien par le dialogue sans soumettre le formulaire, soumission, vue et JSON) ; modèle client (adresse requise sauf l'appartement, ids pointés). Aucune erreur en console.
+
+Écarts :
+
+- Lint : les tests de `form-engine/` peuvent importer `api/` (zone ciblée sur `!(*.test)`) pour convertir le seed ; le code du moteur reste fermé à `api/`.
+- Les nouveaux `Controlled*` prennent `FieldPath<T>`, pas `FieldPathByValue` : sur les valeurs récursives du moteur, `FieldPathByValue` donne `never`. Le moteur type ses chemins par une conversion unique (`pathOf`).
+- Titres : `headerLevel` 1 rendu en `h2` (et ainsi de suite) : la page porte le `h1`.
+- Libellé du tableau affiché (l'ancienne app ne l'affichait ni en saisie ni à l'impression), comme celui de l'adresse.
+- Grilles : colonnes empilées sous `md` (l'ancienne app gardait les colonnes à toute largeur).
+- Code postal ≤ 7 : attribut natif seulement, pas de règle de schéma (le serveur n'en a pas ; une ancienne valeur plus longue bloquerait l'enregistrement).
+- Lien du texte riche : dialogue de formulaire (adresse `http(s)` ou `mailto`, vide = retirer) au lieu de `window.prompt`.
+- Lecture : le texte riche passe par `fromQuillHtml` avant l'assainissement (listes Quill imbriquées, numérotation correcte).
+- `jsdom` ajouté en dépendance de dev (environnement par fichier, `// @vitest-environment jsdom`), pour les tests du texte riche.
+
+Reports :
+
+- Poids du chunk Tiptap (~130 kB gzip au spike) : à mesurer au premier consommateur en production (étape 4 : notes du client).
+- `autoFocus` d'un champ dans `useFormDialog` sans effet : le piège de focus du `Dialog` garde le focus sur le papier (vu sur le dialogue de lien) ; à corriger dans `useFormDialog` à l'étape 4 (dialogue de reconnexion probablement touché aussi).
+- Contenus collés hors barre en production (spike) : toujours à vérifier avant de figer les extensions.
+- Messages de bornes de date sans la borne (« Date trop ancienne ») : les sélecteurs natifs bloquent déjà la saisie hors bornes ; à enrichir si besoin.
+- Adresse vide en lecture : deux lignes vides ; la fiche client (étape 4) décidera de « N/D ».
+
 ## Backend
 
 Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[3]`).
@@ -78,3 +108,12 @@ Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[3]`
 | 2026-10-25 | Banc d'essai `/dev/form-engine`, dev seulement | Aucun consommateur avant l'étape 4 ; base de l'aperçu de l'éditeur (étape 8) |
 | 2026-10-25 | Tests : vitest sur la partie TS pure ; pas de Testing Library | Le rendu est vérifié sur le banc d'essai ; à revoir quand l'éditeur (étape 8) apportera de la logique d'interaction |
 | 2026-10-25 | Texte riche : **Tiptap** (spike contre Quill 2) ; HTML standard en sortie, conversion des listes Quill 1 à l'entrée | Les deux relisent tout le HTML Quill 1 de la barre ; Quill 2 écrit soit un format propre (`<ol><li data-list="bullet">`, CSS Quill requis), soit, par `getSemanticHTML`, un HTML où chaque espace devient `&nbsp;` (plus de retour à la ligne), sans correctif à attendre : aucune version de `quill` depuis janvier 2025. Coût de Tiptap : ~30 lignes de conversion testables, +65 kB gzip dans un chunk paresseux |
+| 2026-10-25 | Tests de `form-engine/` autorisés à importer `api/` (zone de lint ciblée hors `*.test`) | Tester sur les vrais modèles du seed, convertis par le module d'API, plutôt que sur une copie à la main ; le code du moteur reste fermé |
+| 2026-10-25 | `Controlled*` génériques typés `FieldPath<T>` | `FieldPathByValue` vaut `never` sur les valeurs récursives du moteur ; cohérent avec les champs existants |
+| 2026-10-25 | Requis = non blanc (test `trim`), sans transformer la valeur | Règle du serveur (`isEmpty`) ; un `.trim()` yup modifierait le texte enregistré |
+| 2026-10-25 | Défauts : valeur absente → défaut ; `null` gardé pour une date, remplacé ailleurs ; adresse et tableau partiels complétés | Une date vide enregistrée ne doit pas devenir « aujourd'hui » à l'édition ; les anciens documents ont des valeurs partielles |
+| 2026-10-25 | Éditeur : émet seulement sur une saisie, `''` quand il n'y a pas de texte ; valeur changée de l'extérieur rechargée | Un contenu Quill non modifié reste tel quel (formulaire non sale) ; la saisie rapide (6) réinitialise le formulaire |
+| 2026-10-25 | `headerLevel` n rendu en `h(n+1)` ; libellés du tableau et de l'adresse affichés ; colonnes empilées sous `md` | Hiérarchie de la page (un seul `h1`) ; lisibilité ; écrans étroits |
+| 2026-10-25 | Code postal ≤ 7 : attribut natif seulement | Aucune règle serveur ; une règle de schéma bloquerait les anciennes valeurs plus longues |
+| 2026-10-25 | `TemplateForm` : `extraSchema` / `extraValues` / `renderExtra`, données `{ values, ...extra }` | Emplacement prévu au brainstorm, typé par le schéma du consommateur |
+| 2026-10-25 | Banc : modèles lus par l'API (mock en dev), `?template=` | Aucun import du mock dans `containers/` ; un rechargement garde le modèle |
