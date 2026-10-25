@@ -24,6 +24,7 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [2] PUT d'un document = `replaceOne` du body : auteur (`ownerId`, `authorName`, `authorRole`) et `createdOn` modifiables par le client → les figer côté serveur.
 - [2] `PUT /uploaded-files/:id` = `replaceOne` du body : `uri`, `clientId` et auteur modifiables (un `uri` pointé ailleurs sert un autre fichier) → n'accepter que `name` et `documentDate`.
 - [2] Modèles : `isSystem` modifiable par PUT, archivage d'un modèle système permis → les interdire.
+- [3] HTML des textes riches et des paragraphes de modèle stocké sans assainissement (XSS stocké ; l'ancienne impression injectait aussi toutes les valeurs en HTML) → assainir à l'écriture (le nouveau front assainit à l'affichage).
 
 ## Contrat et comportement
 
@@ -42,6 +43,9 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [2] Unicités assurées par des index Mongo (`username`, abonnement `userId` + `clientId`) : un doublon répond 500 → 400 avec code.
 - [2] Raccourcis : le PUT ne vérifie pas que le modèle existe et n'est pas archivé ; `GET /form-shortcuts` renvoie aussi les archivés (pas de `parseFilters`).
 - [2] `POST /client-files/:clientId/client-links` ne vérifie pas que `:clientId` est un des deux bouts.
+- [3] Un brouillon est validé comme un document complété (`required` appliqué quel que soit le statut) : impossible d'enregistrer un brouillon incomplet → ignorer `required` pour un brouillon ; le front (et le mock) suivront.
+- [3] `checkbox-list` requise : `arrayOf(string(required))` valide chaque élément, une liste vide passe → `min(1)` (le front l'exige déjà).
+- [3] `rich-text` requis : un contenu vide (`<p><br></p>`) passe → traiter le HTML sans texte comme vide (le front l'exige déjà).
 - [2] `Content-Disposition` du rapport : `filename="<nom du modèle>.xlsx"` sans encodage (accents, guillemets) → `filename*=UTF-8''…`.
 
 ## Bogues
