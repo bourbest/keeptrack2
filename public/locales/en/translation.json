@@ -37,7 +37,7 @@
     "password": "Password",
     "submit": "Sign in",
     "invalidCredentials": "Invalid username or password",
-    "mockHint": "Mock data: password \"ok\"; profiles admin, intervenant, saisie, desactive (any other name: every permission)",
+    "mockHint": "Mock data: password \"ok\"; profiles admin, intervenant, saisie, coordo, desactive (disabled)",
     "accountDisabled": "This account is disabled"
   },
   "auth": {

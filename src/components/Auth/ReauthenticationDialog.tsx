@@ -30,7 +30,7 @@ const ReauthenticationDialog = ({ user, login, close }: ReauthenticationDialogPr
             successMessage={false}
             onCancel={() => close(false)}
             onSubmit={async ({ password }) => {
-              await login({ username: user.id, password })
+              await login({ username: user.username, password })
               close(true)
             }}
           >

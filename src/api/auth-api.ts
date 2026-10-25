@@ -42,7 +42,9 @@ const toUser = ({ id, username, firstName, lastName, organismRole, roles }: Sign
 /** Sets the auth cookie and keeps the CSRF token. Throws a `TranslatedError` when refused. */
 export const login = async (credentials: Credentials): Promise<User> => {
   try {
-    const { user, csrfToken } = await http.post<AuthenticationDto>('/authenticate', credentials)
+    const { user, csrfToken } = await http.post<AuthenticationDto>('/authenticate', credentials, {
+      withoutSession: true,
+    })
     setCsrfToken(csrfToken)
     return toUser(user)
   } catch (error) {
@@ -58,7 +60,7 @@ export const login = async (credentials: Credentials): Promise<User> => {
 export const logout = async () => {
   setCsrfToken(null)
   try {
-    await http.delete('/authenticate')
+    await http.delete('/authenticate', undefined, { withoutSession: true })
   } catch {
     // Signed out locally anyway; the cookie expires on its own.
   }

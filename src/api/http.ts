@@ -13,6 +13,8 @@ export interface RequestOptions {
   signal?: AbortSignal
   /** `path` is relative to the server's root rather than to `VITE_API_URL` (an uploaded file's `uri`). */
   fromServerRoot?: boolean
+  /** Sign-in: a 401 means refused credentials, not an expired session, so no reconnection prompt. */
+  withoutSession?: boolean
 }
 
 export interface UploadOptions {
@@ -123,7 +125,9 @@ const putFile = <T>(path: string, file: File, { onProgress, signal }: UploadOpti
 
 // A 401 prompts the user to sign in again, then replays the request (see `withSession`).
 const send = <T>(method: Method, path: string, body: unknown, options?: RequestOptions) =>
-  withSession(() => request<T>(method, path, body, options))
+  options?.withoutSession
+    ? request<T>(method, path, body, options)
+    : withSession(() => request<T>(method, path, body, options))
 
 export const http = {
   get: <T>(path: string, options?: RequestOptions) => send<T>('GET', path, undefined, options),

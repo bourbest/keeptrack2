@@ -37,7 +37,7 @@
     "password": "Mot de passe",
     "submit": "Se connecter",
     "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide",
-    "mockHint": "Données simulées : mot de passe « ok » ; profils admin, intervenant, saisie, desactive (tout autre nom : tous les droits)",
+    "mockHint": "Données simulées : mot de passe « ok » ; profils admin, intervenant, saisie, coordo, desactive (désactivé)",
     "accountDisabled": "Ce compte est désactivé"
   },
   "auth": {

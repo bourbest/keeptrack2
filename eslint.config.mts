@@ -69,6 +69,8 @@ export default defineConfig(
     },
     settings: {
       'import-x/resolver-next': [createTypeScriptImportResolver({ alwaysTryTypes: true })],
+      // Virtual module of the msw Vite plugin.
+      'import-x/core-modules': ['virtual:msw'],
     },
     rules: {
       '@typescript-eslint/no-unused-vars': [
