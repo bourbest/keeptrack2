@@ -3,7 +3,7 @@ import ControlledTextField from '@src/components/Form/ControlledTextField'
 import FormContainer from '@src/components/Form/FormContainer'
 import { useAuth } from '@src/contexts/auth-context'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate, type Location } from 'react-router-dom'
+import { useLocation, useNavigate, type Location } from 'react-router'
 import { loginSchema } from './login-schema'
 
 const LoginForm = () => {

@@ -4,7 +4,7 @@ import ThemeModePicker from '@src/components/Layout/ThemeModePicker'
 import Wordmark from '@src/components/Layout/Wordmark'
 import { useAuth } from '@src/contexts/auth-context'
 import { useTranslation } from 'react-i18next'
-import { Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router'
 import LoginForm from './components/LoginForm'
 
 const LoginPage = () => {

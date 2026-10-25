@@ -16,7 +16,7 @@ import {
 import { Menu as MenuIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink, Link as RouterLink, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Link as RouterLink, Outlet, useLocation } from 'react-router'
 import LanguagePicker from './LanguagePicker'
 import ProfileMenu from './ProfileMenu'
 import ThemeModePicker from './ThemeModePicker'
