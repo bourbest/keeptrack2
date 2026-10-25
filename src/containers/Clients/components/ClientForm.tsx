@@ -3,6 +3,7 @@ import { useSaveClient } from '@src/api/client-api'
 import { useGetFormTemplate } from '@src/api/form-template-api'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import TemplateForm from '@src/form-engine/TemplateForm'
+import type { TemplateFormValues } from '@src/form-engine/template-schema'
 import type { FromState } from '@src/hooks/useBackPath'
 import type { Client } from '@src/types/client'
 import { CLIENT_FORM_ID } from '@src/types/form-template'
@@ -35,7 +36,7 @@ const ClientForm = ({ client, cancelPath, fromState }: ClientFormProps) => {
       fieldSchemas={clientFieldSchemas}
       confirmLeave
       onCancel={() => void navigate(cancelPath, { state: fromState })}
-      onSubmit={async (data) => {
+      onSubmit={async (data: TemplateFormValues) => {
         const values = data.values as Client['values']
         const saved = await saveClient(
           client ? { ...client, values } : { isArchived: false, acceptPublipostageModifiedOn: null, values },
