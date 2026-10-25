@@ -57,4 +57,4 @@ const ClientListPage = () => {
 
 ## Source
 
-Adapted from `react-custom-hook-extraction` (continuousai catalog). Deviations: see `plan.md`, journal, step 0.6.
+Adapted from `react-custom-hook-extraction` (continuousai catalog). Deviations: see `doc/plan/step-0.6.md` (journal).

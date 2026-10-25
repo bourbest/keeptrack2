@@ -50,4 +50,4 @@ if (error) return <ErrorAlert error={error} withTitle onRetry={() => void refetc
 
 ## Source
 
-KeepTrack decisions, step 0 (`plan.md`, journal): error page in place, reconnection dialog, single toast.
+KeepTrack decisions, step 0 (`doc/plan/step-0.md`, journal): error page in place, reconnection dialog, single toast.

@@ -49,4 +49,4 @@ const onArchive = async () => {
 
 ## Source
 
-KeepTrack decisions, step 0 (`plan.md`, journal): single toast, home-made `SnackbarProvider` (now `SnackbarHost` + store), no notistack / sonner.
+KeepTrack decisions, step 0 (`doc/plan/step-0.md`, journal): single toast, home-made `SnackbarProvider` (now `SnackbarHost` + store), no notistack / sonner.

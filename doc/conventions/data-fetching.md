@@ -59,4 +59,4 @@ export const useArchiveClient = () => {
 
 ## Source
 
-Adapted from `react-tanstack-query` and `react-custom-hook-extraction` (continuousai catalog). Deviations: see `plan.md`, journal, step 0.6.
+Adapted from `react-tanstack-query` and `react-custom-hook-extraction` (continuousai catalog). Deviations: see `doc/plan/step-0.6.md` (journal).

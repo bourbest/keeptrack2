@@ -35,4 +35,4 @@
 
 ## Source
 
-Adapted from `react-mui-button-wrappers` (continuousai catalog). Deviations (`ref` as a prop, no barrel): see `plan.md`, journal, step 0.6. The wrapper typing without `forwardRef` under MUI 9 is to be checked by a mini-spike with the first wrapper (step 4).
+Adapted from `react-mui-button-wrappers` (continuousai catalog). Deviations (`ref` as a prop, no barrel): see `doc/plan/step-0.6.md` (journal). The wrapper typing without `forwardRef` under MUI 9 is to be checked by a mini-spike with the first wrapper (step 4).

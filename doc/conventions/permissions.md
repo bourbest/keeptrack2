@@ -44,4 +44,4 @@ Password `ok`. `admin`: every permission; `intervenant`: `clientFiles.access` + 
 
 ## Source
 
-KeepTrack decisions, step 0 (`plan.md`, journal). `react-msal-auth` rejected (step 0.6).
+KeepTrack decisions, step 0 (`doc/plan/step-0.md`, journal). `react-msal-auth` rejected (step 0.6).
