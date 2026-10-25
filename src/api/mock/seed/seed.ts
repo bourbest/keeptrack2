@@ -1,0 +1,323 @@
+import { fakerFR_CA as faker } from '@faker-js/faker'
+import { EVOLUTIVE_NOTE_FORM_ID } from '@src/types/form-template'
+import type {
+  MockDatabase,
+  StoredAccount,
+  StoredClient,
+  StoredDocument,
+  StoredFile,
+  StoredFormTemplate,
+  StoredLink,
+  StoredNode,
+  StoredNotification,
+  StoredSubscription,
+} from '../schema'
+import { ADMIN_ID, INTERVENANT_ID, SAISIE_ID, seedAccounts, seedListOptions } from './accounts'
+import { meetingTemplate, registrationTemplate, seedFormTemplates } from './form-templates'
+
+// Fictitious data, reproducible: a fixed faker seed, dates relative to `now`.
+
+const SEED = 20261025
+const CLIENT_COUNT = 150
+const DAY_MS = 86_400_000
+
+const iso = (date: Date) => date.toISOString()
+
+/** UTC midnight, as the old server stores days. */
+const isoDay = (date: Date) => `${date.toISOString().slice(0, 10)}T00:00:00.000Z`
+
+const daysBefore = (now: Date, days: number) => new Date(now.getTime() - days * DAY_MS)
+
+const pick = <T>(items: readonly T[]) => faker.helpers.arrayElement(items)
+
+const activeChoiceIds = (node: StoredNode) =>
+  ((node.choices ?? []) as { id: string; isArchived?: boolean }[]).filter((c) => !c.isArchived).map((c) => c.id)
+
+const fakePhone = () => faker.helpers.replaceSymbols('418-###-####')
+
+const fakeAddress = () => ({
+  civicNumber: String(faker.number.int({ min: 1, max: 9999 })),
+  streetName: faker.location.street(),
+  app: faker.datatype.boolean(0.3) ? String(faker.number.int({ min: 1, max: 30 })) : '',
+  city: pick(['Québec', 'Lévis', 'Lévis', 'Saint-Augustin-de-Desmaures', 'Beauport']),
+  postalCode: faker.location.zipCode('G#? #?#').toUpperCase(),
+})
+
+const fakeHtml = () =>
+  faker.helpers
+    .multiple(() => `<p>${faker.lorem.sentences({ min: 1, max: 3 })}</p>`, { count: { min: 1, max: 3 } })
+    .join('')
+
+/** Values of a document for every modeled field of `template`, as stored (dates as UTC midnight timestamps). */
+const fakeValues = (template: StoredFormTemplate, now: Date): Record<string, unknown> => {
+  const values: Record<string, unknown> = {}
+  for (const node of template.fields) {
+    switch (node.controlType) {
+      case 'input':
+        values[node.id] = node.id === 'minutes' ? String(faker.number.int({ min: 10, max: 120 })) : faker.lorem.words(2)
+        break
+      case 'textarea':
+        values[node.id] = faker.datatype.boolean(0.8) ? faker.lorem.sentence() : ''
+        break
+      case 'rich-text':
+        values[node.id] = fakeHtml()
+        break
+      case 'checkbox':
+        values[node.id] = faker.datatype.boolean()
+        break
+      case 'checkbox-list':
+        values[node.id] = faker.helpers.arrayElements(activeChoiceIds(node), { min: 0, max: 2 })
+        break
+      case 'radio-list':
+      case 'combobox':
+        values[node.id] = pick(activeChoiceIds(node))
+        break
+      case 'date':
+        values[node.id] = faker.datatype.boolean(0.7) ? isoDay(faker.date.soon({ days: 60, refDate: now })) : null
+        break
+      case 'address':
+        values[node.id] = fakeAddress()
+        break
+      case 'table': {
+        const columns = node.columns as { id: string }[]
+        const lines = node.lines as { id: string }[]
+        values[node.id] = Object.fromEntries(
+          lines.map((line) => [
+            line.id,
+            Object.fromEntries(columns.map((c) => [c.id, faker.helpers.maybe(() => 'x') ?? ''])),
+          ]),
+        )
+        break
+      }
+    }
+  }
+  return values
+}
+
+const fakeClient = (now: Date, index: number): StoredClient => {
+  const sex = faker.person.sexType()
+  const firstName = faker.person.firstName(sex)
+  const lastName = faker.person.lastName()
+  // A few files untouched for more than 7 years: purge candidates.
+  const isPurgeable = index % 19 === 7
+  const createdOn = isPurgeable
+    ? daysBefore(now, faker.number.int({ min: 8 * 365, max: 10 * 365 }))
+    : daysBefore(now, faker.number.int({ min: 1, max: 5 * 365 }))
+  const modifiedOn = isPurgeable ? createdOn : faker.date.between({ from: createdOn, to: now })
+  const acceptPublipostage = faker.datatype.boolean()
+  return {
+    id: faker.database.mongodbObjectId(),
+    isArchived: isPurgeable || index % 13 === 5,
+    createdOn: iso(createdOn),
+    modifiedOn: iso(modifiedOn),
+    acceptPublipostageModifiedOn: acceptPublipostage ? iso(createdOn) : null,
+    firstName,
+    lastName,
+    gender: sex === 'female' ? 'F' : 'M',
+    clientTypeId: pick(['1', '1', '1', '2', '3']),
+    pronoun: sex === 'female' ? pick(['2', '2', '3']) : pick(['1', '1', '3']),
+    birthDate: faker.datatype.boolean(0.85)
+      ? isoDay(faker.date.birthdate({ min: 16, max: 85, mode: 'age', refDate: now }))
+      : null,
+    originId: pick(['1', '2', '']),
+    notes: faker.datatype.boolean(0.4) ? fakeHtml() : '',
+    email: faker.datatype.boolean(0.7) ? faker.internet.email({ firstName, lastName }).toLowerCase() : '',
+    acceptPublipostage,
+    mainPhoneNumber: { value: fakePhone(), messageOption: pick(['1', '2', '3']) },
+    alternatePhoneNumber: faker.datatype.boolean(0.3)
+      ? { value: fakePhone(), messageOption: pick(['1', '2', '3']) }
+      : { value: '', messageOption: '' },
+    address: fakeAddress(),
+  }
+}
+
+const authorOf = (account: StoredAccount) => ({
+  ownerId: account.id,
+  authorName: `${account.firstName} ${account.lastName}`,
+  authorRole: account.organismRole,
+})
+
+export const createSeed = (now = new Date()): MockDatabase => {
+  faker.seed(SEED)
+  const authors = seedAccounts.filter((a) => [ADMIN_ID, INTERVENANT_ID, SAISIE_ID].includes(a.id))
+  const clients = Array.from({ length: CLIENT_COUNT }, (_, index) => fakeClient(now, index))
+  const activeClients = clients.filter((client) => !client.isArchived)
+  const documents: StoredDocument[] = []
+  const files: StoredFile[] = []
+
+  const addDocument = (template: StoredFormTemplate, clientId: string | null, from: Date, status?: 'DRAFT') => {
+    const createdOn = faker.date.between({ from, to: now })
+    documents.push({
+      id: faker.database.mongodbObjectId(),
+      formId: template.id,
+      clientId,
+      status:
+        status ?? (template.documentStatus === 'USE_DRAFT' && faker.datatype.boolean(0.15) ? 'DRAFT' : 'COMPLETE'),
+      documentDate: isoDay(
+        template.documentDate === 'SET_BY_USER' ? faker.date.recent({ days: 5, refDate: createdOn }) : createdOn,
+      ),
+      values: fakeValues(template, now),
+      ...authorOf(pick(authors)),
+      isArchived: false,
+      createdOn: iso(createdOn),
+      modifiedOn: iso(createdOn),
+    })
+  }
+
+  const evolutiveNote = seedFormTemplates.find((t) => t.id === EVOLUTIVE_NOTE_FORM_ID)!
+  for (const client of activeClients.slice(0, 70)) {
+    const from = new Date(client.createdOn)
+    faker.helpers.multiple(() => addDocument(evolutiveNote, client.id, from), { count: { min: 1, max: 5 } })
+    if (faker.datatype.boolean(0.4)) addDocument(meetingTemplate, client.id, from)
+    if (faker.datatype.boolean(0.3)) {
+      faker.helpers.multiple(
+        () => {
+          const createdOn = faker.date.between({ from, to: now })
+          const id = faker.database.mongodbObjectId()
+          files.push({
+            id,
+            clientId: client.id,
+            name: `${faker.system.commonFileName(pick(['pdf', 'docx', 'jpg']))}`,
+            uri: `/public/uploaded-files/${id.slice(-3)}/${id.slice(-6, -3)}/${id}.pdf`,
+            documentDate: isoDay(createdOn),
+            ...authorOf(pick(authors)),
+            isArchived: false,
+            createdOn: iso(createdOn),
+            modifiedOn: iso(createdOn),
+          })
+        },
+        { count: { min: 1, max: 3 } },
+      )
+    }
+  }
+  // Drafts of the main profiles, for "my incomplete documents".
+  const [admin, intervenant] = authors
+  for (const [author, client] of [
+    [admin, activeClients[1]],
+    [admin, activeClients[2]],
+    [intervenant, activeClients[3]],
+  ] as const) {
+    addDocument(evolutiveNote, client.id, new Date(client.createdOn), 'DRAFT')
+    Object.assign(documents.at(-1)!, authorOf(author))
+  }
+  // Quick entries without client.
+  faker.helpers.multiple(() => addDocument(registrationTemplate, null, daysBefore(now, 400)), { count: 12 })
+
+  const links: StoredLink[] = faker.helpers.multiple(
+    () => {
+      const [client1, client2] = faker.helpers.arrayElements(activeClients.slice(0, 80), 2)
+      const createdOn = iso(faker.date.recent({ days: 300, refDate: now }))
+      return {
+        id: faker.database.mongodbObjectId(),
+        clientId1: client1.id,
+        clientId2: client2.id,
+        createdOn,
+        modifiedOn: createdOn,
+      }
+    },
+    { count: 20 },
+  )
+  const uniqueLinks = links.filter(
+    (link, index) =>
+      links.findIndex(
+        (other) => new Set([other.clientId1, other.clientId2, link.clientId1, link.clientId2]).size === 2,
+      ) === index,
+  )
+
+  const subscribe = (userId: string, clientIds: string[]): StoredSubscription[] =>
+    clientIds.map((clientId) => {
+      const createdOn = iso(daysBefore(now, faker.number.int({ min: 30, max: 400 })))
+      return {
+        id: faker.database.mongodbObjectId(),
+        clientId,
+        userId,
+        fromDate: createdOn,
+        isArchived: false,
+        createdOn,
+        modifiedOn: createdOn,
+      }
+    })
+  const subscriptions = [
+    ...subscribe(
+      ADMIN_ID,
+      activeClients.slice(0, 12).map((c) => c.id),
+    ),
+    ...subscribe(
+      INTERVENANT_ID,
+      activeClients.slice(5, 11).map((c) => c.id),
+    ),
+  ]
+
+  // Unread events by others on the clients admin follows.
+  const followed = new Set(subscriptions.filter((s) => s.userId === ADMIN_ID).map((s) => s.clientId))
+  const notification = (
+    type: string,
+    clientId: string,
+    targetId: string,
+    formId: string | null,
+  ): StoredNotification => {
+    const createdOn = iso(faker.date.recent({ days: 20, refDate: now }))
+    return {
+      id: faker.database.mongodbObjectId(),
+      type,
+      clientId,
+      formId,
+      userId: ADMIN_ID,
+      targetId,
+      isRead: false,
+      isArchived: false,
+      createdOn,
+      modifiedOn: createdOn,
+    }
+  }
+  const notifications = [
+    ...documents
+      .filter((d) => d.clientId && followed.has(d.clientId) && d.ownerId !== ADMIN_ID)
+      .slice(0, 12)
+      .map((d, i) =>
+        notification(i % 3 ? 'CLIENT_DOCUMENT_CREATED' : 'CLIENT_DOCUMENT_MODIFIED', d.clientId!, d.id, d.formId),
+      ),
+    ...files
+      .filter((f) => followed.has(f.clientId))
+      .map((f) => notification('CLIENT_FILE_CREATED', f.clientId, f.id, null)),
+    ...uniqueLinks
+      .filter((l) => followed.has(l.clientId1))
+      .map((l) => notification('CLIENT_LINK_CREATED', l.clientId1, l.id, null)),
+  ]
+
+  const blockedOn = iso(daysBefore(now, 100))
+  const blockedFiles = activeClients.slice(20, 23).map((client) => ({
+    id: faker.database.mongodbObjectId(),
+    userId: INTERVENANT_ID,
+    clientId: client.id,
+    createdOn: blockedOn,
+    modifiedOn: blockedOn,
+  }))
+
+  const shortcutOn = iso(daysBefore(now, 200))
+  const formShortcuts = [
+    { template: registrationTemplate, fr: 'Inscription', en: 'Registration' },
+    { template: meetingTemplate, fr: 'Rencontre', en: 'Meeting' },
+  ].map(({ template, fr, en }) => ({
+    id: faker.database.mongodbObjectId(),
+    formTemplateId: template.id,
+    labels: { fr, en },
+    isArchived: false,
+    createdOn: shortcutOn,
+    modifiedOn: shortcutOn,
+  }))
+
+  return {
+    formTemplates: structuredClone(seedFormTemplates),
+    clients,
+    documents,
+    files,
+    links: uniqueLinks,
+    subscriptions,
+    notifications,
+    accounts: structuredClone(seedAccounts),
+    blockedFiles,
+    formShortcuts,
+    listOptions: structuredClone(seedListOptions),
+  }
+}

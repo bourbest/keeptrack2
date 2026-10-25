@@ -1,0 +1,105 @@
+import { CLIENT_FORM_ID, EVOLUTIVE_NOTE_FORM_ID } from '@src/types/form-template'
+import type { Notification } from '@src/types/notification'
+import { describe, expect, it } from 'vitest'
+import { toAccount, toAccountDto } from './account-api'
+import { toClientDocument, toClientDocumentDto } from './document-api'
+import { fromDtoValues } from './dto'
+import { seedAccounts } from './mock/seed/accounts'
+import { countNotifications, toNotification } from './notification-api'
+
+describe('field values', () => {
+  it('reads stored timestamps as days, leaves the rest', () => {
+    expect(
+      fromDtoValues({
+        date: '2024-03-01T00:00:00.000Z',
+        // An old entry stored at local noon keeps its UTC day.
+        noon: '2024-03-01T16:00:00.000Z',
+        text: '2024-03-01',
+        list: ['1', '2'],
+        phone: { value: '418-555-0000', messageOption: '2' },
+      }),
+    ).toEqual({
+      date: '2024-03-01',
+      noon: '2024-03-01',
+      text: '2024-03-01',
+      list: ['1', '2'],
+      phone: { value: '418-555-0000', messageOption: '2' },
+    })
+  })
+})
+
+describe('document conversion', () => {
+  const dto = {
+    id: 'd1',
+    formId: EVOLUTIVE_NOTE_FORM_ID,
+    clientId: 'c1',
+    status: 'DRAFT' as const,
+    documentDate: '2024-03-01T00:00:00.000Z',
+    values: { minutes: '30', note: '<p>x</p>' },
+    ownerId: 'u1',
+    authorName: 'A B',
+    authorRole: 'INTER',
+    isArchived: false,
+    createdOn: '2024-03-01T20:00:00.000Z',
+    modifiedOn: '2024-03-02T20:00:00.000Z',
+    intervenantId: 'legacy',
+  }
+
+  it('round-trips without loss and writes the day at UTC midnight', () => {
+    const document = toClientDocument(dto)
+    expect(document).toMatchObject({ status: 'draft', documentDate: '2024-03-01' })
+    expect(toClientDocumentDto(document)).toEqual(dto)
+  })
+})
+
+describe('account conversion', () => {
+  it('maps roles to permissions, purge derived from client file creation', () => {
+    const intervenant = toAccount(seedAccounts.find((a) => a.username === 'intervenant')!)
+    expect(intervenant.permissions).toEqual(['clientFiles.access', 'clientFiles.purge', 'clientFiles.readContent'])
+  })
+
+  it('keeps unknown roles and attributes, never sends the stored password', () => {
+    const { password: _password, ...stored } = seedAccounts.find((a) => a.username === 'coordo')!
+    const account = toAccount(stored)
+    const back = toAccountDto({ ...account, permissions: [...account.permissions, 'clientFiles.access'] })
+    expect(back.roles).toEqual(['formsManager', 'statsProducer', 'usersManager', 'canCreateClientFiles', 'legacyRole'])
+    expect(back.email).toBe('coordo@example.com')
+    expect(back).not.toHaveProperty('#otherRoles')
+    expect(toAccountDto(account, 'secret')).toMatchObject({ password: 'secret', confirmPassword: 'secret' })
+  })
+})
+
+describe('notifications', () => {
+  const dto = (type: string, formId: string | null, clientId = 'c1', targetId = 't1') => ({
+    id: `${type}-${formId}-${targetId}`,
+    type,
+    clientId,
+    formId,
+    targetId,
+    createdOn: '2024-03-01T20:00:00.000Z',
+  })
+
+  it('derives the subject from the type and the template', () => {
+    expect(toNotification(dto('CLIENT_DOCUMENT_CREATED', EVOLUTIVE_NOTE_FORM_ID))?.subject).toBe('note')
+    expect(toNotification(dto('CLIENT_DOCUMENT_MODIFIED', CLIENT_FORM_ID))?.subject).toBe('document')
+    expect(toNotification(dto('CLIENT_FILE_CREATED', null))?.subject).toBe('file')
+    expect(toNotification(dto('CLIENT_LINK_CREATED', null))?.subject).toBe('link')
+    expect(toNotification(dto('CLIENT_ARCHIVED', null))).toBeNull()
+  })
+
+  it('counts per client, per subject and per target', () => {
+    const notifications = [
+      dto('CLIENT_DOCUMENT_CREATED', EVOLUTIVE_NOTE_FORM_ID, 'c1', 'n1'),
+      dto('CLIENT_DOCUMENT_MODIFIED', EVOLUTIVE_NOTE_FORM_ID, 'c1', 'n1'),
+      dto('CLIENT_FILE_CREATED', null, 'c1', 'f1'),
+      dto('CLIENT_LINK_CREATED', null, 'c2', 'l1'),
+    ].map((n) => toNotification(n)!) satisfies Notification[]
+
+    const counts = countNotifications(notifications)
+    expect(counts.total).toBe(4)
+    expect(counts.byClient.get('c1')).toBe(3)
+    expect(counts.byClientSubject.get('c1')).toEqual({ note: 2, document: 0, file: 1, link: 0 })
+    expect(counts.byTarget.get('n1')).toBe(2)
+    expect(counts.byClient.get('c3')).toBeUndefined()
+  })
+})
