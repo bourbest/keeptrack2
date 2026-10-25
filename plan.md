@@ -61,7 +61,7 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 5. ⬜ **Dossier client** : notes d'évolution, documents, fichiers (upload), liens entre dossiers.
 6. ⬜ **Saisie rapide et raccourcis** : page fill-form, CRUD des raccourcis, liens dans la navigation.
 7. ⬜ **Tableau de bord, suivi et notifications** : mes clients, documents incomplets, abonnements, compteurs, marquage lu.
-8. ⬜ **Éditeur de modèles de formulaire** : palette, arbre, glisser-déposer, attributs, propriétés, champs verrouillés.
+8. ⬜ [**Éditeur de modèles de formulaire**](doc/plan/step-8.md) : palette, arbre, glisser-déposer, attributs, propriétés, champs verrouillés.
 9. ⬜ **Impression** du dossier client complet.
 10. ⬜ **Administration** : comptes et rôles, dossiers bloqués, purge.
 11. ⬜ **Rapports et mon compte** : génération de rapport, changement de mot de passe.
@@ -72,7 +72,6 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 
 🔬 = à trancher par spike.
 
-- 🔬 **Glisser-déposer** de l'éditeur : `@dnd-kit`, `pragmatic-drag-and-drop`… (le DnD est conservé).
 - **Notifications** (étape 7) : moment du marquage « lu » (ouverture du document, de l'onglet, clic sur un fichier) ; transport et modèle tranchés à l'étape 2.
 - **Rôles par organisme** (horizon lointain, ne pas bloquer) : rôles = regroupements de droits configurés par organisme ; écran de gestion (étape 10) et multi-organisme (login, données, modèles) à cadrer le moment venu.
 - **Durée et renouvellement de session** côté backend (étape 12) ; l'ancienne app : JWT 24 h.
