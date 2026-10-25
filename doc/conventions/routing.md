@@ -11,6 +11,7 @@
 - Layouts, providers and permission guards are pathless parent routes that render `<Outlet />`.
 - An unknown route renders the 404 `ErrorPage` in place. No catch-all redirect.
 - Heavy pages (form template editor…) load with the route's `lazy`.
+- Tabs of a page are child routes of that page (`/clients/:clientId/notes | documents | files`): the page renders the tabs (`Tab` with `href`, `value` from the pathname) and an `<Outlet />`; each tab is `lazy`. An index route without content redirects to the first tab with `<Navigate replace state={location.state} />` so the caller's `from` goes along; a tab link carries the page's own `location.state` for the same reason.
 - Read a parameter with `useRouteParam('clientId')`, which throws if the route does not declare it. No `if (!id) return null`, no `id!`.
 - A page reads its own parameters: never pass them down from a router component as props.
 - Edit forms that can be left dirty ask before leaving: `confirmLeave` on `FormContainer` / `TemplateForm` (`useBlocker` + `useConfirmDialog`, through `useLeaveConfirmation`). A save that navigates away is not blocked.
@@ -25,7 +26,7 @@
 
 - A page with a "back" button returns where its caller was, filters included, through the location state, never a `?backTo=` parameter nor `navigate(-1)`.
 - The calling page puts `state={fromHere}` on its links (`const fromHere = useFromHere()`, `src/hooks/useBackPath.ts`; MUI links accept `state`, see [mui-components](mui-components.md)).
-- The target reads `const { backPath, fromState } = useBackPath(fallback)`: `backPath` is the caller's path, or `fallback` after a direct link or in a new tab. When it hands over to another page that must keep the same "back" (detail → edit → detail after the save), it forwards `fromState` as that page's state.
+- The target reads `const { backPath, backState, fromState } = useBackPath(fallback)`: `backPath` is the caller's path, or `fallback` after a direct link or in a new tab. The back link or navigation carries `backState`: the caller's own state, saved in `from` by `useFromHere`, so the caller's "back" survives the round trip (list → file tab → document → tab → list). When it hands over to another page that must keep the same "back" (detail → edit → detail after the save), it forwards `fromState` as that page's state.
 
 ### List state in the URL
 

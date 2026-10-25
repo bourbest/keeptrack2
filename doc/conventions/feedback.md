@@ -17,7 +17,8 @@
 
 - `useConfirmDialog()` resolves `true` / `false`; `destructive: true` for irreversible actions.
 - `useFormDialog()` for a form in a dialog; resolves the submitted values, `undefined` on cancel.
-- Anything else: `useOpenDialog()` with a render function receiving `close`. `dismissible: false` when a click on the backdrop must not cancel (the reconnection dialog).
+- Anything else: `useOpenDialog()` with a render function receiving `close`. `dismissible: false` when a click on the backdrop must not cancel (the reconnection dialog, a dialog that is sending files), `maxWidth` for a wider one (`sm` by default).
+- Dialogs render outside the router (`DialogProvider` sits above it): no router hook inside a dialog. A dialog that leads elsewhere resolves the choice and its caller navigates.
 - No dialog state (`open`, `setOpen`) in pages: the promise-based hooks own it.
 
 ## Example

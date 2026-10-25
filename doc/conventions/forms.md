@@ -11,7 +11,7 @@
 - Default values come from the schema (`schema.getDefault()`). Pass `defaultValues` only for edit forms, from the loaded data, and render the form once that data is there.
 - To show an error, throw from `onSubmit`; use `TranslatedError` for an i18n key. The container shows it above the actions. No `errors.root`.
 - Success toast: `successMessage`, or `false` for none.
-- `confirmLeave` on edit pages that can be left dirty: a confirmation before leaving, not while a save navigates away (see [routing](routing.md)). Not in dialogs.
+- `confirmLeave` on edit pages that can be left dirty: a confirmation before leaving, not while a save navigates away (see [routing](routing.md)). Not in dialogs: they render outside the router, and `useBlocker` needs it (`FormContainer` renders its `LeaveConfirmation` only with `confirmLeave`).
 
 ### Schemas
 
@@ -34,7 +34,7 @@
 - `setValue(name, value, { shouldValidate: true, shouldDirty: true })` when a change must re-run a dependent rule.
 - Domain wrappers (`ClientSelect`…) are generic: `<T extends FieldValues>` with `name: FieldPathByValue<T, Client | null>`.
 - Form state lives in react-hook-form only, never in a context or a query cache.
-- Available fields: `ControlledTextField`, `ControlledSelect` (options may be `disabled`), `ControlledCheckbox`, `ControlledCheckboxList` (`string[]`), `ControlledRadioGroup`, `ControlledDateField` (native date input, `DateOnly | null`, `min` / `max`), `ControlledRichText` (Tiptap, loaded lazily, HTML value, `''` when empty, Quill 1 lists converted on load).
+- Available fields: `ControlledTextField`, `ControlledSelect` (options may be `disabled`), `ControlledCheckbox`, `ControlledCheckboxList` (`string[]`), `ControlledRadioGroup`, `ControlledToggleButtonGroup` (a few options, one always selected: a document's status), `ControlledDateField` (native date input, `DateOnly | null`, `min` / `max`), `ControlledRichText` (Tiptap, loaded lazily, HTML value, `''` when empty, Quill 1 lists converted on load).
 
 ### Template forms (form engine)
 
