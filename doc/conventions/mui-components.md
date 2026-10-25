@@ -13,6 +13,7 @@
   - wrapper-only props destructured by name so none reaches the DOM;
   - `<span>` around a disabled button so its tooltip still shows;
   - `displayName`, then the export cast `as unknown as ExtendButtonBase<XTypeMap>`.
+- Router state rides on the link: `<Button href={…} state={fromHere}>` (`state` is declared on `ButtonBase` and `Link` in `LinkComponent.tsx`, dropped for external URLs).
 - One component per file, imported directly. No barrel `index.ts`.
 
 ## Example

@@ -13,7 +13,7 @@
 - Heavy pages (form template editor…) load with the route's `lazy`.
 - Read a parameter with `useRouteParam('clientId')`, which throws if the route does not declare it. No `if (!id) return null`, no `id!`.
 - A page reads its own parameters: never pass them down from a router component as props.
-- `useBlocker` on edit forms that can be left dirty, confirmed with `useConfirmDialog`.
+- Edit forms that can be left dirty ask before leaving: `confirmLeave` on `FormContainer` / `TemplateForm` (`useBlocker` + `useConfirmDialog`, through `useLeaveConfirmation`). A save that navigates away is not blocked.
 
 ### Paths and navigation
 
@@ -21,11 +21,19 @@
 - Links: `href` on the MUI component (`Button`, `ListItemButton`, `Link`…), routed through the theme's `LinkComponent` (see [mui-components](mui-components.md)). `useNavigate()` only after an action (save, delete).
 - No `window.location` to read the URL, navigate or refresh data (invalidate the query instead). Only exception: "Reload" on the error page.
 
+### Back navigation
+
+- A page with a "back" button returns where its caller was, filters included, through the location state, never a `?backTo=` parameter nor `navigate(-1)`.
+- The calling page puts `state={fromHere}` on its links (`const fromHere = useFromHere()`, `src/hooks/useBackPath.ts`; MUI links accept `state`, see [mui-components](mui-components.md)).
+- The target reads `const { backPath, fromState } = useBackPath(fallback)`: `backPath` is the caller's path, or `fallback` after a direct link or in a new tab. When it hands over to another page that must keep the same "back" (detail → edit → detail after the save), it forwards `fromState` as that page's state.
+
 ### List state in the URL
 
 - Filters and pagination live in the URL only, never in a parallel `useState`.
-- Their shape is a yup schema (`<name>-filters-schema.ts`) with defaults; values are parsed from `useSearchParams` in a `useMemo`.
-- Write with a fresh copy: `setSearchParams((previous) => { const next = new URLSearchParams(previous); … return next }, { replace: true })`. Delete keys that are null or equal to their default.
+- Their shape is a yup schema (`<name>-filters-schema.ts`) with defaults, read and written by `useUrlFilters(schema)` (`src/hooks/`): a missing or invalid value falls back to its default, `setFilters(patch)` replaces the history entry and removes the keys left at their default.
+- If you write by hand: a fresh copy, `setSearchParams((previous) => { const next = new URLSearchParams(previous); … return next }, { replace: true })`.
+- A search field is not bound to the URL directly: successive `setSearchParams` calls do not chain, fast typing loses characters. `useDebouncedInput(value, onCommit, 300)` keeps the typed text and commits it once the typing pauses.
+- A change of filter goes back to page 1.
 - No `encodeURIComponent` before `set`: `URLSearchParams` already encodes.
 - Query hooks receive the typed filters object, not the `URLSearchParams`.
 
@@ -52,12 +60,24 @@ export const clientRoutes: RouteObject[] = [
   },
 ]
 
+// containers/Clients/ClientListPage.tsx
+const fromHere = useFromHere()
+<Link href={clientPaths.detail(client.id)} state={fromHere}>{firstName}</Link>
+
 // containers/Clients/ClientPage.tsx
 const ClientPage = () => {
   const clientId = useRouteParam('clientId')
+  const { backPath, fromState } = useBackPath(clientPaths.list())
   const { data: client, isPending } = useGetClient(clientId)
   // …
-  return <Button href={clientPaths.edit(clientId)}>{t('common.edit')}</Button>
+  return (
+    <>
+      <Button href={backPath}>{t('common.back')}</Button>
+      <Button href={clientPaths.edit(clientId)} state={fromState}>
+        {t('common.edit')}
+      </Button>
+    </>
+  )
 }
 ```
 
@@ -68,6 +88,8 @@ const ClientPage = () => {
 - `component={RouterLink} to=…` on MUI components.
 - `searchParams.set(…); setSearchParams(searchParams)` (mutating the read-only object).
 - `window.location.href = …`, `window.location.reload()` to refresh data.
+- `?backTo=` in links, `navigate(-1)` for a back button.
+- `value={filters.search}` + `onChange={(e) => setFilters({ search: e.target.value })}` on a search field.
 
 ## Source
 

@@ -53,6 +53,7 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [4] Export de la liste des clients (`/reports/client-list`) : aucun filtre (la recherche est ignorée), clients bloqués compris (voir Sécurité) → accepter `contains` si l'export doit suivre la liste (amélioration, pas une perte).
 - [4] Archiver / restaurer / supprimer des clients : les ids bloqués sont retirés en silence (`removeBlockedFilesFromIds`) et la réponse ne dit pas combien ont été traités → renvoyer les ids traités, ou 403.
 - [4] Liste des clients : sans `sortBy`, ordre naturel Mongo ; seul `fullName` (`prénom nom`) est accepté → ajouter un tri par nom de famille si l'on veut trier par nom.
+- [4] `GET /client-files/:clientId/client-links` joint le dossier complet de l'autre bout (coordonnées, notes, champs ajoutés) alors que la fiche n'affiche que son nom et son type → ne joindre que `id`, `firstName`, `lastName`, `clientTypeId`, `isArchived` (moins de données exposées, surtout tant que les dossiers bloqués ne s'appliquent pas aux liens).
 - [2] `Content-Disposition` du rapport : `filename="<nom du modèle>.xlsx"` sans encodage (accents, guillemets) → `filename*=UTF-8''…`.
 
 ## Bogues

@@ -57,7 +57,7 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 1. ✅ [**Découpage et conventions**](doc/plan/step-1.md) : `form-engine/`, `*-paths.ts`, frontières par lint, `structure.md`.
 2. ✅ [**Modèle de domaine et API mock**](doc/plan/step-2.md) : ancien contrat Express en DTO, domaine propre, couche API complète, mock MSW, `DateOnly`, CSRF / upload XHR / blob dans `http`.
 3. ✅ [**Moteur de formulaires dynamiques**](doc/plan/step-3.md) : `TemplateForm` (schéma yup généré, défauts, contrôles), `TemplateView` (lecture / impression), banc d'essai ; spike texte riche. Bloquant pour 4, 5, 6, 9.
-4. 🟨 [**Clients**](doc/plan/step-4.md) : liste, création/édition, fiche (synthèse, champs ajoutés au modèle), archivage/restauration/suppression, export ; retour par `location.state.from`.
+4. ✅ [**Clients**](doc/plan/step-4.md) : liste, création/édition, fiche (synthèse, champs ajoutés au modèle), archivage/restauration/suppression, export ; retour par `location.state.from`.
 5. ⬜ **Dossier client** : notes d'évolution, documents, fichiers (upload), liens entre dossiers.
 6. ⬜ **Saisie rapide et raccourcis** : page fill-form, CRUD des raccourcis, liens dans la navigation.
 7. ⬜ **Tableau de bord, suivi et notifications** : mes clients, documents incomplets, abonnements, compteurs, marquage lu.

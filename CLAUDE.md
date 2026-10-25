@@ -10,7 +10,7 @@ React + TypeScript SPA (Vite, TanStack Query, MUI 9), structured like `Loan/fron
 - `src/components/` — shared UI: `Form/` (`FormContainer`, `Controlled*`, Tiptap rich text editor), `Dialog/` (`useConfirmDialog`, `useFormDialog`), `Auth/` (`usePermissions`, `RequirePermission`, `ProtectedRoute`, reconnection dialog), `Error/` (`ErrorAlert`, `ErrorPage`, `RouteErrorPage`, `AppErrorBoundary`), `Layout/` (app shell, `PageContainer`, pickers, `Wordmark`); domain UI shared by several containers in `<Domain>/`
 - `src/containers/` — one folder per feature (pages, `<feature>-routes.tsx`: `RouteObject[]`, `<feature>-paths.ts`: path builder), assembled by `Router.tsx`; components used by a single page live in `containers/[Page]/components/`
 - `src/form-engine/` — dynamic forms engine: `TemplateForm` (generated yup schema, defaults, controls), `TemplateView` (read-only / print); no API call, everything through props. Test bench at `/dev/form-engine` (dev builds only)
-- `src/hooks/` — generic hooks (`useRouteParam`)
+- `src/hooks/` — generic hooks (`useRouteParam`, `useUrlFilters`, `useDebouncedInput`, `useBackPath` / `useFromHere` for back buttons, `useFormatDay`)
 - `src/errors/` — `HttpError`, `TranslatedError`, `describeError` (a leaf, like `types/`)
 - `src/contexts/`, `src/providers/` — React contexts / providers (auth mock with session in localStorage, toast store + `SnackbarHost`, dialog host, i18n gate)
 - `src/types/` — domain models (a leaf: imports nothing from `src/`)

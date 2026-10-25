@@ -11,7 +11,7 @@
 - Default values come from the schema (`schema.getDefault()`). Pass `defaultValues` only for edit forms, from the loaded data, and render the form once that data is there.
 - To show an error, throw from `onSubmit`; use `TranslatedError` for an i18n key. The container shows it above the actions. No `errors.root`.
 - Success toast: `successMessage`, or `false` for none.
-- `useBlocker` on edit forms that can be left dirty (see [routing](routing.md)).
+- `confirmLeave` on edit pages that can be left dirty: a confirmation before leaving, not while a save navigates away (see [routing](routing.md)). Not in dialogs.
 
 ### Schemas
 

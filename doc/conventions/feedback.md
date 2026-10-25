@@ -8,6 +8,7 @@
 
 - One toast at a time, message only; a new one replaces the current (`SnackbarHost`).
 - A mutation's success toast is `meta: { success: 'area.key' }` (an i18n key, translated when shown). Its error toast is automatic for mutations outside a form; a form's mutation sets `meta: { inlineError: true }`.
+- A batch mutation (its variables are an array of ids) gives `count` to its success message: write `key_one` / `key_other` ("3 files archived").
 - A form's success toast is `FormContainer`'s `successMessage`: its mutation leaves `meta.success` unset.
 - Other cases: `showSnackbar(message, severity)` from `@src/providers/snackbar`, callable outside React.
 - Toasts are for outcomes, not for errors that block a page or a form (see [errors](errors.md)).

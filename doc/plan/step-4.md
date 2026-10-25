@@ -42,6 +42,33 @@ Bogues de l'ancienne app corrigés : âge par `diff / 365.25` avec `Math.abs` (n
    - fonctions pures testées (vitest) : âge, champs non système / modèle réduit.
 5. **Doc et i18n** : clés fr / en (`clients.*`, `common.notAvailable`) ; `routing.md` (retour par `location.state.from`) ; poids du chunk Tiptap mesuré au build et noté ici.
 
+Réalisé (2026-10-25, sur `master`, un commit par sous-étape) :
+
+- 0. Rien à corriger dans l'app : l'`autoFocus` perdu dans un dialogue n'arrive qu'en dev, sous `StrictMode` (voir journal). Vérifié dans Chrome : sans `StrictMode`, le champ du dialogue de lien reçoit le focus.
+- 1. `clientPaths` (`list`, `create`, `detail`, `edit`), routes sous `RequirePermission clientFiles.access`. `hooks/useBackPath.ts` : `useFromHere()` (état à poser sur un lien) et `useBackPath(fallback)` (`backPath`, `fromState` à relayer). `state` déclaré sur `ButtonBase` et `Link` de MUI (augmentation dans `LinkComponent.tsx`), retiré pour une URL externe.
+- 2. `ClientListPage` : `client-filters-schema.ts` lu et écrit par `hooks/useUrlFilters` (générique) ; recherche par `hooks/useDebouncedInput` (300 ms) ; `Table` MUI, liens prénom / nom avec `from`, type masqué sous `sm` ; `useClientSelection` (portée = vue, recherche, page) ; barre contextuelle `ClientSelectionBar` ; confirmations d'archivage et de suppression (cascade nommée, bouton `error`), restauration directe ; export si `clientFiles.readContent` en vue actifs ; retour à la dernière page quand la page courante se vide ; trois états vides. Toasts comptés : le `MutationCache` passe `count` quand les variables sont un tableau (`clients.archived_one/_other`…). `useClientChoiceLabel` : libellé d'un choix du modèle client dans la langue courante.
+- 3. `CreateClientPage` et `EditClientPage` autour de `components/ClientForm` (`TemplateForm` sur `CLIENT_FORM_ID`, valeurs = `client.values`, Annuler, `replace` vers la fiche avec le `from` reçu). Confirmation de sortie : `confirmLeave` sur `FormContainer` / `TemplateForm` (`components/Form/useLeaveConfirmation`, `useBlocker` + `useConfirmDialog`, pas de blocage pendant la soumission). 403 / 404 par `throwOnError` de `useGetClient`.
+- 4. `ClientPage` : en-tête (nom, pastilles type / pronom / « Archivé », Retour, Modifier avec le `from` relayé) ; `ClientContactCard` (âge calendaire et date de naissance, genre, pronom, courriel en `mailto:`, publipostage Oui / Non + « Depuis le … », téléphones et option de message, origine, adresse) ; `ClientLinksCard` (lecture seule, lien vers l'autre fiche avec `from`) ; notes par `HtmlContent` ; « Autres renseignements » = `TemplateView` sur `getAddedFieldsTemplate`. `client-view.ts` (`getAge`, `isSystemValueField`, `getAddedFieldsTemplate`) testé (vitest). Seed du mock : le modèle client gagne deux champs ajoutés par l'organisme (`c19` langue parlée, `c20` référé par), remplis pour ~60 % des clients ; base mock passée en `v2`.
+- 5. `routing.md` (retour par `from`, `useUrlFilters`, recherche différée, `confirmLeave`), `forms.md`, `feedback.md` (toast compté), `mui-components.md` (`state` sur un lien), `CLAUDE.md` (`src/hooks/`) ; clés `clients.list.*`, `clients.edit.*`, `clients.view.*`, `common.{back,edit,yes,no,notAvailable}`, `dialog.discard`.
+- Vérifications : `pnpm check`, `pnpm lint`, `pnpm build`, vitest 73 tests OK. Poids : Tiptap seul dans `RichTextEditor` (404 kB, 128 kB gzip), chargé à l'ouverture d'un formulaire client ; JS chargé au démarrage 875 kB (810 kB à l'étape 3 ; le reste de la hausse vient de la liste : `Table`, pagination, cases, bascule). Chrome contre le mock (`admin`) : liste, recherche, pagination (`?page=2`), tout cocher, sélection vidée au changement de page, archivage confirmé et toast compté, restauration, suppression définitive confirmée, export sans erreur, création (erreurs requises, Annuler avec confirmation d'abandon puis retour à `?page=2`), édition et enregistrement (pas de blocage, toast, `replace` vers la fiche), parcours liste `?page=2` → fiche → Modifier → Enregistrer → Retour = `?page=2`, fiche complète avec « Autres renseignements » ; `intervenant` : 403 en place sur un dossier bloqué.
+
+Écarts :
+
+- Création et édition en deux pages (`CreateClientPage`, `EditClientPage`) autour d'un `ClientForm` commun : la route `new` n'a pas de `:clientId` et `useRouteParam` lève une erreur sans lui.
+- La fiche est aussi chargée en `lazy` (prévu : l'édition seulement) : elle tire la vue du moteur et DOMPurify, −81 kB au démarrage.
+- « N/D » pour toute valeur vide de la synthèse (prévu : genre, pronom, adresse), par cohérence ; libellés des champs système de la synthèse en clés i18n, pas ceux du modèle.
+- `useBlocker` n'est pas appelé par la page mais par `FormContainer` (`confirmLeave`) : la page ne voit pas l'état du formulaire.
+- Recherche : le champ garde sa saisie et l'écrit dans l'URL après 300 ms (prévu : URL immédiate, requête différée) ; un champ lié à l'URL perdait des caractères.
+- Mock : modèle client et clients du seed enrichis (champs ajoutés), version de la base mock montée.
+
+Reports :
+
+- Fermeture de l'onglet avec des modifications : non couverte (`beforeunload`), comme dans l'ancienne app.
+- Rendu visuel des pages non vérifié par capture (l'outil n'a pas pu capturer l'onglet) : contenu et parcours vérifiés par script ; à regarder à l'œil (thème clair / sombre, mobile).
+- Création complète (tous les champs requis remplis, enregistrement, ouverture de la fiche) non exercée de bout en bout ; même chemin d'enregistrement que l'édition, vérifiée.
+- Mini-spike du typage d'un wrapper de bouton sans `forwardRef` (`mui-components.md`) : aucun wrapper n'a été nécessaire ; au premier besoin.
+- Contenus collés hors barre (étape 3) : toujours à vérifier en production.
+
 ## Backend
 
 Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[4]`).
@@ -62,3 +89,10 @@ Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[4]`
 | 2026-10-25 | En-tête : « Modifier » seulement ; liens, impression, suivi à leur étape ; bloc Liens en lecture seule dès l'étape 4 ; onglets à l'étape 5 | Pas de bouton mort ; le hook des liens existe déjà ; le mécanisme des onglets dépend des liens profonds (étape 7) |
 | 2026-10-25 | Suppression : confirmation nommant la cascade, bouton `error`, sans nom à retaper ; archivage confirmé ; restauration sans confirmation | Les dossiers à supprimer sont déjà archivés (double étape) ; comportement de l'ancienne app |
 | 2026-10-25 | Âge calendaire sur `DateOnly`, rien si naissance absente ou future ; « N/D » traduit (genre, pronom, adresse vide) | Corrige l'ancien calcul ; report de l'étape 3 (adresse vide) |
+| 2026-10-25 | `autoFocus` dans un dialogue : aucun correctif | Dev seulement : sous `StrictMode`, le cleanup de l'effet de `FocusTrap` (MUI) rend le focus au déclencheur et le second montage focalise le papier. Sans `StrictMode` (comme en production), le champ reçoit le focus ; un contournement dans l'app masquerait un artefact de dev |
+| 2026-10-25 | `state` sur les liens MUI par augmentation de `ButtonBaseOwnProps` / `LinkOwnProps` dans `LinkComponent.tsx` | MUI passe les props inconnues à son `LinkComponent` ; garde `href` sur le composant MUI (pas de `component={RouterLink}`) |
+| 2026-10-25 | Toast de succès compté par le `MutationCache` quand les variables sont un tableau | Une seule règle pour toutes les actions par lot ; `meta.success` reste une clé i18n |
+| 2026-10-25 | `useUrlFilters(schema)` générique et `useDebouncedInput` pour la recherche | Les listes de l'étape 10 (comptes) reprennent le même code ; `setSearchParams` successifs ne s'enchaînent pas : un champ lié à l'URL perd des caractères |
+| 2026-10-25 | Confirmation de sortie dans `FormContainer` (`confirmLeave`), lue au rendu, levée pendant la soumission | La page ne voit pas l'état du formulaire ; react-hook-form ne calcule `isDirty` que s'il est lu au rendu ; un enregistrement qui navigue ne doit pas être bloqué |
+| 2026-10-25 | Fiche, création et édition en `lazy` ; liste dans le chunk principal | La fiche tire le moteur et DOMPurify ; la liste est la page d'entrée du domaine |
+| 2026-10-25 | Seed du mock : deux champs ajoutés au modèle client, base mock `v2` | Exercer « Autres renseignements » ; la convention de `db.ts` impose de monter la version au changement de seed |
