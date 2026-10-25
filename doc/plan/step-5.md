@@ -2,7 +2,7 @@
 
 [← plan](../../plan.md)
 
-(brainstorm le 2026-10-25). Onglets de la fiche (notes d'évolution, documents, fichiers), page du document (création depuis la fiche, modification par id), gestion des liens entre dossiers. Pastilles et compteurs de notifications, marquage « lu » et abonnement à l'étape 7 ; impression à l'étape 9 ; saisie rapide (`fill-form`, raccourcis) à l'étape 6, qui réutilisera la page du document. Couche API déjà complète (étape 2) : UI seulement. Un commit par sous-étape ; `pnpm check`, `pnpm lint`, `pnpm build`, vitest ; test manuel contre le mock (`admin`, `intervenant` avec dossiers bloqués, `saisie` sans droit qui rouvre ses documents).
+(brainstorm et implémentation le 2026-10-25). Onglets de la fiche (notes d'évolution, documents, fichiers), page du document (création depuis la fiche, modification par id), gestion des liens entre dossiers. Pastilles et compteurs de notifications, marquage « lu » et abonnement à l'étape 7 ; impression à l'étape 9 ; saisie rapide (`fill-form`, raccourcis) à l'étape 6, qui réutilisera la page du document. Couche API déjà complète (étape 2) : UI seulement. Un commit par sous-étape ; `pnpm check`, `pnpm lint`, `pnpm build`, vitest ; test manuel contre le mock (`admin`, `intervenant` avec dossiers bloqués, `saisie` sans droit qui rouvre ses documents).
 
 ## Périmètre (ancienne app, à reproduire)
 
@@ -44,6 +44,38 @@ Bogues et défauts de l'ancienne app corrigés : document non modifiable ouvert 
 7. **Liens** (`ClientLinksCard`) : par lien nom (lien avec `from`), type, pastille « Archivé », retrait confirmé (« les deux dossiers sont conservés ») ; « Ajouter un lien » → dialogue : `Autocomplete` asynchrone sur `useGetClients` (actifs, recherche différée 300 ms, 10 résultats), options nom / type / téléphone principal / adresse ou courriel, le dossier lui-même et les déjà liés désactivés (« déjà lié ») ; Créer → toast, fermeture.
 8. **Doc et i18n** : clés fr / en (`clients.notes.*`, `clients.documents.*`, `clients.files.*`, `clients.links.*`, `documents.*`) ; `routing.md` (route mère à onglets, redirection de l'index qui reporte `from`) ; poids des chunks des onglets mesuré au build et noté ici.
 
+Réalisé (2026-10-25, sur `master`, un commit par sous-étape) :
+
+- 1. `clientPaths.notes / documents / files`, `documentPaths` (`create`, `detail`) dans `containers/Documents/`. `ClientPage` route mère : `ClientTabs` (onglets-liens, valeur tirée du chemin, état de la fiche reporté), `<Outlet />` ; `ClientTabRedirect` à l'index. `useBackPath` renvoie aussi `backState` : `useFromHere` range l'état de la page appelante dans `from.state`, le retour le lui rend (voir journal).
+- 2. `components/Document/document-rights.ts` (`canEditDocument`) et `useCanEditDocument` ; `containers/Clients/client-content.ts` (`byDocumentDateDesc`, `getCreatableTemplates`, `getPreviewType`, `getUploadDefaults`, `isLinkable`). vitest : 10 tests.
+- 3. `CreateDocumentPage` (`/clients/:clientId/documents/new/:formId`, garde `clientFiles.access`) et `DocumentPage` (`/documents/:documentId`, sans garde) autour de `DocumentForm` (`TemplateForm` + `document-schema.ts` : statut et date toujours présents, date du jour par défaut) ; `DocumentReadOnly` (bandeau d'explication, auteur et rôle, statut, `TemplateView`) ; `DocumentSubtitle` (client en lien, jour). Nouveau champ générique `ControlledToggleButtonGroup`. `useGetClient` accepte un id absent (désactivé).
+- 4. `ClientNotesTab` + `NoteCard` (`useOverflow` : `ResizeObserver` sur le contenu, repli à 300 px avec fondu) ; suppression confirmée (`useDeleteNote`).
+- 5. `ClientDocumentsTab` : `NewDocumentDialog` (`Autocomplete` ouvert d'emblée ; le dialogue renvoie l'id, l'onglet navigue), `Table`, `useSelection` (sélection restreinte aux ids sélectionnables, réutilisée par les fichiers), `SelectionToolbar`. Mock : vingt modèles liés au client (`smallTemplates`), base mock `v4`.
+- 6. `ClientFilesTab` : zone de dépôt (`useFileDrop`) et sélecteur natif ; `FilesDialog` + `FileRows` (`useFieldArray`, `files-schema.ts`, statut par ligne : progression, envoyé, erreur ; seules les lignes non envoyées repartent) en mode envoi ou modification ; ouverture par `useOpenFile` (onglet ouvert au clic, `useLoadFileContent`, blob retypé par l'extension, URL révoquée après 60 s, téléchargement si l'onglet est bloqué) ; Télécharger, Modifier par ligne, Modifier / Supprimer en lot. `useUploadFile` prend un `name` et affiche ses erreurs dans le dialogue (`inlineError`) ; `describeError` traduit un 413 ; option `maxWidth` des dialogues.
+- Correctif (étape 4) : `FormContainer` appelait `useBlocker` même sans `confirmLeave` ; rendu dans un dialogue (hors du routeur), il plantait. Tout `useFormDialog` était touché, dont le dialogue de lien du texte riche. `LeaveConfirmation` n'est plus rendu qu'avec `confirmLeave`.
+- 7. `ClientLinksCard` : Ajouter (`useFormDialog` + `ControlledClientSearch`, `Autocomplete` serveur : actifs, 300 ms, 10 résultats, options type / téléphone / adresse ou courriel, raison de la désactivation à la place des détails), retrait confirmé par ligne, pastille « Archivé ».
+- 8. `routing.md` (onglets en routes filles, `backState`), `forms.md` (`ControlledToggleButtonGroup`, `confirmLeave` hors dialogue), `feedback.md` (`maxWidth`, dialogues hors du routeur) ; clés `clients.tabs.*`, `clients.notes.*`, `clients.documents.*`, `clients.files.*`, `clients.links.*`, `documents.*`, `errors.tooLarge`, `common.delete` ; pluriels `documents.deleted`, `files.deleted`, `clientLinks.deleted`.
+- Vérifications : `pnpm check`, `pnpm lint`, `pnpm build`, vitest 108 tests OK. Poids (gzip) : `ClientPage` 10,5 kB (liens et leur dialogue compris), `ClientNotesTab` 2,1 kB, `ClientDocumentsTab` 1,9 kB, `ClientFilesTab` 5,8 kB, `DocumentPage` 1,2 kB, `CreateDocumentPage` 0,5 kB ; Tiptap inchangé (128 kB, à l'ouverture d'un formulaire). Chrome contre le mock (`admin`) : redirection de la fiche vers Notes ; cartes (auteur, rôle, minutes, Brouillon ; pas de Modifier sur la note complétée d'un autre) ; repli et « Show more / less » sur une note allongée ; modification d'une note (bascule Brouillon, enregistrement, retour à Notes) ; dialogue « Nouveau document » (filtre, clavier), création avec défauts (Brouillon, aujourd'hui), retour à Documents ; suppression confirmée et toast compté ; envoi de deux fichiers (noms et dates par défaut, validation du nom vide, retrait de ligne, annulation, envoi, liste à jour) ; dépôt par glisser-déposer ; ouverture d'un `.txt` dans un onglet `blob:` ; renommage d'un fichier ; suppression en lot ; liens : recherche, dossier lui-même puis « déjà lié » désactivés, création, retrait ; parcours liste `?page=2` → fiche → nouvelle note → Annuler → Retour = `?page=2`. `saisie` : son document s'ouvre en formulaire (sans nom de client), celui d'un autre en 403.
+
+Écarts :
+
+- La route de création est déclarée dans `containers/Documents/document-routes.tsx` (prévu : `clientPaths.newDocument`) : les deux pages du document vivent dans le même conteneur ; chemin `documentPaths.create`.
+- `useBackPath` / `useFromHere` chaînent l'état (`backState`) : sans cela, revenir d'un document vers l'onglet perdait le `from` de la fiche, et son Retour tombait sur la liste sans filtres.
+- Retour de la page du document : bouton seulement en lecture seule ; le formulaire a son Annuler.
+- Sous-titre sans nom de client pour un compte sans `clientFiles.access` : le serveur cible lui refuse la fiche (voir `backend.md`).
+- Statut en `ControlledToggleButtonGroup`, nouveau champ générique (prévu : `ToggleButtonGroup`, sans dire où).
+- Retrait d'une ligne du dialogue d'envoi masqué quand il n'en reste qu'une (Annuler suffit) ; après une modification en lot, la sélection est vidée.
+- Seed du mock enrichi de vingt modèles (prévu : non) pour exercer la recherche de modèles ; base `v4`.
+
+Reports :
+
+- Champ des dialogues sans focus en dev (`StrictMode`, voir le journal de l'étape 4) : « Nouveau document » et « Lier un autre dossier » à vérifier sur le build de production.
+- Échec d'un envoi (erreur sur la ligne, relance des seuls échecs, 413) non exercé dans le navigateur : le mock ne sait pas échouer sur demande. Progression à travers MSW : saut de 0 à 100 %.
+- Contenu de l'onglet `blob:` non lisible par l'outil : ouverture vérifiée (URL `blob:`), rendu d'un PDF et d'une image à regarder à l'œil.
+- Retour d'un document vers un onglet : la page revient en haut (pas de restauration du défilement) ; `ScrollRestoration` de react-router à évaluer globalement.
+- Case désactivée de la liste des documents (compte avec `readContent` sans `access`) : aucun profil mock ne l'a, vérifiée par les tests seulement.
+- Rendu visuel clair / sombre / mobile non revu en entier.
+
 ## Backend
 
 Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[5]`).
@@ -68,3 +100,9 @@ Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[5]`
 | 2026-10-25 | Tests vitest sur les fonctions pures (droits, modèles proposés, tris, aperçu, défauts de fichier, options de lien) ; reste en manuel dans Chrome | Testing Library reporté à l'étape 8 ; règles serveur déjà testées dans le mock |
 | 2026-10-25 | Fiche = route mère (synthèse + onglets + `Outlet`), filles sous `clientFiles.readContent`, index redirigé vers `notes` en reportant `from` ; sans le droit, synthèse seule | Une URL par onglet ; comportement de l'ancienne app sans le droit |
 | 2026-10-25 | Notes : `Card`, repli ~300 px avec fondu, « Afficher plus » seulement si le contenu dépasse, pas de pagination | Le lien toujours affiché de l'ancienne app était du bruit ; quelques dizaines de notes par dossier |
+| 2026-10-25 | Retour chaîné : `useFromHere` range l'état de l'appelant dans `from.state`, `useBackPath` le rend (`backState`) | Liste → onglet → document → onglet : sans cela, le Retour de la fiche perdait la liste filtrée ; générique, sans pile ni `sessionStorage` |
+| 2026-10-25 | Création et modification d'un document dans `containers/Documents/` (routes `clients/:clientId/documents/new/:formId` et `documents/:documentId`) | Un conteneur n'importe pas un autre ; le formulaire commun reste local, la saisie rapide (étape 6) le rejoindra |
+| 2026-10-25 | Dialogues : jamais de hook du routeur dedans ; `FormContainer` ne rend `LeaveConfirmation` qu'avec `confirmLeave` ; un dialogue qui mène ailleurs renvoie le choix | `DialogProvider` est au-dessus du routeur (la reconnexion en dépend) ; `useBlocker` plantait dans tout `useFormDialog` |
+| 2026-10-25 | Fichier ouvert : onglet ouvert au clic puis pointé sur un blob retypé par l'extension (SVG et HTML exclus) ; repli sur le téléchargement si l'onglet est bloqué | Un `window.open` après l'`await` est bloqué ; un blob garde l'origine de l'app, un SVG ou un HTML y exécuterait du script |
+| 2026-10-25 | Dialogue d'envoi : `FormContainer` + `useFieldArray`, statut par ligne hors du formulaire, échec = `TranslatedError` qui garde le dialogue ouvert | Validation et erreur générale du conteneur ; la progression n'est pas une valeur de formulaire |
+| 2026-10-25 | Nom du client masqué sur la page du document pour un compte sans `clientFiles.access` | Le serveur cible lui refuse la fiche ; une requête vouée au 403 remplacerait la page (`throwOnError`) |

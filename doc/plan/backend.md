@@ -60,6 +60,8 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [4] Aucun format vérifié sur le courriel, les téléphones ni le code postal (`isPhone` existe dans `modules/common/validate.js` mais rien ne l'appelle) : des valeurs invalides existent sans doute en production et bloqueront l'édition d'un dossier jusqu'à leur correction dans le nouveau front → mêmes règles côté serveur, et mesurer les valeurs invalides avant la mise en production.
 - [2] `Content-Disposition` du rapport : `filename="<nom du modèle>.xlsx"` sans encodage (accents, guillemets) → `filename*=UTF-8''…`.
 - [5] Contenu d'un fichier servi en statique sous son id (`/public/uploaded-files/…/<id>.<ext>`) : le front le lit en blob et le renomme au téléchargement → la route authentifiée (voir Sécurité) renvoie `Content-Type` et `Content-Disposition` avec le nom (`filename*=UTF-8''…`).
+- [5] `GET /client-documents/:id` ne joint pas le client (contrairement à `/my-incomplete/list`) : un compte sans `canCreateClientFiles`, à qui la fiche est refusée, ne voit pas pour qui est le document qu'il a écrit → joindre `id`, prénom, nom du client.
+- [5] Le contenu d'un fichier n'a pas de type connu du front (servi en statique selon l'extension, rien dans les métadonnées) : le front retype le blob d'après l'extension du nom, que l'utilisateur peut changer → renvoyer le `Content-Type` d'origine (enregistré à l'envoi) avec le contenu.
 - [5] Recherche de dossiers (`contains`, choix de l'autre bout d'un lien) : renvoie les dossiers complets → un mode léger (`id`, nom, type, téléphone principal, adresse, courriel) suffit.
 
 ## Bogues
