@@ -5,7 +5,7 @@ import { showSnackbar } from '@src/providers/snackbar'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useForm, type DefaultValues, type Mode, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { useLeaveConfirmation } from './useLeaveConfirmation'
+import LeaveConfirmation from './LeaveConfirmation'
 import type { AnyObjectSchema, InferType } from 'yup'
 
 export interface FormContainerProps<TSchema extends AnyObjectSchema> {
@@ -60,9 +60,7 @@ const FormContainer = <TSchema extends AnyObjectSchema>({
   })
   // Read during render: react-hook-form only tracks the formState it sees read. A save navigates while submitting.
   const { isDirty, isSubmitting } = form.formState
-  useLeaveConfirmation(
-    useCallback(() => confirmLeave && isDirty && !isSubmitting, [confirmLeave, isDirty, isSubmitting]),
-  )
+  const shouldConfirmLeave = useCallback(() => isDirty && !isSubmitting, [isDirty, isSubmitting])
 
   const submit = form.handleSubmit(async (values) => {
     setSubmitError(undefined)
@@ -77,6 +75,7 @@ const FormContainer = <TSchema extends AnyObjectSchema>({
 
   return (
     <form id={id} onSubmit={submit} noValidate>
+      {confirmLeave && <LeaveConfirmation shouldConfirm={shouldConfirmLeave} />}
       <Stack spacing={2}>
         {children(form)}
         {submitError !== undefined && <ErrorAlert error={submitError} />}
