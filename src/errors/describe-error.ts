@@ -28,6 +28,7 @@ export const describeError = (error: unknown, t: TFunction): ErrorDescription =>
       return { title: t('errors.forbiddenTitle'), message: t('errors.forbidden'), status }
     if (status === 404) return { title: t('errors.notFoundTitle'), message: t('errors.notFound'), status }
     if (status === 409) return { title, message: t('errors.conflict'), status }
+    if (status === 413) return { title, message: t('errors.tooLarge'), status }
     if (status < 500) return { title, message: backendMessage(data) ?? t('errors.badRequest'), status }
     return { title, message: t('errors.server'), status }
   }

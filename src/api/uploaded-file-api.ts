@@ -60,6 +60,8 @@ export const toUploadedFileDto = ({ passthrough, ...file }: UploadedFile): Uploa
 export interface UploadFileVariables {
   clientId: string
   file: File
+  /** Defaults to the file's own name. */
+  name?: string
   documentDate: DateOnly
   /** Fraction sent, from 0 to 1 (real server only, see `http.upload`). */
   onProgress?: (fraction: number) => void
@@ -68,11 +70,11 @@ export interface UploadFileVariables {
 
 // The old server takes the metadata first, then the content. If the content fails, the metadata is deleted so no
 // file without content is left behind.
-const uploadFile = async ({ clientId, file, documentDate, onProgress, signal }: UploadFileVariables) => {
+const uploadFile = async ({ clientId, file, name, documentDate, onProgress, signal }: UploadFileVariables) => {
   const metadata = toUploadedFile(
     await http.post<UploadedFileDto>('/uploaded-files', {
       clientId,
-      name: file.name,
+      name: name ?? file.name,
       documentDate: dateOnlyToIso(documentDate),
     }),
   )
@@ -108,6 +110,7 @@ export const useUploadFile = () => {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: uploadFile,
+    meta: { inlineError: true },
     onSuccess: (file) => invalidateClientFiles(queryClient, [file.clientId]),
   })
 }
@@ -139,6 +142,13 @@ export const useDeleteFiles = () => {
       ),
   })
 }
+
+/** The file's content, to show in a tab: through `http`, so errors and 401s are handled (a plain link would not). */
+export const useLoadFileContent = () =>
+  useMutation({
+    mutationFn: async (file: Pick<UploadedFile, 'uri'>) =>
+      (await http.getBlob(file.uri, { fromServerRoot: true })).blob,
+  })
 
 /** Saves the file's content under its name. */
 export const useDownloadFile = () =>

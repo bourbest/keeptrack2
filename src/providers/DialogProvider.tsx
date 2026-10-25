@@ -47,7 +47,7 @@ const DialogProvider = ({ children }: { children: ReactNode }) => {
           key={entry.id}
           open={entry.open}
           onClose={() => entry.options.dismissible !== false && close(entry)}
-          maxWidth="sm"
+          maxWidth={entry.options.maxWidth ?? 'sm'}
           fullWidth
         >
           {entry.render((result) => close(entry, result))}

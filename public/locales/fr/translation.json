@@ -81,7 +81,8 @@
     "conflict": "Ces données ont été modifiées entre-temps. Rechargez la page et réessayez.",
     "badRequest": "La demande est invalide.",
     "server": "Le serveur a rencontré une erreur. Réessayez plus tard.",
-    "unexpected": "Une erreur inattendue est survenue."
+    "unexpected": "Une erreur inattendue est survenue.",
+    "tooLarge": "Le fichier est trop volumineux pour le serveur."
   },
   "dialog": {
     "unsavedTitle": "Abandonner les modifications ?",
@@ -171,6 +172,30 @@
       "deleteTitle_other": "Supprimer ces {{count}} documents ?",
       "deleteMessage_one": "Il ne sera plus visible dans le dossier.",
       "deleteMessage_other": "Ils ne seront plus visibles dans le dossier."
+    },
+    "files": {
+      "add": "Ajouter des fichiers",
+      "dropHint": "Déposez des fichiers ici, ou",
+      "empty": "Aucun fichier.",
+      "date": "Date",
+      "name": "Nom",
+      "addedBy": "Ajouté par",
+      "download": "Télécharger",
+      "selectAll": "Sélectionner tous les fichiers",
+      "select": "Sélectionner {{name}}",
+      "uploadTitle": "Ajouter des fichiers",
+      "editTitle": "Modifier les fichiers",
+      "send": "Envoyer",
+      "sent": "Envoyé",
+      "remove": "Retirer de l'envoi",
+      "someFailed": "Certains fichiers n'ont pas été enregistrés. Corrigez-les ou réessayez.",
+      "uploaded_one": "{{count}} fichier ajouté",
+      "uploaded_other": "{{count}} fichiers ajoutés",
+      "saved": "Fichiers enregistrés",
+      "deleteTitle_one": "Supprimer ce fichier ?",
+      "deleteTitle_other": "Supprimer ces {{count}} fichiers ?",
+      "deleteMessage_one": "Son contenu sera effacé. Cette action est irréversible.",
+      "deleteMessage_other": "Leur contenu sera effacé. Cette action est irréversible."
     }
   },
   "documents": {
@@ -182,7 +207,8 @@
     "writtenBy": "Le {{date}}, par {{author}}"
   },
   "files": {
-    "deleted": "Fichiers supprimés"
+    "deleted_one": "{{count}} fichier supprimé",
+    "deleted_other": "{{count}} fichiers supprimés"
   },
   "clientLinks": {
     "deleted": "Liens supprimés"

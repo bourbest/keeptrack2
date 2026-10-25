@@ -81,7 +81,8 @@
     "conflict": "This data changed in the meantime. Reload the page and try again.",
     "badRequest": "The request is invalid.",
     "server": "The server ran into an error. Try again later.",
-    "unexpected": "An unexpected error occurred."
+    "unexpected": "An unexpected error occurred.",
+    "tooLarge": "The file is too large for the server."
   },
   "dialog": {
     "unsavedTitle": "Discard changes?",
@@ -171,6 +172,30 @@
       "deleteTitle_other": "Delete these {{count}} documents?",
       "deleteMessage_one": "It will no longer be visible in the file.",
       "deleteMessage_other": "They will no longer be visible in the file."
+    },
+    "files": {
+      "add": "Add files",
+      "dropHint": "Drop files here, or",
+      "empty": "No files.",
+      "date": "Date",
+      "name": "Name",
+      "addedBy": "Added by",
+      "download": "Download",
+      "selectAll": "Select all files",
+      "select": "Select {{name}}",
+      "uploadTitle": "Add files",
+      "editTitle": "Edit files",
+      "send": "Send",
+      "sent": "Sent",
+      "remove": "Remove from the upload",
+      "someFailed": "Some files were not saved. Fix them or try again.",
+      "uploaded_one": "{{count}} file added",
+      "uploaded_other": "{{count}} files added",
+      "saved": "Files saved",
+      "deleteTitle_one": "Delete this file?",
+      "deleteTitle_other": "Delete these {{count}} files?",
+      "deleteMessage_one": "Its content will be erased. This cannot be undone.",
+      "deleteMessage_other": "Their content will be erased. This cannot be undone."
     }
   },
   "documents": {
@@ -182,7 +207,8 @@
     "writtenBy": "On {{date}}, by {{author}}"
   },
   "files": {
-    "deleted": "Files deleted"
+    "deleted_one": "{{count}} file deleted",
+    "deleted_other": "{{count}} files deleted"
   },
   "clientLinks": {
     "deleted": "Links deleted"
