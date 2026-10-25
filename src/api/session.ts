@@ -1,4 +1,4 @@
-import { isHttpError } from './http-error'
+import { isHttpError } from '@src/errors/http-error'
 
 /** Asks the user to sign in again; resolves `true` once they did, `false` if they gave up. */
 export type Reauthenticate = () => Promise<boolean>

@@ -4,7 +4,7 @@
 
 ## Rules
 
-- `http` throws `HttpError` (`status` undefined when no response arrived). `describeError(error, t)` turns anything thrown into a title and a message; never build error text by hand.
+- Error types live in `src/errors/`. `http` throws `HttpError` (`status` undefined when no response arrived). `describeError(error, t)` turns anything thrown into a title and a message; never build error text by hand.
 - Where an error shows depends on what failed:
 
   | Failure                                | Shown as                                                                   |

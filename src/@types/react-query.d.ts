@@ -1,4 +1,4 @@
-import type { HttpError } from '@src/api/http-error'
+import type { HttpError } from '@src/errors/http-error'
 import type { ParseKeys } from 'i18next'
 
 declare module '@tanstack/react-query' {

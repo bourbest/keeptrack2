@@ -1,6 +1,6 @@
 import { Alert, AlertTitle, Button, type AlertProps } from '@mui/material'
 import { useTranslation } from 'react-i18next'
-import { describeError } from './describeError'
+import { describeError } from '@src/errors/describe-error'
 
 interface ErrorAlertProps extends Omit<AlertProps, 'children'> {
   error: unknown

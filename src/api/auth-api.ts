@@ -1,4 +1,4 @@
-import { TranslatedError } from '@src/components/Error/TranslatedError'
+import { TranslatedError } from '@src/errors/translated-error'
 import { PERMISSIONS, type Permission, type User } from '@src/types/user'
 import { useMutation } from '@tanstack/react-query'
 import {

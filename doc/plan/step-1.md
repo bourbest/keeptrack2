@@ -21,11 +21,9 @@
 Réalisé :
 - 1. `<feature>-paths.ts` extraits des 9 `*-routes.tsx` ; importeurs corrigés. Écart : les `*-routes.tsx` n'importent pas les `*-paths.ts` (segment relatif `'clients'` vs chemin absolu `'/clients'` : rien à partager aujourd'hui, l'import serait inutilisé).
 - 2. `useRouteParam` → `src/hooks/` (pas encore de consommateur) ; `ProtectedRoute` → `components/Auth/`.
-- 3. Zones dans `eslint.config.mts` (`boundaryZones`). Mini-vérification : `except: ['**/*-paths.ts']` accepté, à condition que `from` soit lui aussi un glob. Zones de conteneur générées par `readdirSync(src/containers)`. Vérifié : page d'un autre conteneur, `*-routes.tsx` depuis `components/`, `api/` depuis `types/` et cycle `Wordmark` ↔ `PageContainer` signalés ; `*-paths.ts` d'un autre conteneur accepté ; sondes retirées. Écart : le lint a révélé `api/` → `components/Error` (`auth-api` → `TranslatedError`, `query-client` → `describeError`) ; exception `**/components/Error/*.ts`, voir journal.
+- 3. Zones dans `eslint.config.mts` (`boundaryZones`). Mini-vérification : `except: ['**/*-paths.ts']` accepté, à condition que `from` soit lui aussi un glob. Zones de conteneur générées par `readdirSync(src/containers)`. Vérifié : page d'un autre conteneur, `*-routes.tsx` depuis `components/`, `api/` depuis `types/` et cycle `Wordmark` ↔ `PageContainer` signalés ; `*-paths.ts` d'un autre conteneur accepté ; sondes retirées. Écart : le lint a révélé `api/` → `components/Error` (`auth-api` → `TranslatedError`, `query-client` → `describeError`) ; résolu en déplaçant les types d'erreur dans `src/errors/` (feuille), voir journal.
 - 4. `structure.md` + ligne d'index, `routing.md`, `data-fetching.md` (exemple `ClientDto` privé, `_id` → `id`), `hooks.md`, `CLAUDE.md`.
 - `pnpm check`, `pnpm lint`, `pnpm build`, Prettier : OK. Test manuel login + nav + page d'erreur : **non fait** par l'agent (déplacements et imports seulement).
-
-Reporté : sortir `TranslatedError` / `describeError` de `components/Error/` (vers un `src/errors/` par exemple) pour supprimer l'exception `api/`, si elle gêne.
 
 ## Journal des décisions
 
@@ -41,5 +39,5 @@ Reporté : sortir `TranslatedError` / `describeError` de `components/Error/` (ve
 | 2026-10-25 | Types de domaine (dont `FormTemplate` et l'arbre de contrôles) dans `src/types/<domaine>.ts` ; `form-engine/` ne garde que ses types internes | L'arbre est une donnée persistée partagée (API, éditeur, moteur, rapports, impression), pas une prop ; `types/` reste une feuille sans exception |
 | 2026-10-25 | DTO privés à `api/<domaine>-api.ts` ; `_id` dans le DTO seulement, `id` dans le modèle ; mocks produisant des DTO | Backend découplé : le stockage ne fuit pas dans les composants ; `id` = défaut de l'écosystème (`getRowId`, `key`) ; transformation exercée dès les mocks |
 | 2026-10-25 | Hooks génériques dans `src/hooks/` ; `ProtectedRoute` dans `components/Auth/` ; `contexts/` et `providers/` restent séparés | `useRouteParam` était provisoire dans `Layout/` ; une garde n'est pas une page ; fusionner ne rapporte rien |
-| 2026-10-25 | `api/` peut importer les modules `.ts` de `components/Error/` (`TranslatedError`, `describeError`), pas ses composants | Les mocks lèvent des `TranslatedError` et `queryClient` affiche les erreurs de mutation ; modules purs : exception étroite plutôt qu'un déplacement hors périmètre |
+| 2026-10-25 | `HttpError`, `TranslatedError`, `describeError` dans `src/errors/` (feuille comme `types/`), hors de `api/` et `components/Error/` | `api/` les utilise (mocks, `queryClient`) et ne doit pas importer `components/` ; ce ne sont pas des composants ; `TranslatedError` est aussi levée hors `api/` (formulaires). Remplace l'exception `api/` → `components/Error/*.ts` essayée d'abord |
 | 2026-10-25 | Zones de conteneur générées par feature (`readdirSync`), pas listées à la main | Une nouvelle feature est couverte sans toucher la config ; un oubli dans une liste ouvrirait une brèche silencieuse |

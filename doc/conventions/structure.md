@@ -15,6 +15,7 @@
 | `form-engine/`            | Dynamic forms: internal types, tree walking, schema and defaults generation, entry / read-only / print rendering         |
 | `api/`                    | `<domain>-api.ts` (DTOs, transformation, query keys, query and mutation hooks), `http`, mocks                            |
 | `types/`                  | Domain models (`Client`, `FormTemplate` and its control tree…)                                                           |
+| `errors/`                 | Error types and their text: `HttpError`, `TranslatedError`, `describeError`                                              |
 | `hooks/`                  | Generic hooks (`useRouteParam`)                                                                                          |
 | `contexts/`, `providers/` | React contexts and their providers                                                                                       |
 | `theme/`, `i18n/`         | MUI theme, i18next setup                                                                                                 |
@@ -27,14 +28,14 @@
 
 Enforced by `import-x/no-restricted-paths` and `import-x/no-cycle` (`eslint.config.mts`).
 
-| From                                                                  | Must not import                                                                    |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `containers/X`                                                        | `containers/Y`, except `*-paths.ts`                                                |
-| `components/`, `hooks/`, `providers/`, `contexts/`, `theme/`, `i18n/` | `containers/`, except `*-paths.ts`                                                 |
-| `form-engine/`                                                        | `containers/`, `api/`, `components/<Domain>/` (`Form`, `Dialog`, `Error` allowed)  |
-| `components/Form`, `Dialog`, `Error`, `Layout`, `Auth`                | `form-engine/`, `components/<Domain>/`                                             |
-| `api/`                                                                | `containers/`, `components/` (except the `.ts` modules of `Error`), `form-engine/` |
-| `types/`                                                              | anything outside `types/`                                                          |
+| From                                                                  | Must not import                                                                   |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `containers/X`                                                        | `containers/Y`, except `*-paths.ts`                                               |
+| `components/`, `hooks/`, `providers/`, `contexts/`, `theme/`, `i18n/` | `containers/`, except `*-paths.ts`                                                |
+| `form-engine/`                                                        | `containers/`, `api/`, `components/<Domain>/` (`Form`, `Dialog`, `Error` allowed) |
+| `components/Form`, `Dialog`, `Error`, `Layout`, `Auth`                | `form-engine/`, `components/<Domain>/`                                            |
+| `api/`                                                                | `containers/`, `components/`, `form-engine/`                                      |
+| `types/`, `errors/`                                                   | anything outside their own folder                                                 |
 
 A lint error on these rules means the code is in the wrong place: move it, never disable the rule.
 

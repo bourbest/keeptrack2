@@ -1,4 +1,4 @@
-import { HttpError } from '../http-error'
+import { HttpError } from '@src/errors/http-error'
 import { withSession } from '../session'
 
 const MOCK_LATENCY_MS = 300

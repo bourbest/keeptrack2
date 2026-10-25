@@ -1,7 +1,7 @@
 import { Box, Button, Stack, Typography } from '@mui/material'
 import { dashboardPaths } from '@src/containers/Dashboard/dashboard-paths'
 import { useTranslation } from 'react-i18next'
-import { describeError } from './describeError'
+import { describeError } from '@src/errors/describe-error'
 
 interface ErrorPageProps {
   /** Omitted: a plain "page not found". */

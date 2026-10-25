@@ -38,13 +38,12 @@ const boundaryZones = [
     target: `src/components/${folder}`,
     from: ['src/form-engine/**', domainComponents],
   })),
-  {
-    target: 'src/api',
-    from: ['src/containers/**', 'src/components/**', 'src/form-engine/**'],
-    // The error pipeline's plain modules (TranslatedError, describeError), not its components.
-    except: ['**/components/Error/*.ts'],
-  },
-  { target: 'src/types', from: ['src/!(types)/**', 'src/*.*'], message: 'types/ is a leaf.' },
+  { target: 'src/api', from: ['src/containers/**', 'src/components/**', 'src/form-engine/**'] },
+  ...['types', 'errors'].map((folder) => ({
+    target: `src/${folder}`,
+    from: [`src/!(${folder})/**`, 'src/*.*'],
+    message: `${folder}/ is a leaf.`,
+  })),
 ]
 
 export default defineConfig(

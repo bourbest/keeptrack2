@@ -1,4 +1,4 @@
-import { HttpError } from './http-error'
+import { HttpError } from '@src/errors/http-error'
 import { withSession } from './session'
 
 const BASE_URL = import.meta.env.VITE_API_URL

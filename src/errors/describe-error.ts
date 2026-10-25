@@ -1,6 +1,6 @@
-import { isHttpError } from '@src/api/http-error'
+import { isHttpError } from './http-error'
 import type { TFunction } from 'i18next'
-import { TranslatedError } from './TranslatedError'
+import { TranslatedError } from './translated-error'
 
 export interface ErrorDescription {
   title: string

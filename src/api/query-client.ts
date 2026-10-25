@@ -1,4 +1,4 @@
-import { describeError } from '@src/components/Error/describeError'
+import { describeError } from '@src/errors/describe-error'
 import i18n from '@src/i18n'
 import { showSnackbar } from '@src/providers/snackbar'
 import { MutationCache, QueryClient } from '@tanstack/react-query'

@@ -1,4 +1,4 @@
-import { HttpError } from '@src/api/http-error'
+import { HttpError } from '@src/errors/http-error'
 import ErrorPage from '@src/components/Error/ErrorPage'
 import type { Permission } from '@src/types/user'
 import { Outlet } from 'react-router'
