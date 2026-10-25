@@ -7,6 +7,7 @@ import type { FromState } from '@src/hooks/useBackPath'
 import type { Client } from '@src/types/client'
 import { CLIENT_FORM_ID } from '@src/types/form-template'
 import { useNavigate } from 'react-router'
+import { clientFieldSchemas } from '../client-field-schemas'
 import { clientPaths } from '../client-paths'
 
 interface ClientFormProps {
@@ -31,6 +32,7 @@ const ClientForm = ({ client, cancelPath, fromState }: ClientFormProps) => {
     <TemplateForm
       template={template}
       values={client?.values}
+      fieldSchemas={clientFieldSchemas}
       confirmLeave
       onCancel={() => void navigate(cancelPath, { state: fromState })}
       onSubmit={async (data) => {

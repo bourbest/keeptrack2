@@ -3,7 +3,7 @@ import type { FieldValues } from '@src/types/field-value'
 import type { FormTemplate } from '@src/types/form-template'
 import { useMemo, type ReactNode } from 'react'
 import type { Control, UseFormReturn } from 'react-hook-form'
-import type { AnyObjectSchema, InferType, ObjectSchema } from 'yup'
+import type { AnyObjectSchema, AnySchema, InferType, ObjectSchema } from 'yup'
 import { getDefaultValues } from './template-defaults'
 import { getTemplateSchema, type TemplateFormValues } from './template-schema'
 import TemplateFieldInput from './TemplateFieldInput'
@@ -19,6 +19,8 @@ export type TemplateFormProps<TExtraSchema extends AnyObjectSchema> = Pick<
   template: FormTemplate
   /** Stored values, by field id; missing ones get their default. */
   values?: FieldValues
+  /** Rules added to template fields, by field id (`email: string().email()`). A module constant, or memoized. */
+  fieldSchemas?: Record<string, AnySchema>
   /** The consumer's own fields (status, document date, client), validated with the template's. Memoize it. */
   extraSchema?: TExtraSchema
   /** Values of the extra fields for an edit form; `extraSchema`'s defaults otherwise. */
@@ -32,6 +34,7 @@ export type TemplateFormProps<TExtraSchema extends AnyObjectSchema> = Pick<
 const TemplateForm = <TExtraSchema extends AnyObjectSchema = ObjectSchema<Record<never, never>>>({
   template,
   values,
+  fieldSchemas,
   extraSchema,
   extraValues,
   renderExtra,
@@ -39,9 +42,9 @@ const TemplateForm = <TExtraSchema extends AnyObjectSchema = ObjectSchema<Record
   ...containerProps
 }: TemplateFormProps<TExtraSchema>) => {
   const schema = useMemo((): AnyObjectSchema => {
-    const templateSchema = getTemplateSchema(template)
+    const templateSchema = getTemplateSchema(template, fieldSchemas)
     return extraSchema ? templateSchema.concat(extraSchema) : templateSchema
-  }, [template, extraSchema])
+  }, [template, fieldSchemas, extraSchema])
   const defaultValues = useMemo(
     (): TemplateFormData<TExtraSchema> => ({
       ...(extraValues ?? (extraSchema?.getDefault() as InferType<TExtraSchema> | undefined)),

@@ -35,12 +35,20 @@ const activeChoiceIds = (node: StoredNode) =>
 
 const fakePhone = () => faker.helpers.replaceSymbols('418-###-####')
 
+// The letters in use in a Canadian postal code (the form rejects D, F, I, O, Q, U).
+const POSTAL_LETTERS = 'ABCEGHJKLMNPRSTVWXYZ'
+const fakePostalCode = () => {
+  const letter = () => pick([...POSTAL_LETTERS])
+  const digit = () => String(faker.number.int(9))
+  return `G${digit()}${letter()} ${digit()}${letter()}${digit()}`
+}
+
 const fakeAddress = () => ({
   civicNumber: String(faker.number.int({ min: 1, max: 9999 })),
   streetName: faker.location.street(),
   app: faker.datatype.boolean(0.3) ? String(faker.number.int({ min: 1, max: 30 })) : '',
   city: pick(['Québec', 'Lévis', 'Lévis', 'Saint-Augustin-de-Desmaures', 'Beauport']),
-  postalCode: faker.location.zipCode('G#? #?#').toUpperCase(),
+  postalCode: fakePostalCode(),
 })
 
 const fakeHtml = () =>

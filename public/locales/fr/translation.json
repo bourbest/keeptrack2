@@ -59,6 +59,8 @@
     "required": "Ce champ est requis",
     "invalid": "Valeur invalide",
     "email": "Courriel invalide",
+    "phone": "Numéro de téléphone invalide (ex. : 418-555-1234)",
+    "postalCode": "Code postal invalide (ex. : G1A 1A1)",
     "minLength": "{{min}} caractères minimum",
     "maxLength": "{{max}} caractères maximum",
     "min": "Doit être au moins {{min}}",

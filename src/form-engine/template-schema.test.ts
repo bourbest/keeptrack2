@@ -5,13 +5,14 @@ import { today } from '@src/types/date-only'
 import type { FieldValues } from '@src/types/field-value'
 import { get, set } from 'react-hook-form'
 import { describe, expect, it } from 'vitest'
-import { ValidationError } from 'yup'
+import { string, ValidationError } from 'yup'
 import { isRichTextEmpty } from './rich-text-html'
 import { getDefaultValues } from './template-defaults'
 import { getTemplateSchema } from './template-schema'
 
 const meeting = toFormTemplate(meetingTemplate)
 const client = toFormTemplate(clientFormTemplate)
+const emptyAddress = { civicNumber: '', streetName: '', app: '', city: '', postalCode: '' }
 
 /** A valid meeting document. */
 const validMeeting = (): FieldValues => ({
@@ -160,10 +161,40 @@ describe('getTemplateSchema', () => {
     })
   })
 
+  it('checks the postal code format and letters, empty being allowed when not required', () => {
+    const postalCodeError = (postalCode: string) =>
+      errorsOf(meeting, { ...validMeeting(), c18: { ...emptyAddress, postalCode } })['values.c18.postalCode']
+    for (const postalCode of ['G1A 1A1', 'g1a1a1', 'H2Z 1W9', ''])
+      expect(postalCodeError(postalCode), postalCode).toBeUndefined()
+    for (const postalCode of ['G1A-1A1', '12345', 'G2I 6Z2', 'W1A 1A1', 'D1A 1A1'])
+      expect(postalCodeError(postalCode), postalCode).toBe('validation.postalCode')
+  })
+
   it('nests dotted ids', () => {
     expect(
       errorsOf(client, { ...getDefaultValues(client), mainPhoneNumber: { value: '', messageOption: '7' } }),
     ).toMatchObject({ 'values.mainPhoneNumber.messageOption': 'validation.invalid' })
+  })
+
+  it('adds fieldSchemas to the fields, dotted ids included, keeping the generated rules', () => {
+    const schema = getTemplateSchema(client, {
+      firstName: string().max(3),
+      'mainPhoneNumber.value': string().max(3),
+    })
+    const errorAt = (path: string, values: FieldValues) => {
+      try {
+        schema.validateSyncAt(path, { values })
+        return undefined
+      } catch (error) {
+        return ((error as ValidationError).message as unknown as { key: string }).key
+      }
+    }
+    const values = getDefaultValues(client)
+    expect(errorAt('values.firstName', values)).toBe('validation.required')
+    expect(errorAt('values.firstName', { ...values, firstName: 'Abcd' })).toBe('validation.maxLength')
+    expect(
+      errorAt('values.mainPhoneNumber.value', { ...values, mainPhoneNumber: { value: '1234', messageOption: '' } }),
+    ).toBe('validation.maxLength')
   })
 })
 

@@ -18,6 +18,12 @@ export interface TemplateFormValues {
 const REQUIRED = { key: 'validation.required' } satisfies ValidationMessage
 const INVALID = { key: 'validation.invalid' } satisfies ValidationMessage
 
+/**
+ * Canadian, letters in use only, the space optional (@if/frontend-core `validCanadianPostalCode`). The old server
+ * checked nothing; the old form limited it to 7 characters.
+ */
+const POSTAL_CODE = /^[ABCEGHJKLMNPRSTVXY]\d[ABCEGHJKLMNPRSTV-Z] ?\d[ABCEGHJKLMNPRSTV-Z]\d$/i
+
 /** Required means "not blank", as on the server. */
 const text = (required: boolean, maxLength?: number | null) => {
   let schema = string().default('')
@@ -68,7 +74,10 @@ const fieldSchema = (field: ValueField): AnySchema => {
         streetName: text(field.required),
         app: text(false),
         city: text(field.required),
-        postalCode: text(field.required),
+        postalCode: text(field.required).matches(POSTAL_CODE, {
+          message: { key: 'validation.postalCode' } satisfies ValidationMessage,
+          excludeEmptyString: true,
+        }),
       })
     case 'table':
       return mixed<TableValue>().default(() => getFieldDefault(field) as TableValue)
@@ -88,9 +97,13 @@ const toObjectSchema = (tree: ShapeTree): AnySchema =>
 
 /**
  * The yup schema of a template's values, under `values`; a dotted field id is a nested object. Titles and paragraphs
- * have no value. Memoize it: `FormContainer` rebuilds its resolver when the schema changes.
+ * have no value. `fieldSchemas` adds rules to fields by id (an email, a phone number), concatenated to the generated
+ * schema. Memoize it: `FormContainer` rebuilds its resolver when the schema changes.
  */
-export const getTemplateSchema = (template: FormTemplate): ObjectSchema<TemplateFormValues> => {
+export const getTemplateSchema = (
+  template: FormTemplate,
+  fieldSchemas: Record<string, AnySchema> = {},
+): ObjectSchema<TemplateFormValues> => {
   const tree: ShapeTree = {}
   for (const field of getValueFields(template)) {
     const keys = field.id.split('.')
@@ -100,7 +113,8 @@ export const getTemplateSchema = (template: FormTemplate): ObjectSchema<Template
       const next = node[key]
       node = (next && !isSchema(next) ? next : (node[key] = {})) as ShapeTree
     }
-    node[last] = fieldSchema(field)
+    const extra = fieldSchemas[field.id]
+    node[last] = extra ? fieldSchema(field).concat(extra) : fieldSchema(field)
   }
   return object({ [VALUES_KEY]: toObjectSchema(tree) }) as unknown as ObjectSchema<TemplateFormValues>
 }
