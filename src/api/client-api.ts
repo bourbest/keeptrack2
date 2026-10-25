@@ -145,10 +145,12 @@ export const useGetClients = (filters: ClientFilters, page: PageRequest) =>
     placeholderData: keepPreviousData,
   })
 
-export const useGetClient = (clientId: string) =>
+/** Disabled while `clientId` is unknown. */
+export const useGetClient = (clientId: string | undefined) =>
   useQuery({
-    queryKey: clientQueryKeys.item(clientId),
-    queryFn: ({ signal }) => getClient(clientId, signal),
+    queryKey: clientQueryKeys.item(clientId ?? ''),
+    queryFn: ({ signal }) => getClient(clientId!, signal),
+    enabled: !!clientId,
     throwOnError: isPageError,
   })
 

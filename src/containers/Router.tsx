@@ -7,6 +7,7 @@ import { RouterProvider } from 'react-router/dom'
 import { accountRoutes } from './Accounts/account-routes'
 import { clientRoutes } from './Clients/client-routes'
 import { dashboardRoutes } from './Dashboard/dashboard-routes'
+import { documentRoutes } from './Documents/document-routes'
 import { devFormEngineRoutes } from './DevFormEngine/dev-form-engine-routes'
 import { formShortcutRoutes } from './FormShortcuts/form-shortcut-routes'
 import { formTemplateRoutes } from './FormTemplates/form-template-routes'
@@ -28,6 +29,7 @@ const router = createBrowserRouter([
           ...dashboardRoutes,
           ...profileRoutes,
           ...clientRoutes,
+          ...documentRoutes,
           ...reportRoutes,
           ...formTemplateRoutes,
           ...formShortcutRoutes,

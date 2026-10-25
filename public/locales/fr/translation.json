@@ -148,7 +148,12 @@
     }
   },
   "documents": {
-    "deleted": "Documents supprimés"
+    "deleted_one": "{{count}} document supprimé",
+    "deleted_other": "{{count}} documents supprimés",
+    "date": "Date du document",
+    "status": "Statut",
+    "readOnly": "Vous ne pouvez pas modifier ce document : une note d'évolution complétée ne se modifie que par son auteur, un autre document par son auteur ou par un compte qui gère les dossiers.",
+    "writtenBy": "Le {{date}}, par {{author}}"
   },
   "files": {
     "deleted": "Fichiers supprimés"

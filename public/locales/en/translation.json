@@ -148,7 +148,12 @@
     }
   },
   "documents": {
-    "deleted": "Documents deleted"
+    "deleted_one": "{{count}} document deleted",
+    "deleted_other": "{{count}} documents deleted",
+    "date": "Document date",
+    "status": "Status",
+    "readOnly": "You cannot change this document: a completed progress note can only be changed by its author, any other document by its author or by an account that manages client files.",
+    "writtenBy": "On {{date}}, by {{author}}"
   },
   "files": {
     "deleted": "Files deleted"
