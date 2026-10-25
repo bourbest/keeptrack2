@@ -8,30 +8,37 @@ import PageContainer from '@src/components/Layout/PageContainer'
 import HtmlContent from '@src/form-engine/HtmlContent'
 import { isRichTextEmpty } from '@src/form-engine/rich-text-html'
 import TemplateView from '@src/form-engine/TemplateView'
+import { usePermissions } from '@src/components/Auth/usePermissions'
 import { useBackPath } from '@src/hooks/useBackPath'
 import { useRouteParam } from '@src/hooks/useRouteParam'
 import { CLIENT_FORM_ID } from '@src/types/form-template'
 import { ArrowLeft, Pencil } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Outlet } from 'react-router'
 import { clientPaths } from './client-paths'
 import { getAddedFieldsTemplate } from './client-view'
 import ClientContactCard from './components/ClientContactCard'
 import ClientLinksCard from './components/ClientLinksCard'
+import ClientTabs from './components/ClientTabs'
 import { useClientChoiceLabel } from './useClientChoiceLabel'
 
-/** The client file's summary. A 403 (blocked file) or 404 replaces the page (`useGetClient`). */
+/**
+ * The client file: summary, then the content tabs (child routes) for a user who may read it. A 403 (blocked file) or
+ * 404 replaces the page (`useGetClient`).
+ */
 const ClientPage = () => {
   const { t } = useTranslation()
   const clientId = useRouteParam('clientId')
-  const { backPath, fromState } = useBackPath(clientPaths.list())
+  const { backPath, backState, fromState } = useBackPath(clientPaths.list())
   const { data: client, isPending, error, refetch } = useGetClient(clientId)
   const { data: template } = useGetFormTemplate(CLIENT_FORM_ID)
   const addedFieldsTemplate = useMemo(() => template && getAddedFieldsTemplate(template), [template])
   const choiceLabel = useClientChoiceLabel()
+  const { hasPermission } = usePermissions()
 
   const backButton = (
-    <Button variant="outlined" startIcon={<ArrowLeft size={18} />} href={backPath}>
+    <Button variant="outlined" startIcon={<ArrowLeft size={18} />} href={backPath} state={backState}>
       {t('common.back')}
     </Button>
   )
@@ -110,6 +117,8 @@ const ClientPage = () => {
           </Grid>
         )}
       </Grid>
+      {hasPermission('clientFiles.readContent') && <ClientTabs clientId={clientId} />}
+      <Outlet />
     </PageContainer>
   )
 }

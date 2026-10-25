@@ -140,6 +140,11 @@
       "ageAndBirthDate_other": "{{count}} ans ({{date}})",
       "publipostage": "Publipostage",
       "publipostageSince": "{{answer}} (depuis le {{date}})"
+    },
+    "tabs": {
+      "notes": "Notes d'évolution",
+      "documents": "Documents",
+      "files": "Fichiers"
     }
   },
   "documents": {

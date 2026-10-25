@@ -140,6 +140,11 @@
       "ageAndBirthDate_other": "{{count}} years old ({{date}})",
       "publipostage": "Mailings",
       "publipostageSince": "{{answer}} (since {{date}})"
+    },
+    "tabs": {
+      "notes": "Progress notes",
+      "documents": "Documents",
+      "files": "Files"
     }
   },
   "documents": {
