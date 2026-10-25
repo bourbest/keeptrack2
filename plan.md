@@ -57,7 +57,7 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 1. ✅ [**Découpage et conventions**](doc/plan/step-1.md) : `form-engine/`, `*-paths.ts`, frontières par lint, `structure.md`.
 2. ✅ [**Modèle de domaine et API mock**](doc/plan/step-2.md) : ancien contrat Express en DTO, domaine propre, couche API complète, mock MSW, `DateOnly`, CSRF / upload XHR / blob dans `http`.
 3. ✅ [**Moteur de formulaires dynamiques**](doc/plan/step-3.md) : `TemplateForm` (schéma yup généré, défauts, contrôles), `TemplateView` (lecture / impression), banc d'essai ; spike texte riche. Bloquant pour 4, 5, 6, 9.
-4. ⬜ **Clients** : liste, création/édition, fiche, archivage/restauration/suppression, export.
+4. 🟨 [**Clients**](doc/plan/step-4.md) : liste, création/édition, fiche (synthèse, champs ajoutés au modèle), archivage/restauration/suppression, export ; retour par `location.state.from`.
 5. ⬜ **Dossier client** : notes d'évolution, documents, fichiers (upload), liens entre dossiers.
 6. ⬜ **Saisie rapide et raccourcis** : page fill-form, CRUD des raccourcis, liens dans la navigation.
 7. ⬜ **Tableau de bord, suivi et notifications** : mes clients, documents incomplets, abonnements, compteurs, marquage lu.
@@ -77,6 +77,6 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 - **Durée et renouvellement de session** côté backend (étape 12) ; l'ancienne app : JWT 24 h.
 - **Fichiers** (étape 5) : aperçu, limite de taille, types acceptés ; contrat et progression (XHR) tranchés à l'étape 2 ; la progression n'est pas émise à travers MSW, à vérifier contre le vrai backend.
 - 🔬 **Impression** : CSS print sur une page dédiée vs génération PDF.
-- **Navigation retour sans `?backTo=`** (étape 4) : fil d'Ariane / `PageHeader`, retour vers la liste avec ses filtres (désormais dans l'URL, décidé en 0.6), cas du lien direct.
+- **Onglets de la fiche client** (étape 5) : routes imbriquées ou `?tab=` ; à choisir avec les liens profonds des notifications (étape 7).
 - 🔬 **oxlint + tsgolint** à la place d'ESLint : seule voie propre vers TS 7 (règles typées via TS 7) ; couverture d'import-x et du plugin TanStack Query à vérifier. Pas avant que le besoin (vitesse, pérennité) se fasse sentir.
 - **Tests** : niveau visé au-delà du minimum (vitest en place depuis l'étape 2 : conversions DTO, `DateOnly`, règles du mock ; moteur de formulaires à l'étape 3 : vitest seulement, Testing Library à revoir à l'étape 8).

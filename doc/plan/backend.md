@@ -50,6 +50,9 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [3] Rapport Excel : les colonnes d'une `checkbox-list` omettent les choix archivés : un document qui les a cochés perd l'information → garder une colonne pour un choix archivé présent dans les documents de la période.
 - [3] Adresse : seule la présence des parties est vérifiée ; le code postal n'a pas de longueur maximale côté serveur (l'ancien front limitait la saisie à 7 caractères) → règle serveur si la limite doit tenir.
 - [3] Valeurs de champs : aucune vérification des clés d'un `table` (lignes, colonnes) ni du type des cellules → valider contre `lines` / `columns` (archivées comprises).
+- [4] Export de la liste des clients (`/reports/client-list`) : aucun filtre (la recherche est ignorée), clients bloqués compris (voir Sécurité) → accepter `contains` si l'export doit suivre la liste (amélioration, pas une perte).
+- [4] Archiver / restaurer / supprimer des clients : les ids bloqués sont retirés en silence (`removeBlockedFilesFromIds`) et la réponse ne dit pas combien ont été traités → renvoyer les ids traités, ou 403.
+- [4] Liste des clients : sans `sortBy`, ordre naturel Mongo ; seul `fullName` (`prénom nom`) est accepté → ajouter un tri par nom de famille si l'on veut trier par nom.
 - [2] `Content-Disposition` du rapport : `filename="<nom du modèle>.xlsx"` sans encodage (accents, guillemets) → `filename*=UTF-8''…`.
 
 ## Bogues
