@@ -21,7 +21,7 @@ import { getAddedFieldsTemplate } from './client-view'
 import ClientContactCard from './components/ClientContactCard'
 import ClientLinksCard from './components/ClientLinksCard'
 import ClientTabs from './components/ClientTabs'
-import { useClientChoiceLabel } from './useClientChoiceLabel'
+import { useClientChoiceLabel } from '@src/components/Client/useClientChoiceLabel'
 
 /**
  * The client file: summary, then the content tabs (child routes) for a user who may read it. A 403 (blocked file) or

@@ -25,8 +25,8 @@ import { useRouteParam } from '@src/hooks/useRouteParam'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useClientDocuments, useCreateDocument, useDeleteSelectedDocuments } from './ClientDocumentsTab-hooks'
-import SelectionToolbar from './components/SelectionToolbar'
-import { useSelection } from './useSelection'
+import SelectionToolbar from '@src/components/Table/SelectionToolbar'
+import { useSelection } from '@src/components/Table/useSelection'
 
 /** The file's documents other than notes; checked documents the user may change can be deleted together. */
 const ClientDocumentsTab = () => {

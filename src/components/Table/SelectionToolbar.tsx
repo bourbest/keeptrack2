@@ -12,7 +12,7 @@ const SelectionToolbar = ({ count, children }: { count: number; children: ReactN
       sx={{ gap: 2, bgcolor: 'action.selected', borderBottom: 1, borderColor: 'divider', flexWrap: 'wrap' }}
     >
       <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
-        {t('clients.list.selected', { count })}
+        {t('common.selected', { count })}
       </Typography>
       <Stack direction="row" spacing={1}>
         {children}

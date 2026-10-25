@@ -7,7 +7,7 @@ const features = readdirSync(join(import.meta.dirname, 'src/containers'), { with
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
 const pathBuilders = ['**/*-paths.ts']
-const domainComponents = 'src/components/!(Form|Dialog|Error|Layout|Auth)/**'
+const domainComponents = 'src/components/!(Form|Dialog|Error|Layout|Auth|Table)/**'
 const boundaryZones = [
   ...features.map((feature) => ({
     target: `src/containers/${feature}`,
@@ -26,7 +26,7 @@ const boundaryZones = [
     from: ['src/containers/**', 'src/api/**', 'src/components/!(Form|Dialog|Error)/**'],
     message: 'The form engine receives its template, values and onSubmit through props.',
   },
-  ...['Form', 'Dialog', 'Error', 'Layout', 'Auth'].map((folder) => ({
+  ...['Form', 'Dialog', 'Error', 'Layout', 'Auth', 'Table'].map((folder) => ({
     target: `src/components/${folder}`,
     from: ['src/form-engine/**', domainComponents],
   })),

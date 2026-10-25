@@ -7,7 +7,7 @@ import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isLinkable } from '../client-content'
 import { clientLinkSchema } from './client-link-schema'
-import ControlledClientSearch from './ControlledClientSearch'
+import ControlledClientSearch from '@src/components/Client/ControlledClientSearch'
 
 /** Asks for another file and links it to this one; the file itself and the files already linked are not offered. */
 export const useAddClientLink = (clientId: string, links: readonly ClientLink[]) => {

@@ -29,7 +29,7 @@ import { useTranslation } from 'react-i18next'
 import { clientPaths } from './client-paths'
 import ClientSelectionBar from './components/ClientSelectionBar'
 import { PAGE_SIZE, useClientList, useClientListActions, useClientSelection } from './ClientListPage-hooks'
-import { useClientChoiceLabel } from './useClientChoiceLabel'
+import { useClientChoiceLabel } from '@src/components/Client/useClientChoiceLabel'
 
 const ClientListPage = () => {
   const { t } = useTranslation()

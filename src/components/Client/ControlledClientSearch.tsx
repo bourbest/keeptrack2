@@ -6,7 +6,7 @@ import type { Client } from '@src/types/client'
 import { useState } from 'react'
 import { useController, type Control, type FieldPathByValue, type FieldValues } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { useClientChoiceLabel } from '../useClientChoiceLabel'
+import { useClientChoiceLabel } from './useClientChoiceLabel'
 
 const SEARCH_DELAY_MS = 300
 const RESULT_COUNT = 10

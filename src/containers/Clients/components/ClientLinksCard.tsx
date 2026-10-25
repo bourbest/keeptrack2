@@ -19,7 +19,7 @@ import { useFromHere } from '@src/hooks/useBackPath'
 import { Plus, Unlink } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { clientPaths } from '../client-paths'
-import { useClientChoiceLabel } from '../useClientChoiceLabel'
+import { useClientChoiceLabel } from '@src/components/Client/useClientChoiceLabel'
 import { useAddClientLink, useRemoveClientLink } from './ClientLinksCard-hooks'
 
 /** The files linked to this one: open them, link another, remove a link. A deleted other end is left out. */

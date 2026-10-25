@@ -6,7 +6,7 @@ import { Mail, Mails, MapPin, Phone, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getAge } from '../client-view'
-import { useClientChoiceLabel } from '../useClientChoiceLabel'
+import { useClientChoiceLabel } from '@src/components/Client/useClientChoiceLabel'
 
 /** `label` names the line on hover and for screen readers, when the value alone does not say what it is. */
 const IconLine = ({ icon: Icon, label, children }: { icon: LucideIcon; label?: string; children: ReactNode }) => (

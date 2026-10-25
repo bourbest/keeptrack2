@@ -34,7 +34,9 @@
     "yes": "Yes",
     "no": "No",
     "notAvailable": "N/A",
-    "delete": "Delete"
+    "delete": "Delete",
+    "selected_one": "{{count}} item selected",
+    "selected_other": "{{count}} items selected"
   },
   "login": {
     "title": "Sign in",

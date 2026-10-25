@@ -31,8 +31,8 @@ import {
   useFileDrop,
   useOpenFile,
 } from './ClientFilesTab-hooks'
-import SelectionToolbar from './components/SelectionToolbar'
-import { useSelection } from './useSelection'
+import SelectionToolbar from '@src/components/Table/SelectionToolbar'
+import { useSelection } from '@src/components/Table/useSelection'
 
 /** The files attached to the client file: added by picking or dropping them, opened, renamed, deleted. */
 const ClientFilesTab = () => {
