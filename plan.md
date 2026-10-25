@@ -77,7 +77,7 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
    4. `react-router-dom` 6 → `react-router` 7 puis 8, mode **data** (`createBrowserRouter`), sans `loader`.
    5. `i18next` 26 + `react-i18next` 17 + `i18next-http-backend` 4 ensemble ; `@hookform/resolvers` 5 puis 6 (le cast du resolver yup dans `FormContainer` a disparu).
    - ✅ `@mui/material` 9.5 (2026-10-24). MUI X retiré ; à réinstaller en version 9 au besoin (DataGrid pour les listes, DatePickers pour les champs date).
-   - Constaté le 2026-10-25 (étape 0.6) : pnpm 11 revérifie le lockfile contre `minimumReleaseAge` à chaque `pnpm <script>` ; `@hookform/resolvers@6.0.0` (publié le 2026-10-19 05:35 UTC) fait donc échouer `pnpm check` / `lint` / `build` jusqu'au 2026-10-26 ~05:35 UTC. Contournement en attendant : `node_modules/.bin/{tsc,eslint,vite}`. L'entrée du journal 0.5 (« figée dans le lockfile ») était inexacte. À l'avenir : pas d'exception ponctuelle, attendre le délai.
+   - Constaté le 2026-10-25 (étape 0.6) : pnpm 11 revérifie le lockfile contre `minimumReleaseAge` à chaque `pnpm <script>` ; `@hookform/resolvers@6.0.0` (publié le 2026-10-19 05:35 UTC) fait donc échouer `pnpm check` / `lint` / `build` jusqu'au 2026-10-26 ~05:35 UTC. L'entrée du journal 0.5 (« figée dans le lockfile ») était inexacte : l'exception est remise dans `pnpm-workspace.yaml`, son retrait est la dernière étape du plan (13).
    - Bloqué : `typescript` 7 — `typescript-eslint` (même en canary) exige `<6.1.0` : ses règles typées dépendent de l'API JS du compilateur, absente de TS 7 (Go).
 0.6. ✅ **Conventions d'équipe** (brainstorm et réalisation le 2026-10-25, branche `step-0.6-conventions`) (catalogue `list-conventions` du plugin continuousai). À faire **avant le reste de l'étape 0** (gardes, `http`, i18n écrits directement selon les conventions retenues). Seules les conventions frontend (`techStack: react`) sont considérées :
    `react-custom-hook-extraction`, `react-env-variables`, `react-feature-switches`, `react-i18next`, `react-msal-auth`, `react-mui-button-wrappers`, `react-mui-controls`, `react-routing`, `react-schema-validation`, `react-tanstack-query`, `react-url-navigation`.
@@ -122,6 +122,7 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 10. ⬜ **Administration** : comptes et rôles, dossiers bloqués, purge.
 11. ⬜ **Rapports et mon compte** : génération de rapport, changement de mot de passe.
 12. ⬜ **Backend** (hors périmètre pour l'instant) : garder l'ancien Express/Mongo, le réécrire, ou autre.
+13. ⬜ **Retirer l'exception `minimumReleaseAge`** de `@hookform/resolvers@6.0.0` dans `pnpm-workspace.yaml` (possible dès le 2026-10-26 ~05:35 UTC), puis vérifier que `pnpm check` passe sans elle.
 
 ## Décisions ouvertes (à brainstormer)
 
@@ -184,4 +185,5 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 | 2026-10-25 | 0.6 | Conventions dans `doc/conventions/` (un fichier par sujet KeepTrack, en anglais) + index `doc/conventions.md` ; `CLAUDE.md` ne garde que les règles courtes transversales et un pointeur ; lecture imposée par `/implement-step` ; pas de hook | `CLAUDE.md` est chargé à chaque session : des règles détaillées hors sujet diluent le contexte ; un fichier par sujet évite deux fichiers qui se recoupent (`schema-validation`/`mui-controls`, `routing`/`url-navigation`) ; un hook ne ferait que rappeler, à chaque modification — à ajouter seulement si les conventions sont ignorées |
 | 2026-10-25 | 0.6 | `react-msal-auth` rejetée ; droits gardés en `User.permissions: Permission[]` (pas de table de booléens) | Pas d'Azure AD ; 401 déjà couvert par la modale de reconnexion ; l'union `Permission` donne déjà la sûreté de type |
 | 2026-10-25 | 0.6 | `LinkComponent` retombe sur un `<a>` hors du routeur et pour les URL externes | `ErrorPage` est aussi le rendu de dernier recours d'`AppErrorBoundary`, au-dessus du routeur |
+| 2026-10-25 | 0.6 | Exception `minimumReleaseAge` de `@hookform/resolvers@6.0.0` remise ; retrait = étape 13 | pnpm 11 revérifie le lockfile à chaque script : sans l'exception, `pnpm check` / `lint` / `build` / `dev` échouent jusqu'au 2026-10-26 |
 | 2026-10-25 | 0.6 | Contrôle de structure `en` ↔ `fr` dans un `.ts` (`src/i18n/index.ts`) | `skipLibCheck: true` ne vérifie pas nos `.d.ts` : le contrôle placé dans `i18next.d.ts` ne détectait rien |
