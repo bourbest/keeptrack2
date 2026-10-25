@@ -196,6 +196,21 @@
       "deleteTitle_other": "Supprimer ces {{count}} fichiers ?",
       "deleteMessage_one": "Son contenu sera effacé. Cette action est irréversible.",
       "deleteMessage_other": "Leur contenu sera effacé. Cette action est irréversible."
+    },
+    "links": {
+      "add": "Ajouter",
+      "addTitle": "Lier un autre dossier",
+      "otherFile": "Dossier à lier",
+      "create": "Créer le lien",
+      "created": "Lien créé",
+      "searching": "Recherche…",
+      "noResult": "Aucun dossier actif ne commence par ce nom",
+      "self": "Ce dossier",
+      "alreadyLinked": "Déjà lié",
+      "remove": "Retirer le lien",
+      "removeNamed": "Retirer le lien avec {{name}}",
+      "removeTitle": "Retirer le lien avec {{name}} ?",
+      "removeMessage": "Les deux dossiers sont conservés."
     }
   },
   "documents": {
@@ -211,7 +226,8 @@
     "deleted_other": "{{count}} fichiers supprimés"
   },
   "clientLinks": {
-    "deleted": "Liens supprimés"
+    "deleted_one": "Lien retiré",
+    "deleted_other": "{{count}} liens retirés"
   },
   "subscriptions": {
     "subscribed": "Vous suivez ce dossier",

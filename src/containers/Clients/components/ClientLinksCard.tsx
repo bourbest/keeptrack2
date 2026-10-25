@@ -1,46 +1,91 @@
-import { Card, CardContent, Link, List, ListItem, ListItemText, Skeleton, Typography } from '@mui/material'
+import {
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  IconButton,
+  Link,
+  List,
+  ListItem,
+  ListItemText,
+  Skeleton,
+  Stack,
+  Tooltip,
+  Typography,
+} from '@mui/material'
 import { useGetClientLinks } from '@src/api/client-link-api'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import { useFromHere } from '@src/hooks/useBackPath'
+import { Plus, Unlink } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { clientPaths } from '../client-paths'
 import { useClientChoiceLabel } from '../useClientChoiceLabel'
+import { useAddClientLink, useRemoveClientLink } from './ClientLinksCard-hooks'
 
-/** The files linked to this one, read-only (managed with the file's tabs, step 5). A deleted other end is left out. */
+/** The files linked to this one: open them, link another, remove a link. A deleted other end is left out. */
 const ClientLinksCard = ({ clientId }: { clientId: string }) => {
   const { t } = useTranslation()
   const fromHere = useFromHere()
   const choiceLabel = useClientChoiceLabel()
   const { data: links, isPending, error, refetch } = useGetClientLinks(clientId)
-  const others = links?.flatMap((link) => (link.otherClient ? [link.otherClient] : [])) ?? []
+  const addLink = useAddClientLink(clientId, links ?? [])
+  const removeLink = useRemoveClientLink()
+  const shown = links?.filter((link) => link.otherClient) ?? []
 
   return (
     <Card sx={{ height: '100%' }}>
       <CardContent>
-        <Typography variant="h3" sx={{ mb: 1 }}>
-          {t('clients.view.links')}
-        </Typography>
+        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+          <Typography variant="h3">{t('clients.view.links')}</Typography>
+          {links && (
+            <Button size="small" startIcon={<Plus size={16} />} onClick={() => void addLink()}>
+              {t('clients.links.add')}
+            </Button>
+          )}
+        </Stack>
         {error && <ErrorAlert error={error} onRetry={() => void refetch()} />}
         {isPending && <Skeleton variant="rounded" height={80} />}
-        {links && others.length === 0 && (
+        {links && shown.length === 0 && (
           <Typography variant="body2" color="text.secondary">
             {t('clients.view.noLinks')}
           </Typography>
         )}
-        {others.length > 0 && (
+        {shown.length > 0 && (
           <List dense disablePadding>
-            {others.map((other) => (
-              <ListItem key={other.id} disableGutters>
-                <ListItemText
-                  primary={
-                    <Link href={clientPaths.detail(other.id)} state={fromHere}>
-                      {other.values.firstName} {other.values.lastName}
-                    </Link>
+            {shown.map((link) => {
+              const other = link.otherClient!
+              const name = `${other.values.firstName} ${other.values.lastName}`
+              return (
+                <ListItem
+                  key={link.id}
+                  disableGutters
+                  secondaryAction={
+                    <Tooltip title={t('clients.links.remove')}>
+                      <IconButton
+                        edge="end"
+                        size="small"
+                        aria-label={t('clients.links.removeNamed', { name })}
+                        onClick={() => void removeLink(link, name)}
+                      >
+                        <Unlink size={16} />
+                      </IconButton>
+                    </Tooltip>
                   }
-                  secondary={choiceLabel('clientTypeId', other.values.clientTypeId)}
-                />
-              </ListItem>
-            ))}
+                >
+                  <ListItemText
+                    primary={
+                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                        <Link href={clientPaths.detail(other.id)} state={fromHere}>
+                          {name}
+                        </Link>
+                        {other.isArchived && <Chip size="small" color="warning" label={t('clients.view.archived')} />}
+                      </Stack>
+                    }
+                    secondary={choiceLabel('clientTypeId', other.values.clientTypeId)}
+                  />
+                </ListItem>
+              )
+            })}
           </List>
         )}
       </CardContent>

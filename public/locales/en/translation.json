@@ -196,6 +196,21 @@
       "deleteTitle_other": "Delete these {{count}} files?",
       "deleteMessage_one": "Its content will be erased. This cannot be undone.",
       "deleteMessage_other": "Their content will be erased. This cannot be undone."
+    },
+    "links": {
+      "add": "Add",
+      "addTitle": "Link another file",
+      "otherFile": "File to link",
+      "create": "Create the link",
+      "created": "Link created",
+      "searching": "Searching…",
+      "noResult": "No active file starts with this name",
+      "self": "This file",
+      "alreadyLinked": "Already linked",
+      "remove": "Remove the link",
+      "removeNamed": "Remove the link with {{name}}",
+      "removeTitle": "Remove the link with {{name}}?",
+      "removeMessage": "Both files are kept."
     }
   },
   "documents": {
@@ -211,7 +226,8 @@
     "deleted_other": "{{count}} files deleted"
   },
   "clientLinks": {
-    "deleted": "Links deleted"
+    "deleted_one": "Link removed",
+    "deleted_other": "{{count}} links removed"
   },
   "subscriptions": {
     "subscribed": "You follow this file",
