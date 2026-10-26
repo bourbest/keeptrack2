@@ -10,6 +10,7 @@
 - Validation runs `onTouched` by default (on blur, then on every change), like the old app. Override with `mode` only with a reason.
 - Default values come from the schema (`schema.getDefault()`). Pass `defaultValues` only for edit forms, from the loaded data, and render the form once that data is there.
 - To show an error, throw from `onSubmit`; use `TranslatedError` for an i18n key. The container shows it above the actions. No `errors.root`.
+- A server refusal tied to one field (the current password) is a `TranslatedFieldError(field, key)`, thrown by the API hook: the container shows it on that field and focuses it; a form without that field shows it above the actions.
 - A field the failed submit cannot focus (in another tab, an unselected panel) is revealed in `onInvalid(errors, form)`: switch to its tab or select its node (the template editor).
 - Success toast: `successMessage`, or `false` for none.
 - `onCancel` receives the form (`form.formState.isDirty` to confirm first); `cancelLabel` renames the button ("Reset").
@@ -24,6 +25,7 @@
 - Every field has a `.default()`.
 - Messages are i18n references (`src/i18n/yup-locale.ts`), translated where they are displayed (`useFieldError`). For a custom message pass a `ValidationMessage` (`{ key: 'clients.errors.x' }`), not a translated string.
 - Conditional rules with `.when()`. Cross-field and external checks with `.test()` + `ref('field')` / `ref('$variable')`; pass `$` variables through the container's `context` prop, with a typed context interface at the top of the schema file.
+- A cross-field rule re-checks the dependent field when its source changes: `useDependentValidation(form, source, dependent)` in the component holding the fields (confirmation after the password, end after the start).
 - The schema validates. Visibility and disabled states are computed in the component.
 - Reusable extensions (`emptyToNull`, `dateOnly`…) are added with `addMethod` in a shared module when first needed.
 

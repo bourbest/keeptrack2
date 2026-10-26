@@ -20,7 +20,7 @@
 
 - "In place" means the URL is kept and the shell stays: no redirect, no `/error` route. The router clears the error on the next navigation; `RouteErrorPage` also resets TanStack's error boundary so the query refetches when the page is reopened.
 - A mutation called from a form's `onSubmit` sets `meta: { inlineError: true }` so its error is not toasted twice.
-- An error with a translatable message: `throw new TranslatedError('area.key', values)`.
+- An error with a translatable message: `throw new TranslatedError('area.key', values)`. Tied to one form field: `TranslatedFieldError(field, key, values)` (see [forms](forms.md)).
 - `ErrorPage` offers "Reload" only when reloading can help (5xx, network, render error), never for a 403 / 404.
 
 ## Example

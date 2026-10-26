@@ -99,6 +99,8 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [9] Impression d'un dossier : le front charge **tous** les modèles, archivés compris et arbres complets, pour rendre les documents de quelques-uns (6 requêtes en tout : client, modèle client, liens, documents, modèles, rôles d'organisme) → `GET /form-templates?ids=…` ou une route agrégée du dossier à imprimer.
 - [11] Changement de mot de passe : l'ancien mot de passe refusé ne se distingue que par son message français (« Mot de passe invalide ») → code d'erreur (`invalidPassword`).
 - [11] Rapport : ni date du document, ni statut, ni auteur dans les colonnes (le mock ajoute la date) ; brouillons comptés par défaut → ajouter au moins `documentDate` et le statut.
+- [11] Rapport : erreurs en anglais sans code (400 « Invalid filters parameters » de `parseFilters`, 404 « form template not found ») ; le front traduit tout 400 en « paramètres invalides » → codes d'erreur (`toDate` avant `fromDate`, modèle introuvable).
+- [11] Rapport : le modèle client (`CLIENT_FORM_ID`) est accepté et donne toujours un fichier vide (le front ne le propose plus) → 400 ; en-têtes et libellés de choix toujours en français (`'fr'` figé) → langue de l'utilisateur.
 
 ## Bogues
 

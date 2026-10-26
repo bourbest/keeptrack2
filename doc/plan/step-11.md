@@ -31,6 +31,22 @@ Bogues et défauts de l'ancienne app corrigés : erreur du rapport affichée en 
    - session inchangée (le JWT reste valide).
 5. **Doc et i18n** : clés fr / en (`reports.*`, `profile.password.*`) ; poids des chunks notés ici.
 
+Réalisé (2026-10-25, branche de worktree, un commit par sous-étape) :
+
+- 1. `containers/Reports/components/report-schema.ts` (`reportSchema`, `currentYearPeriod`), `containers/Reports/report-templates.ts` (`reportTemplates`), `containers/Profile/components/change-password-schema.ts` ; vitest (`report-rules.test.ts`, `change-password-schema.test.ts`). Message « mots de passe différents » déplacé en `validation.passwordMismatch` (partagé par les comptes et le mot de passe).
+- 2. `errors/translated-field-error.ts` (`TranslatedFieldError`, un `TranslatedError` lié à un champ) : `FormContainer` l'affiche sur le champ (`setError`, focus) au lieu de l'alerte. `useChangePassword` : 400 « Mot de passe invalide » → `TranslatedFieldError('oldPassword', 'profile.password.invalidOldPassword')`. `useGenerateReport` : variable `templateName` (repli `<nom>.xlsx`), 400 → `reports.errors.invalidParameters` (le message anglais de `parseFilters` n'atteint plus l'écran) ; 404 laissé à `describeError`.
+- 3. `ReportsPage` (`lazy`) + `components/ReportForm` : aide en sous-titre, carte modèle / du / au / « Exclure les brouillons » (aide : brouillons sinon comptés) ; « Générer » (`loading` du `FormContainer`), sans toast (le téléchargement en tient lieu), formulaire conservé ; `au` re-vérifié quand `du` change et borné par `min`. `useConfirmationRevalidation` (étape 10) généralisé en `components/Form/useDependentValidation(form, source, dependent)` à son 2ᵉ usage.
+- 4. `ChangePasswordPage` (`lazy`) + `components/ChangePasswordForm` : actuel (`current-password`), nouveau et confirmation (`new-password`), confirmation re-vérifiée avec le nouveau ; toast « Modifications enregistrées » puis retour ; Annuler : retour. Menu du profil : le lien porte `from` (`useFromHere`) ; depuis la page du mot de passe elle-même, il garde l'état reçu (pas de retour sur soi).
+- 5. Ce journal, `backend.md` (`[11]`), `forms.md` / `errors.md` (`TranslatedFieldError`, `useDependentValidation`).
+- Poids (build) : `ReportsPage` 3,3 kB (1,5 kB gzip), `ChangePasswordPage` 1,8 kB (0,8 kB gzip) ; bundle principal 455 kB (138 kB gzip).
+
+Écarts et reports :
+
+- Routes conservées : `/reports` et `/profile/password` (en place depuis l'étape 0), pas `/reports/generate` ni `/change-password`.
+- « Générer » toujours actif (au lieu de désactivé tant que le formulaire est invalide) : règle de `FormContainer`, la soumission montre les erreurs et place le focus.
+- Le mock renvoie un CSV (`<nom>.csv`), pas un `.xlsx` : le nom du serveur prime sur le repli.
+- Rien vérifié dans le navigateur par l'agent de codage (consigne : un agent de test s'en charge).
+
 ## Backend
 
 Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[11]`).
@@ -50,3 +66,11 @@ Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[11]
 | 2026-10-25 | Ancien mot de passe refusé : erreur sur le champ, traduite | Le serveur ne distingue ce refus que par son message français (`backend.md` `[11]`) |
 | 2026-10-25 | Page `/profile/password` conservée (pas de dialogue) | Décision de l'étape 0 ; un formulaire à trois champs tient en page |
 | 2026-10-25 | Tests vitest sur les fonctions pures ; reste en manuel dans Chrome | Même niveau que les étapes 5 à 10 |
+| 2026-10-25 | Erreur de champ venue du serveur : `TranslatedFieldError(field, key)` lancée par le hook d'API, posée sur le champ par `FormContainer` (si le formulaire a ce champ, sinon alerte) | `onSubmit` ne reçoit pas le formulaire ; un mécanisme générique plutôt qu'un `setError` par page ; reste un `TranslatedError` partout ailleurs |
+| 2026-10-25 | « Générer » actif même formulaire invalide | Contradiction avec la règle de `FormContainer` (étape 0.6) : bouton de soumission toujours actif, erreurs montrées à la soumission |
+| 2026-10-25 | Pas de toast après le téléchargement du rapport | Ancien comportement ; le téléchargement du navigateur suffit |
+| 2026-10-25 | Toast de succès du mot de passe : « Modifications enregistrées » (par défaut) | Ancien comportement (« enregistré ») |
+| 2026-10-25 | Pages rapport et mot de passe en `lazy` | Pages rares, comme les pages d'administration de l'étape 10 |
+| 2026-10-25 | 400 du rapport traduit (« Paramètres du rapport invalides ») ; 404 générique | Le 400 de `parseFilters` est un message anglais ; le front valide déjà, ce cas ne vient que d'une URL forgée ou d'un serveur modifié |
+| 2026-10-25 | Lien du menu profil avec `from` ; depuis la page du mot de passe, état reçu conservé | Retour à la page d'où l'on vient (ancienne app : page précédente) sans boucler sur soi |
+| 2026-10-25 | `useDependentValidation` dans `components/Form/` (ex-`useConfirmationRevalidation` des comptes) ; `validation.passwordMismatch` partagé | 2ᵉ et 3ᵉ usages (confirmation du mot de passe, « au » après « du ») |
