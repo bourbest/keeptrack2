@@ -1,4 +1,4 @@
-import { Autocomplete, Stack, TextField, Typography } from '@mui/material'
+import { Autocomplete, Chip, Stack, TextField, Typography } from '@mui/material'
 import { useSearchClients } from '@src/api/client-api'
 import { useFieldError } from '@src/components/Form/useFieldError'
 import { useDebouncedInput } from '@src/hooks/useDebouncedInput'
@@ -16,12 +16,14 @@ interface ControlledClientSearchProps<T extends FieldValues> {
   label: string
   /** Shown but not selectable, with why (the file itself, a file already linked). */
   getDisabledReason?: (client: Client) => string | null
+  /** Archived files too, marked as such (a file to block). Active files only by default. */
+  includeArchived?: boolean
 }
 
 const fullName = (client: Client) => `${client.values.firstName} ${client.values.lastName}`
 
 /**
- * An active client file, searched by the server once something is typed ("starts with" on the full name, the first
+ * A client file (active ones only unless `includeArchived`), searched by the server once something is typed ("starts with" on the full name, the first
  * ten). Each option shows what tells two namesakes apart: type, phone, address or email.
  */
 const ControlledClientSearch = <T extends FieldValues>({
@@ -29,6 +31,7 @@ const ControlledClientSearch = <T extends FieldValues>({
   name,
   label,
   getDisabledReason = () => null,
+  includeArchived = false,
 }: ControlledClientSearchProps<T>) => {
   const { t } = useTranslation()
   const choiceLabel = useClientChoiceLabel()
@@ -36,7 +39,7 @@ const ControlledClientSearch = <T extends FieldValues>({
   const error = useFieldError(fieldState.error)
   const [search, setSearch] = useState('')
   const [input, setInput] = useDebouncedInput(search, setSearch, SEARCH_DELAY_MS)
-  const { data: page, isFetching } = useSearchClients(search)
+  const { data: page, isFetching } = useSearchClients(search, { includeArchived })
 
   return (
     <Autocomplete<Client>
@@ -55,7 +58,13 @@ const ControlledClientSearch = <T extends FieldValues>({
       // Also while the typed text waits for its search.
       loading={isFetching || input.trim() !== search.trim()}
       loadingText={t('clientSearch.searching')}
-      noOptionsText={input.trim() ? t('clientSearch.noResult') : t('clientSearch.typeToSearch')}
+      noOptionsText={
+        !input.trim()
+          ? t('clientSearch.typeToSearch')
+          : includeArchived
+            ? t('clientSearch.noResultAny')
+            : t('clientSearch.noResult')
+      }
       renderOption={({ key, ...props }, client) => {
         const { clientTypeId, mainPhoneNumber, address, email } = client.values
         const place = address.civicNumber ? `${address.civicNumber} ${address.streetName} (${address.city})` : email
@@ -64,7 +73,10 @@ const ControlledClientSearch = <T extends FieldValues>({
         return (
           <li key={key} {...props}>
             <Stack>
-              <Typography>{fullName(client)}</Typography>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <Typography>{fullName(client)}</Typography>
+                {client.isArchived && <Chip size="small" label={t('clientSearch.archived')} />}
+              </Stack>
               <Typography variant="body2" color="text.secondary">
                 {disabledReason ?? details.join(' · ')}
               </Typography>

@@ -1,6 +1,6 @@
 import { isPageError } from '@src/errors/http-error'
 import type { Client, ClientFilters, ClientSystemValues, PurgeCandidate } from '@src/types/client'
-import type { PageRequest, Unsaved } from '@src/types/common'
+import type { Page, PageRequest, Unsaved } from '@src/types/common'
 import type { AddressValue, FieldValues } from '@src/types/field-value'
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { downloadBlob } from './download-blob'
@@ -147,16 +147,37 @@ export const useGetClients = (filters: ClientFilters, page: PageRequest) =>
 
 const SEARCH_RESULT_COUNT = 10
 
+const fullNameOf = (client: Client) => `${client.values.firstName} ${client.values.lastName}`
+
 /**
- * The first active files whose full name starts with `search`, open to every account (quick entry); disabled while
- * `search` is empty, like the old app's search.
+ * Active and archived files: the old server filters one or the other (`isArchived=false` by default), so both are
+ * asked, then merged in full name order.
  */
-export const useSearchClients = (search: string) => {
+const searchAllClients = async (search: string, signal: AbortSignal): Promise<Page<Client>> => {
+  const page: PageRequest = { page: 1, pageSize: SEARCH_RESULT_COUNT }
+  const [active, archived] = await Promise.all([
+    getClients({ search, isArchived: false }, page, signal),
+    getClients({ search, isArchived: true }, page, signal),
+  ])
+  return {
+    totalCount: active.totalCount + archived.totalCount,
+    items: [...active.items, ...archived.items]
+      .sort((a, b) => fullNameOf(a).localeCompare(fullNameOf(b), 'fr', { sensitivity: 'base' }))
+      .slice(0, SEARCH_RESULT_COUNT),
+  }
+}
+
+/**
+ * The first files whose full name starts with `search`, open to every account (quick entry); disabled while `search`
+ * is empty, like the old app's search. Active files only, unless `includeArchived` (a file to block).
+ */
+export const useSearchClients = (search: string, { includeArchived = false } = {}) => {
   const filters: ClientFilters = { search: search.trim(), isArchived: false }
   const page: PageRequest = { page: 1, pageSize: SEARCH_RESULT_COUNT }
   return useQuery({
-    queryKey: clientQueryKeys.list(filters, page),
-    queryFn: ({ signal }) => getClients(filters, page, signal),
+    queryKey: includeArchived ? clientQueryKeys.searchAll(filters.search) : clientQueryKeys.list(filters, page),
+    queryFn: ({ signal }) =>
+      includeArchived ? searchAllClients(filters.search, signal) : getClients(filters, page, signal),
     enabled: filters.search !== '',
     placeholderData: keepPreviousData,
   })

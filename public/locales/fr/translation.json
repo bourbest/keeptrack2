@@ -602,6 +602,8 @@
   "clientSearch": {
     "searching": "Recherche…",
     "noResult": "Aucun dossier actif ne commence par ce nom",
+    "noResultAny": "Aucun dossier ne commence par ce nom",
+    "archived": "Archivé",
     "typeToSearch": "Tapez le début du prénom"
   },
   "fillForm": {

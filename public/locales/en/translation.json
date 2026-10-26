@@ -602,6 +602,8 @@
   "clientSearch": {
     "searching": "Searching…",
     "noResult": "No active file starts with this name",
+    "noResultAny": "No file starts with this name",
+    "archived": "Archived",
     "typeToSearch": "Type the start of the first name"
   },
   "fillForm": {

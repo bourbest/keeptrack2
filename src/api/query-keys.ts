@@ -9,6 +9,8 @@ export const clientQueryKeys = {
   all: ['clients'] as const,
   lists: () => [...clientQueryKeys.all, 'list'] as const,
   list: (filters: ClientFilters, page: PageRequest) => [...clientQueryKeys.lists(), filters, page] as const,
+  /** Active and archived files together (`useSearchClients` with `includeArchived`). */
+  searchAll: (search: string) => [...clientQueryKeys.lists(), 'searchAll', search] as const,
   items: () => [...clientQueryKeys.all, 'item'] as const,
   item: (clientId: string) => [...clientQueryKeys.items(), clientId] as const,
   mine: () => [...clientQueryKeys.all, 'mine'] as const,
