@@ -3,7 +3,7 @@ import { Button, Stack } from '@mui/material'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import { showSnackbar } from '@src/providers/snackbar'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { useForm, type DefaultValues, type Mode, type UseFormReturn } from 'react-hook-form'
+import { useForm, type DefaultValues, type FieldErrors, type Mode, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import LeaveConfirmation from './LeaveConfirmation'
 import type { AnyObjectSchema, InferType } from 'yup'
@@ -19,6 +19,8 @@ export interface FormContainerProps<TSchema extends AnyObjectSchema> {
   context?: object
   /** Throw to keep the form open: the error is shown above the actions (see `describeError`). */
   onSubmit: (values: InferType<TSchema>) => Promise<unknown> | void
+  /** After a submit that failed validation: reveals an error the focus cannot reach (another tab, a hidden panel). */
+  onInvalid?: (errors: FieldErrors<InferType<TSchema>>, form: UseFormReturn<InferType<TSchema>>) => void
   /** Defaults to "Save". */
   submitLabel?: string
   /** Toast after a successful submit. Defaults to "Changes saved"; `false` for none. */
@@ -45,6 +47,7 @@ const FormContainer = <TSchema extends AnyObjectSchema>({
   mode = 'onTouched',
   context,
   onSubmit,
+  onInvalid,
   submitLabel,
   successMessage,
   onCancel,
@@ -68,16 +71,19 @@ const FormContainer = <TSchema extends AnyObjectSchema>({
   const { isDirty, isSubmitting } = form.formState
   const shouldConfirmLeave = useCallback(() => isDirty && !isSubmitting, [isDirty, isSubmitting])
 
-  const submit = form.handleSubmit(async (values) => {
-    setSubmitError(undefined)
-    try {
-      await onSubmit(values)
-    } catch (error) {
-      setSubmitError(error)
-      return
-    }
-    if (successMessage !== false) showSnackbar(successMessage ?? t('common.saved'))
-  })
+  const submit = form.handleSubmit(
+    async (values) => {
+      setSubmitError(undefined)
+      try {
+        await onSubmit(values)
+      } catch (error) {
+        setSubmitError(error)
+        return
+      }
+      if (successMessage !== false) showSnackbar(successMessage ?? t('common.saved'))
+    },
+    (errors) => onInvalid?.(errors, form),
+  )
 
   return (
     <form id={id} onSubmit={submit} noValidate>

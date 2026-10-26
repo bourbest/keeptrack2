@@ -306,6 +306,17 @@
       "noTemplate": "Aucun modèle pour l’instant.",
       "noArchived": "Aucun modèle archivé.",
       "noResult": "Aucun modèle ne commence par « {{search}} »."
+    },
+    "editor": {
+      "newName": "Nouveau formulaire",
+      "name": "Nom du modèle",
+      "saved": "Modèle enregistré",
+      "tabHasErrors": "Contient des erreurs",
+      "tabs": {
+        "fields": "Champs",
+        "properties": "Propriétés",
+        "preview": "Aperçu"
+      }
     }
   },
   "formShortcuts": {

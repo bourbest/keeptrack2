@@ -306,6 +306,17 @@
       "noTemplate": "No template yet.",
       "noArchived": "No archived template.",
       "noResult": "No template starts with “{{search}}”."
+    },
+    "editor": {
+      "newName": "New form",
+      "name": "Template name",
+      "saved": "Template saved",
+      "tabHasErrors": "Has errors",
+      "tabs": {
+        "fields": "Fields",
+        "properties": "Properties",
+        "preview": "Preview"
+      }
     }
   },
   "formShortcuts": {
