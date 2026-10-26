@@ -152,13 +152,16 @@ const ClientFilesTab = () => {
                         </Link>
                       </TableCell>
                       <TableCell sx={{ overflowWrap: 'anywhere' }}>
-                        <Link component="button" type="button" onClick={() => onOpen(file)}>
-                          {file.name}
-                        </Link>
+                        {/* Under the name: the actions column has no room for it on a phone. */}
+                        <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+                          <Link component="button" type="button" onClick={() => onOpen(file)}>
+                            {file.name}
+                          </Link>
+                          <NotificationChip targetId={file.id} notifications={counts?.byTarget.get(file.id)} />
+                        </Stack>
                       </TableCell>
                       <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{file.authorName}</TableCell>
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                        <NotificationChip targetId={file.id} notifications={counts?.byTarget.get(file.id)} />
                         <Tooltip title={t('common.edit')}>
                           <IconButton size="small" onClick={() => void editFiles([file])} aria-label={t('common.edit')}>
                             <Pencil size={16} />

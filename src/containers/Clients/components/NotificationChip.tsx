@@ -16,7 +16,8 @@ const NotificationChip = ({ targetId, notifications }: NotificationChipProps) =>
 
   if (!notifications) return null
   return (
-    <Tooltip title={t('notifications.markAsRead')}>
+    // `describeChild`: the action describes the chip, its visible label stays its accessible name.
+    <Tooltip title={t('notifications.markAsRead')} describeChild>
       <Chip
         size="small"
         color="secondary"

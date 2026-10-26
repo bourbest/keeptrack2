@@ -96,5 +96,8 @@ describe('mock server effects', () => {
     expect(db.notifications.some((n) => archivedIds.has(n.targetId))).toBe(true)
     const fileIds = new Set(db.files.map((f) => f.id))
     expect(db.notifications.some((n) => n.type === 'CLIENT_FILE_CREATED' && !fileIds.has(n.targetId))).toBe(true)
+    // As on the server, the author of a change is not notified.
+    const owners = new Map([...db.documents, ...db.files].map((target) => [target.id, target.ownerId]))
+    expect(db.notifications.some((n) => owners.get(n.targetId) === n.userId)).toBe(false)
   })
 })

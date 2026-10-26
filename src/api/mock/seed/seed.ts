@@ -288,7 +288,7 @@ export const createSeed = (now = new Date()): MockDatabase => {
         notification(i % 3 ? 'CLIENT_DOCUMENT_CREATED' : 'CLIENT_DOCUMENT_MODIFIED', d.clientId!, d.id, d.formId),
       ),
     ...files
-      .filter((f) => followed.has(f.clientId))
+      .filter((f) => followed.has(f.clientId) && f.ownerId !== ADMIN_ID)
       .map((f) => notification('CLIENT_FILE_CREATED', f.clientId, f.id, null)),
     ...uniqueLinks
       .filter((l) => followed.has(l.clientId1))
@@ -324,7 +324,9 @@ export const createSeed = (now = new Date()): MockDatabase => {
     notification('CLIENT_DOCUMENT_MODIFIED', firstCreated.clientId, firstCreated.targetId, firstCreated.formId),
   )
   const notified = new Set(notifications.map((n) => n.targetId))
-  const archived = documents.find((d) => d.clientId && followed.has(d.clientId) && !notified.has(d.id))!
+  const archived = documents.find(
+    (d) => d.clientId && followed.has(d.clientId) && d.ownerId !== ADMIN_ID && !notified.has(d.id),
+  )!
   archived.isArchived = true
   notifications.push(notification('CLIENT_DOCUMENT_MODIFIED', archived.clientId!, archived.id, archived.formId))
   notifications.push(notification('CLIENT_FILE_CREATED', firstCreated.clientId, faker.database.mongodbObjectId(), null))
