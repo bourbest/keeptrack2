@@ -14,6 +14,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useGetClientLinks } from '@src/api/client-link-api'
+import { useClearOrphanNotifications } from '@src/api/notification-api'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import { useFromHere } from '@src/hooks/useBackPath'
 import { Plus, Unlink } from 'lucide-react'
@@ -27,7 +28,9 @@ const ClientLinksCard = ({ clientId }: { clientId: string }) => {
   const { t } = useTranslation()
   const fromHere = useFromHere()
   const choiceLabel = useClientChoiceLabel()
-  const { data: links, isPending, error, refetch } = useGetClientLinks(clientId)
+  const linksQuery = useGetClientLinks(clientId)
+  const { data: links, isPending, error, refetch } = linksQuery
+  useClearOrphanNotifications(clientId, ['link'], linksQuery, (link) => !!link.otherClient)
   const addLink = useAddClientLink(clientId, links ?? [])
   const removeLink = useRemoveClientLink()
   const shown = links?.filter((link) => link.otherClient) ?? []

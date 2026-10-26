@@ -6,6 +6,7 @@ import {
   useUpdateFile,
   useUploadFile,
 } from '@src/api/uploaded-file-api'
+import { useClearOrphanNotifications } from '@src/api/notification-api'
 import { useConfirmDialog } from '@src/components/Dialog/useConfirmDialog'
 import { useOpenDialog } from '@src/contexts/dialog-context'
 import type { UploadedFile } from '@src/types/uploaded-file'
@@ -18,9 +19,13 @@ import FilesDialog from './components/FilesDialog'
 // The blob URL lives long enough for the tab to load it, even a large PDF.
 const PREVIEW_URL_LIFETIME_MS = 60_000
 
-/** The file's attached files, the most recent first (the query result as is, `files` derived from it). */
+/**
+ * The file's attached files, the most recent first (the query result as is, `files` derived from it). Their orphan
+ * notifications are cleared.
+ */
 export const useClientFiles = (clientId: string) => {
   const query = useGetClientFiles(clientId)
+  useClearOrphanNotifications(clientId, ['file'], query)
   return { files: query.data?.toSorted(byDocumentDateDesc), query }
 }
 

@@ -1,5 +1,6 @@
 import { useDeleteDocuments, useGetClientDocuments } from '@src/api/document-api'
 import { useGetFormTemplates } from '@src/api/form-template-api'
+import { useClearOrphanNotifications } from '@src/api/notification-api'
 import { useConfirmDialog } from '@src/components/Dialog/useConfirmDialog'
 import { documentPaths } from '@src/containers/Documents/document-paths'
 import { useOpenDialog } from '@src/contexts/dialog-context'
@@ -14,11 +15,12 @@ import NewDocumentDialog from './components/NewDocumentDialog'
 
 /**
  * The file's documents other than notes, the most recent first, and the templates: their names (archived ones included,
- * for older documents) and those a new document can come from.
+ * for older documents) and those a new document can come from. The documents' orphan notifications are cleared.
  */
 export const useClientDocuments = (clientId: string) => {
   const { i18n } = useTranslation()
   const query = useGetClientDocuments(clientId)
+  useClearOrphanNotifications(clientId, ['note', 'document'], query)
   const { data: templates } = useGetFormTemplates({ includeArchived: true })
   const documents = query.data
     ?.filter((document) => document.formId !== EVOLUTIVE_NOTE_FORM_ID)
