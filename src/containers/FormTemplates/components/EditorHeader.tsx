@@ -1,4 +1,4 @@
-import { Box, Button, Stack, Tab, Tabs } from '@mui/material'
+import { Box, Button, Tab, Tabs } from '@mui/material'
 import ControlledTextField from '@src/components/Form/ControlledTextField'
 import { ArrowLeft, CircleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -22,8 +22,23 @@ const EditorHeader = ({ form, tab, onTabChange, backPath, backState }: EditorHea
 
   return (
     <Box sx={{ mb: 2 }}>
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start', mb: 1 }}>
-        <Button href={backPath} state={backState} startIcon={<ArrowLeft size={18} />} sx={{ mt: 1, flexShrink: 0 }}>
+      {/* Back and Save above the name on a phone, around it otherwise. */}
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 2,
+          alignItems: 'start',
+          mb: 1,
+          gridTemplateColumns: { xs: '1fr auto', sm: 'auto 1fr auto' },
+          gridTemplateAreas: { xs: '"back save" "name name"', sm: '"back name save"' },
+        }}
+      >
+        <Button
+          href={backPath}
+          state={backState}
+          startIcon={<ArrowLeft size={18} />}
+          sx={{ gridArea: 'back', justifySelf: 'start', mt: { sm: 1 } }}
+        >
           {t('common.back')}
         </Button>
         <ControlledTextField
@@ -32,12 +47,13 @@ const EditorHeader = ({ form, tab, onTabChange, backPath, backState }: EditorHea
           label={t('formTemplates.editor.name')}
           required
           fullWidth
+          sx={{ gridArea: 'name' }}
           slotProps={{ htmlInput: { sx: { typography: 'h2' } } }}
         />
-        <Button type="submit" variant="contained" loading={isSubmitting} sx={{ mt: 1, flexShrink: 0 }}>
+        <Button type="submit" variant="contained" loading={isSubmitting} sx={{ gridArea: 'save', mt: { sm: 1 } }}>
           {t('common.save')}
         </Button>
-      </Stack>
+      </Box>
       <Tabs
         value={tab}
         onChange={(_event, next: EditorTab) => onTabChange(next)}

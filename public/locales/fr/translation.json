@@ -369,6 +369,20 @@
       "addChoice": "Ajouter une option",
       "showArchived": "Afficher les archivés",
       "hideArchived": "Masquer les archivés"
+    },
+    "properties": {
+      "systemLocked": "Modèle système : le lien client, les brouillons et la date du document ne se modifient pas.",
+      "clientLink": "Lien avec un dossier client",
+      "usesDraft": "Brouillons permis",
+      "usesDraftHelp": "Un document peut être enregistré incomplet avant d’être complété.",
+      "documentDate": "Date du document",
+      "documentDateLabels": "Libellé de la date du document"
+    },
+    "preview": {
+      "hint": "Le modèle tel qu’il sera saisi, avec ses validations. Soumettre n’enregistre rien.",
+      "submit": "Valider",
+      "view": "Consultation",
+      "noSubmission": "Soumettez le formulaire pour voir les valeurs saisies."
     }
   },
   "formShortcuts": {
@@ -457,6 +471,14 @@
       "paragraph": "Paragraphe",
       "address": "Adresse",
       "table": "Tableau"
+    },
+    "clientLink": {
+      "none": "Aucun",
+      "mandatory": "Obligatoire"
+    },
+    "documentDate": {
+      "creation": "Date de création",
+      "entered": "Date saisie"
     }
   },
   "clientSearch": {

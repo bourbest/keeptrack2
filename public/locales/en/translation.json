@@ -369,6 +369,20 @@
       "addChoice": "Add an option",
       "showArchived": "Show archived",
       "hideArchived": "Hide archived"
+    },
+    "properties": {
+      "systemLocked": "System template: the client link, drafts and document date cannot be changed.",
+      "clientLink": "Link to a client file",
+      "usesDraft": "Drafts allowed",
+      "usesDraftHelp": "A document can be saved incomplete before being completed.",
+      "documentDate": "Document date",
+      "documentDateLabels": "Label of the document date"
+    },
+    "preview": {
+      "hint": "The template as it will be filled in, with its validation. Submitting saves nothing.",
+      "submit": "Validate",
+      "view": "Read-only view",
+      "noSubmission": "Submit the form to see the values entered."
     }
   },
   "formShortcuts": {
@@ -457,6 +471,14 @@
       "paragraph": "Paragraph",
       "address": "Address",
       "table": "Table"
+    },
+    "clientLink": {
+      "none": "None",
+      "mandatory": "Mandatory"
+    },
+    "documentDate": {
+      "creation": "Creation date",
+      "entered": "Entered date"
     }
   },
   "clientSearch": {
