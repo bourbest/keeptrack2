@@ -1,9 +1,18 @@
 import { yupResolver } from '@hookform/resolvers/yup'
 import { Button, Stack } from '@mui/material'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
+import { TranslatedFieldError } from '@src/errors/translated-field-error'
+import type { ValidationMessage } from '@src/i18n/yup-locale'
 import { showSnackbar } from '@src/providers/snackbar'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { useForm, type DefaultValues, type FieldErrors, type Mode, type UseFormReturn } from 'react-hook-form'
+import {
+  useForm,
+  type DefaultValues,
+  type FieldErrors,
+  type Mode,
+  type Path,
+  type UseFormReturn,
+} from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import LeaveConfirmation from './LeaveConfirmation'
 import type { AnyObjectSchema, InferType } from 'yup'
@@ -17,7 +26,10 @@ export interface FormContainerProps<TSchema extends AnyObjectSchema> {
   mode?: Mode
   /** yup context, read by `.test()` / `.when()` through `ref('$name')`. */
   context?: object
-  /** Throw to keep the form open: the error is shown above the actions (see `describeError`). */
+  /**
+   * Throw to keep the form open: the error is shown above the actions (see `describeError`), a `TranslatedFieldError`
+   * on its field.
+   */
   onSubmit: (values: InferType<TSchema>) => Promise<unknown> | void
   /** After a submit that failed validation: reveals an error the focus cannot reach (another tab, a hidden panel). */
   onInvalid?: (errors: FieldErrors<InferType<TSchema>>, form: UseFormReturn<InferType<TSchema>>) => void
@@ -77,7 +89,13 @@ const FormContainer = <TSchema extends AnyObjectSchema>({
       try {
         await onSubmit(values)
       } catch (error) {
-        setSubmitError(error)
+        if (error instanceof TranslatedFieldError && error.field in values) {
+          // Carried as a `ValidationMessage`, like yup's messages: translated where the field shows it.
+          const message = { key: error.key, values: error.values } satisfies ValidationMessage as unknown as string
+          form.setError(error.field as Path<InferType<TSchema>>, { type: 'server', message }, { shouldFocus: true })
+        } else {
+          setSubmitError(error)
+        }
         return
       }
       if (successMessage !== false) showSnackbar(successMessage ?? t('common.saved'))

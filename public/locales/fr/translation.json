@@ -614,7 +614,13 @@
   },
   "reports": {
     "errors": {
-      "toBeforeFrom": "Doit être égale ou postérieure à la date de début"
+      "toBeforeFrom": "Doit être égale ou postérieure à la date de début",
+      "invalidParameters": "Paramètres du rapport invalides"
+    }
+  },
+  "profile": {
+    "password": {
+      "invalidOldPassword": "Mot de passe actuel invalide"
     }
   }
 }

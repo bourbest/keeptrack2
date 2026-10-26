@@ -1,5 +1,6 @@
-import { isHttpError } from '@src/errors/http-error'
+import { isHttpError, type HttpError } from '@src/errors/http-error'
 import { TranslatedError } from '@src/errors/translated-error'
+import { TranslatedFieldError } from '@src/errors/translated-field-error'
 import type { User } from '@src/types/user'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { setCsrfToken } from './csrf'
@@ -26,8 +27,11 @@ interface AuthenticationDto {
   csrfToken: string
 }
 
-// The old server only tells the two refusals apart by their French message (see doc/plan/backend.md).
+// The old server only tells these refusals apart by their French message (see doc/plan/backend.md).
 const ACCOUNT_DISABLED_MESSAGE = 'Le compte a été désactivé'
+const INVALID_PASSWORD_MESSAGE = 'Mot de passe invalide'
+
+const backendMessage = (error: HttpError) => (error.data as { message?: string } | undefined)?.message
 
 const toUser = ({ id, username, firstName, lastName, organismRole, roles }: SignedInUserDto): User => ({
   id,
@@ -49,9 +53,8 @@ export const login = async (credentials: Credentials): Promise<User> => {
     return toUser(user)
   } catch (error) {
     if (!isHttpError(error) || error.status !== 401) throw error
-    const message = (error.data as { message?: string } | undefined)?.message
     throw new TranslatedError(
-      message === ACCOUNT_DISABLED_MESSAGE ? 'login.accountDisabled' : 'login.invalidCredentials',
+      backendMessage(error) === ACCOUNT_DISABLED_MESSAGE ? 'login.accountDisabled' : 'login.invalidCredentials',
     )
   }
 }
@@ -71,12 +74,19 @@ interface ChangePasswordVariables {
   newPassword: string
 }
 
-export const useChangePassword = () =>
-  useMutation({
-    mutationFn: ({ oldPassword, newPassword }: ChangePasswordVariables) =>
-      http.post<void>('/my-account/change-password', { oldPassword, newPassword, confirmPassword: newPassword }),
-    meta: { inlineError: true },
-  })
+const changePassword = async ({ oldPassword, newPassword }: ChangePasswordVariables) => {
+  try {
+    await http.post<void>('/my-account/change-password', { oldPassword, newPassword, confirmPassword: newPassword })
+  } catch (error) {
+    if (isHttpError(error) && error.status === 400 && backendMessage(error) === INVALID_PASSWORD_MESSAGE) {
+      throw new TranslatedFieldError('oldPassword', 'profile.password.invalidOldPassword')
+    }
+    throw error
+  }
+}
+
+/** The signed-in account's password; its session stays valid. A wrong current password fails on `oldPassword`. */
+export const useChangePassword = () => useMutation({ mutationFn: changePassword, meta: { inlineError: true } })
 
 // Mock server only (`/__mock/*`, see src/api/mock/): dev menu actions.
 

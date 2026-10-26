@@ -614,7 +614,13 @@
   },
   "reports": {
     "errors": {
-      "toBeforeFrom": "Must be on or after the start date"
+      "toBeforeFrom": "Must be on or after the start date",
+      "invalidParameters": "Invalid report parameters"
+    }
+  },
+  "profile": {
+    "password": {
+      "invalidOldPassword": "Invalid current password"
     }
   }
 }
