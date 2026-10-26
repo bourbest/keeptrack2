@@ -1,5 +1,6 @@
 import { createTheme, type ThemeOptions } from '@mui/material'
 import { enUS, frFR } from '@mui/material/locale'
+import { enUS as pickersEnUS, frFR as pickersFrFR } from '@mui/x-date-pickers/locales'
 import { components } from './components'
 import { darkPalette, lightPalette } from './palette'
 import { typography } from './typography'
@@ -34,4 +35,5 @@ const options: ThemeOptions = {
   components,
 }
 
-export const createAppTheme = (language: string | undefined) => createTheme(options, language === 'fr' ? frFR : enUS)
+export const createAppTheme = (language: string | undefined) =>
+  language === 'fr' ? createTheme(options, frFR, pickersFrFR) : createTheme(options, enUS, pickersEnUS)

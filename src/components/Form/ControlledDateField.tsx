@@ -1,48 +1,90 @@
-import { TextField, type TextFieldProps } from '@mui/material'
-import type { DateOnly } from '@src/types/date-only'
+import type { SxProps, Theme } from '@mui/material'
+import { DatePicker } from '@mui/x-date-pickers/DatePicker'
+import type { FieldRef } from '@mui/x-date-pickers/models'
+import { isDateOnly, toDateOnly, toLocalDate, type DateOnly } from '@src/types/date-only'
+import { isValid } from 'date-fns'
+import { useRef, useState, type ReactNode } from 'react'
 import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form'
 import { useFieldError } from './useFieldError'
 
-export type ControlledDateFieldProps<T extends FieldValues> = Omit<
-  TextFieldProps,
-  'name' | 'value' | 'onChange' | 'onBlur' | 'error' | 'type'
-> & {
+export interface ControlledDateFieldProps<T extends FieldValues> {
   control: Control<T>
   /** A `DateOnly`, `null` when empty. */
   name: FieldPath<T>
+  label?: ReactNode
+  helperText?: ReactNode
+  required?: boolean
+  disabled?: boolean
+  fullWidth?: boolean
+  sx?: SxProps<Theme>
   min?: DateOnly | null
   max?: DateOnly | null
 }
 
-/** The browser's date input: its value is already `'YYYY-MM-DD'`; shown in the browser's language. */
+/**
+ * MUI X's date picker on a `DateOnly`. An impossible date (`2026-02-31`) stays in the form as its invalid `Date`, so the
+ * schema's type check rejects it. So does a partial date on blur: the picker keeps it to itself (`null`, no callback).
+ */
 const ControlledDateField = <T extends FieldValues>({
   control,
   name,
+  label,
+  helperText,
+  required,
+  disabled,
+  fullWidth,
+  sx,
   min,
   max,
-  helperText,
-  slotProps,
-  ...props
 }: ControlledDateFieldProps<T>) => {
   const { field, fieldState } = useController({ control, name })
   const error = useFieldError(fieldState.error)
+  const value: unknown = field.value
+  const fieldRef = useRef<FieldRef<Date | null>>(null)
+  // The form holds an invalid `Date` the picker must not see: it would clear the typed sections.
+  const [partial, setPartial] = useState(false)
+
+  const handleBlur = () => {
+    const sections = fieldRef.current?.getSections() ?? []
+    const filled = sections.filter((section) => section.value !== '').length
+    const isPartial = filled > 0 && filled < sections.length
+    if (isPartial && value == null) field.onChange(new Date(NaN))
+    else if (!isPartial && partial) field.onChange(null)
+    setPartial(isPartial && (partial || value == null))
+    field.onBlur()
+  }
 
   return (
-    <TextField
-      {...props}
-      type="date"
+    <DatePicker
       name={field.name}
-      inputRef={field.ref}
-      value={field.value ?? ''}
-      onChange={(event) => field.onChange(event.target.value || null)}
-      onBlur={field.onBlur}
-      disabled={props.disabled ?? field.disabled}
-      error={!!error}
-      helperText={error ?? helperText}
+      label={label}
+      // date-fns' `frCA` short date is `yy-MM-dd`: ISO in both languages.
+      format="yyyy-MM-dd"
+      value={isDateOnly(value) ? toLocalDate(value) : value instanceof Date && !partial ? value : null}
+      onChange={(date) => {
+        setPartial(false)
+        field.onChange(date && isValid(date) ? toDateOnly(date) : date)
+      }}
+      minDate={min ? toLocalDate(min) : undefined}
+      maxDate={max ? toLocalDate(max) : undefined}
+      disabled={disabled ?? field.disabled}
+      sx={sx}
       slotProps={{
-        ...slotProps,
-        inputLabel: { shrink: true },
-        htmlInput: { min: min ?? undefined, max: max ?? undefined },
+        // react-hook-form focuses the first field in error through `focus()`.
+        field: {
+          fieldRef: (ref) => {
+            fieldRef.current = ref
+            field.ref(ref && { focus: () => ref.focusField(0) })
+          },
+        },
+        textField: {
+          required,
+          fullWidth,
+          onBlur: handleBlur,
+          // `undefined` leaves the picker's own error (bounds, partial date on blur).
+          error: error ? true : undefined,
+          helperText: error ?? helperText,
+        },
       }}
     />
   )

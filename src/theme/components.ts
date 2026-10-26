@@ -1,4 +1,5 @@
 import type { Components, Theme } from '@mui/material'
+import type {} from '@mui/x-date-pickers/themeAugmentation'
 import LinkComponent from './LinkComponent'
 
 // Only what the defaults get wrong for a flat, Linear-like look, plus router links for every `href`.
@@ -59,6 +60,10 @@ export const components: Components<Theme> = {
     defaultProps: { size: 'small', fullWidth: true },
   },
   MuiFormControl: {
+    defaultProps: { size: 'small', fullWidth: true },
+  },
+  // The date pickers' field is its own component: same defaults as the text fields.
+  MuiPickersTextField: {
     defaultProps: { size: 'small', fullWidth: true },
   },
   MuiListItemButton: {

@@ -3,12 +3,15 @@ import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
 import '@fontsource/inter/700.css'
 import { CssBaseline, GlobalStyles, ThemeProvider as MuiThemeProvider } from '@mui/material'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { enCA, frCA } from 'date-fns/locale'
 import { useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { printColorSchemeStyles } from './print-color-scheme'
 import { createAppTheme } from './theme'
 
-/** Rebuilt on language change for MUI's component locale. */
+/** Rebuilt on language change for MUI's component locale and the date pickers' date-fns locale. */
 const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const { i18n } = useTranslation()
   const theme = useMemo(() => createAppTheme(i18n.resolvedLanguage), [i18n.resolvedLanguage])
@@ -17,7 +20,9 @@ const ThemeProvider = ({ children }: { children: ReactNode }) => {
     <MuiThemeProvider theme={theme}>
       <CssBaseline />
       <GlobalStyles styles={printColorSchemeStyles} />
-      {children}
+      <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={i18n.resolvedLanguage === 'en' ? enCA : frCA}>
+        {children}
+      </LocalizationProvider>
     </MuiThemeProvider>
   )
 }
