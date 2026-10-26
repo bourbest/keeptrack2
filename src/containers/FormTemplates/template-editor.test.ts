@@ -4,7 +4,11 @@ import type { Choice, FormGrid } from '@src/types/form-template'
 import { describe, expect, it } from 'vitest'
 import {
   addGrid,
+  applyDrop,
   canRemoveGrid,
+  type DragSource,
+  type DropEdge,
+  type DropTarget,
   findNode,
   getDropIndex,
   insertField,
@@ -195,5 +199,48 @@ describe('getDropIndex', () => {
     // a after c: c is at 1 once a is out, after it → 2, i.e. the end.
     expect(layout(moveField(sample(), 'a', 'g1', getDropIndex(grid, 'a', 'c', 'bottom')))).toEqual(['g1:bca', 'g2:d'])
     expect(layout(moveField(sample(), 'c', 'g1', getDropIndex(grid, 'c', 'a', 'left')))).toEqual(['g1:cab', 'g2:d'])
+  })
+})
+
+describe('applyDrop', () => {
+  const drop = (source: DragSource, target: DropTarget, edge: DropEdge | null = null, grids = sample()) =>
+    applyDrop(grids, source, target, edge)
+
+  it('copies a palette tile where it is dropped and selects it', () => {
+    const result = drop(
+      { kind: 'palette', controlType: 'date' },
+      { kind: 'field', fieldId: 'b', gridId: 'g1' },
+      'left',
+    )!
+    expect(result.grids[0].fields.map((field) => field.controlType === 'date')).toEqual([false, true, false, false])
+    expect(result.selectedId).toBe(result.grids[0].fields[1].id)
+  })
+
+  it('moves a field before or after another, or to the end of a section', () => {
+    const move = (fieldId: string, target: DropTarget, edge: DropEdge | null) =>
+      layout(drop({ kind: 'field', fieldId }, target, edge)!.grids)
+    expect(move('a', { kind: 'field', fieldId: 'c', gridId: 'g1' }, 'right')).toEqual(['g1:bca', 'g2:d'])
+    expect(move('d', { kind: 'field', fieldId: 'a', gridId: 'g1' }, 'left')).toEqual(['g1:dabc', 'g2:'])
+    expect(move('a', { kind: 'section', gridId: 'g2' }, null)).toEqual(['g1:bc', 'g2:da'])
+  })
+
+  it('moves a section before or after another', () => {
+    const grids = addGrid(sample())
+    const third = grids[2].id
+    const move = (gridId: string, target: string, edge: DropEdge) =>
+      drop({ kind: 'section', gridId }, { kind: 'section', gridId: target }, edge, grids)!.grids.map((g) => g.id)
+    expect(move(third, 'g1', 'top')).toEqual([third, 'g1', 'g2'])
+    expect(move('g1', 'g2', 'bottom')).toEqual(['g2', 'g1', third])
+    expect(move('g1', third, 'top')).toEqual(['g2', 'g1', third])
+  })
+
+  it('ignores drops that change nothing allowed', () => {
+    expect(drop({ kind: 'field', fieldId: 'a' }, { kind: 'field', fieldId: 'a', gridId: 'g1' }, 'top')).toBeUndefined()
+    expect(
+      drop({ kind: 'section', gridId: 'g1' }, { kind: 'field', fieldId: 'd', gridId: 'g2' }, 'top'),
+    ).toBeUndefined()
+    const system = client.grids.flatMap((grid) => grid.fields).find((field) => field.isSystem)!
+    const target = { kind: 'section' as const, gridId: client.grids[0].id }
+    expect(drop({ kind: 'field', fieldId: system.id }, target, null, client.grids)).toBeUndefined()
   })
 })

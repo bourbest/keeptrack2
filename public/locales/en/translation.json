@@ -317,6 +317,26 @@
         "properties": "Properties",
         "preview": "Preview"
       }
+    },
+    "palette": {
+      "title": "Controls",
+      "hint": "Drag a control into a section, or click it to add it at the end of the selected section."
+    },
+    "canvas": {
+      "section_one": "Section {{number}} · {{count}} column",
+      "section_other": "Section {{number}} · {{count}} columns",
+      "dragSection": "Drag to move the section",
+      "sectionUp": "Move section {{number}} up",
+      "sectionDown": "Move section {{number}} down",
+      "deleteSection": "Delete section {{number}}",
+      "sectionHasSystemField": "Holds a system field",
+      "emptySection": "Empty section: drag a control here.",
+      "addSection": "Add a section",
+      "fieldActions": "Actions of the field {{name}}",
+      "systemField": "System field: cannot be moved or deleted",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "moveToSection": "Move to section {{number}}"
     }
   },
   "formShortcuts": {
@@ -391,6 +411,20 @@
     "documentStatus": {
       "draft": "Draft",
       "complete": "Complete"
+    },
+    "controlType": {
+      "input": "Short text",
+      "checkbox": "Checkbox",
+      "textarea": "Text area",
+      "rich-text": "Rich text",
+      "radio-list": "Radio buttons",
+      "checkbox-list": "Checkbox list",
+      "combobox": "Drop-down list",
+      "date": "Date",
+      "title": "Title",
+      "paragraph": "Paragraph",
+      "address": "Address",
+      "table": "Table"
     }
   },
   "clientSearch": {

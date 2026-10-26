@@ -281,3 +281,48 @@ export const selectionAfterRemoval = (grids: readonly FormGrid[], id: string): s
   const { grid, fieldIndex } = location
   return (grid.fields[fieldIndex + 1] ?? grid.fields[fieldIndex - 1] ?? grid).id
 }
+
+/** What is being dragged: a palette tile (copied), a field or a section (moved). */
+export type DragSource =
+  | { kind: 'palette'; controlType: ControlType }
+  | { kind: 'field'; fieldId: string }
+  | { kind: 'section'; gridId: string }
+
+/** Where it is dropped: on a field (before or after it), or on a section (its end, or before or after it). */
+export type DropTarget = { kind: 'field'; fieldId: string; gridId: string } | { kind: 'section'; gridId: string }
+
+/**
+ * The grids once `source` is dropped on `target`, and the node to select (the new or moved field); `undefined` when the
+ * drop changes nothing allowed (a section on a field, a system field, a node on itself).
+ */
+export const applyDrop = (
+  grids: readonly FormGrid[],
+  source: DragSource,
+  target: DropTarget,
+  edge: DropEdge | null,
+): { grids: FormGrid[]; selectedId: string } | undefined => {
+  if (source.kind === 'section') {
+    if (target.kind !== 'section' || target.gridId === source.gridId) return undefined
+    const rest = grids.filter((grid) => grid.id !== source.gridId)
+    const targetIndex = rest.findIndex((grid) => grid.id === target.gridId)
+    if (targetIndex < 0) return undefined
+    return {
+      grids: moveGrid(grids, source.gridId, edge === 'bottom' ? targetIndex + 1 : targetIndex),
+      selectedId: source.gridId,
+    }
+  }
+
+  const grid = grids.find((item) => item.id === target.gridId)
+  if (!grid) return undefined
+  const targetFieldId = target.kind === 'field' ? target.fieldId : undefined
+  if (source.kind === 'palette') {
+    const field = newField(source.controlType, grids)
+    const index = getDropIndex(grid, undefined, targetFieldId, edge)
+    return { grids: insertField(grids, field, grid.id, index), selectedId: field.id }
+  }
+
+  const field = findField(grids, source.fieldId)
+  if (!field || !canMoveField(field) || targetFieldId === source.fieldId) return undefined
+  const index = getDropIndex(grid, source.fieldId, targetFieldId, edge)
+  return { grids: moveField(grids, source.fieldId, grid.id, index), selectedId: field.id }
+}

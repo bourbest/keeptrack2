@@ -317,6 +317,26 @@
         "properties": "Propriétés",
         "preview": "Aperçu"
       }
+    },
+    "palette": {
+      "title": "Contrôles",
+      "hint": "Glissez un contrôle dans une section, ou cliquez pour l’ajouter à la fin de la section sélectionnée."
+    },
+    "canvas": {
+      "section_one": "Section {{number}} · {{count}} colonne",
+      "section_other": "Section {{number}} · {{count}} colonnes",
+      "dragSection": "Glisser pour déplacer la section",
+      "sectionUp": "Monter la section {{number}}",
+      "sectionDown": "Descendre la section {{number}}",
+      "deleteSection": "Supprimer la section {{number}}",
+      "sectionHasSystemField": "Contient un champ système",
+      "emptySection": "Section vide : glissez-y un contrôle.",
+      "addSection": "Ajouter une section",
+      "fieldActions": "Actions du champ {{name}}",
+      "systemField": "Champ système : ni déplaçable ni supprimable",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "moveToSection": "Déplacer vers la section {{number}}"
     }
   },
   "formShortcuts": {
@@ -391,6 +411,20 @@
     "documentStatus": {
       "draft": "Brouillon",
       "complete": "Complété"
+    },
+    "controlType": {
+      "input": "Texte court",
+      "checkbox": "Case à cocher",
+      "textarea": "Zone de texte",
+      "rich-text": "Texte riche",
+      "radio-list": "Boutons radio",
+      "checkbox-list": "Cases à cocher",
+      "combobox": "Liste déroulante",
+      "date": "Date",
+      "title": "Titre",
+      "paragraph": "Paragraphe",
+      "address": "Adresse",
+      "table": "Tableau"
     }
   },
   "clientSearch": {
