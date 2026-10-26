@@ -1,7 +1,7 @@
 import { isRichTextEmpty } from '@src/form-engine/rich-text-html'
 import type { ValidationMessage } from '@src/i18n/yup-locale'
 import type { ControlType, FormField, FormGrid, FormTemplate } from '@src/types/form-template'
-import type { FieldErrors } from 'react-hook-form'
+import type { FieldErrors, FieldPath } from 'react-hook-form'
 import * as yup from 'yup'
 
 // The old server's template rules (`modules/form-templates/validate.js`), plus the mock's: labels required on rich
@@ -12,6 +12,9 @@ export type TemplateEditorValues = Pick<
   FormTemplate,
   'name' | 'clientLink' | 'usesDraft' | 'documentDate' | 'documentDateLabels' | 'grids'
 >
+
+/** A form path built from a node's path (`grids.0.fields.2` + `.choices`), which the union of field types hides. */
+export const editorPath = (path: string) => path as FieldPath<TemplateEditorValues>
 
 const REQUIRED = { key: 'validation.required' } satisfies ValidationMessage
 

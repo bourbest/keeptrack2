@@ -337,6 +337,38 @@
       "moveUp": "Move up",
       "moveDown": "Move down",
       "moveToSection": "Move to section {{number}}"
+    },
+    "attributes": {
+      "nothingSelected": "Select a section or a field to edit its attributes.",
+      "section": "Section {{number}}",
+      "columnCount": "Number of columns",
+      "labelFr": "French label",
+      "labelEn": "English label",
+      "textFr": "French text",
+      "textEn": "English text",
+      "label": "Label",
+      "required": "Required",
+      "maxLength": "Maximum length",
+      "maxLengthHelp": "From 1 to 4096 characters; empty: no limit",
+      "minHeight": "Minimum height (px)",
+      "minHeightHelp": "From 100 to 1024 px",
+      "todayByDefault": "Today by default",
+      "minValue": "Minimum date",
+      "maxValue": "Maximum date",
+      "headerLevel": "Title level",
+      "choices": "Options",
+      "columns": "Columns",
+      "lines": "Lines",
+      "firstColumnHint": "The first column holds the line labels.",
+      "width": "Width",
+      "archived": "Archived",
+      "add": {
+        "columns": "Add a column",
+        "lines": "Add a line"
+      },
+      "addChoice": "Add an option",
+      "showArchived": "Show archived",
+      "hideArchived": "Hide archived"
     }
   },
   "formShortcuts": {

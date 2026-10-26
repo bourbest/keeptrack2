@@ -6,6 +6,7 @@ import { useCanvasDropMonitor } from './canvas-dnd'
 import EditorCanvas from './EditorCanvas'
 import { useCanvasActions } from './EditorFieldsTab-hooks'
 import EditorPalette from './EditorPalette'
+import NodeAttributes from './NodeAttributes'
 import { useGridsValidation, type EditorForm, type useEditorSelection } from './FormTemplateEditor-hooks'
 
 interface EditorFieldsTabProps {
@@ -46,7 +47,9 @@ const EditorFieldsTab = ({ form, selection }: EditorFieldsTabProps) => {
           sx={{ ...PANE, p: 1 }}
         />
       </Grid>
-      <Grid size={{ xs: 12, md: 3 }} sx={PANE} />
+      <Grid size={{ xs: 12, md: 3 }} sx={PANE}>
+        <NodeAttributes form={form} grids={grids} selectedId={selection.selectedId} />
+      </Grid>
     </Grid>
   )
 }

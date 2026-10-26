@@ -72,23 +72,22 @@ export const nextLineId = (lines: readonly TableLine[]) =>
     lines.map((line) => line.id),
   )
 
-export const newChoice = (choices: readonly Choice[], labels: Labels = { fr: '', en: '' }): Choice => ({
-  id: nextChoiceId(choices),
-  labels,
-  isArchived: false,
-  isSystem: false,
-})
+/** The old app's labels, numbered: two new choices do not start as duplicates. */
+export const newChoice = (choices: readonly Choice[]): Choice => {
+  const id = nextChoiceId(choices)
+  return { id, labels: { fr: `nouveau choix ${id}`, en: `new choice ${id}` }, isArchived: false, isSystem: false }
+}
 
-export const newColumn = (columns: readonly TableColumn[], label = ''): TableColumn => ({
+export const newColumn = (columns: readonly TableColumn[]): TableColumn => ({
   id: nextColumnId(columns),
-  label,
+  label: 'nouvelle',
   width: null,
   isArchived: false,
 })
 
-export const newLine = (lines: readonly TableLine[], label = ''): TableLine => ({
+export const newLine = (lines: readonly TableLine[]): TableLine => ({
   id: nextLineId(lines),
-  label,
+  label: 'Nouveau',
   isArchived: false,
 })
 

@@ -14,6 +14,7 @@ import {
   insertField,
   moveField,
   moveGrid,
+  newChoice,
   newField,
   newNodeId,
   newTemplate,
@@ -65,6 +66,15 @@ describe('ids', () => {
     expect(nextColumnId([{ id: 'c1', label: '', width: null, isArchived: false }])).toBe('c2')
     expect(nextColumnId([{ id: 'col3', label: '', width: null, isArchived: false }])).toBe('c4')
     expect(nextLineId([{ id: 'L2', label: '', isArchived: false }])).toBe('L3')
+  })
+
+  it('numbers the labels of a new choice', () => {
+    expect(newChoice([choice('1'), choice('2')])).toEqual({
+      id: '3',
+      labels: { fr: 'nouveau choix 3', en: 'new choice 3' },
+      isArchived: false,
+      isSystem: false,
+    })
   })
 })
 

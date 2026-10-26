@@ -337,6 +337,38 @@
       "moveUp": "Monter",
       "moveDown": "Descendre",
       "moveToSection": "Déplacer vers la section {{number}}"
+    },
+    "attributes": {
+      "nothingSelected": "Sélectionnez une section ou un champ pour en modifier les attributs.",
+      "section": "Section {{number}}",
+      "columnCount": "Nombre de colonnes",
+      "labelFr": "Libellé français",
+      "labelEn": "Libellé anglais",
+      "textFr": "Texte français",
+      "textEn": "Texte anglais",
+      "label": "Libellé",
+      "required": "Requis",
+      "maxLength": "Longueur maximum",
+      "maxLengthHelp": "De 1 à 4096 caractères ; vide : aucune limite",
+      "minHeight": "Hauteur minimum (px)",
+      "minHeightHelp": "De 100 à 1024 px",
+      "todayByDefault": "Date du jour par défaut",
+      "minValue": "Date minimum",
+      "maxValue": "Date maximum",
+      "headerLevel": "Niveau du titre",
+      "choices": "Options",
+      "columns": "Colonnes",
+      "lines": "Lignes",
+      "firstColumnHint": "La première colonne porte les libellés des lignes.",
+      "width": "Largeur",
+      "archived": "Archivé",
+      "add": {
+        "columns": "Ajouter une colonne",
+        "lines": "Ajouter une ligne"
+      },
+      "addChoice": "Ajouter une option",
+      "showArchived": "Afficher les archivés",
+      "hideArchived": "Masquer les archivés"
     }
   },
   "formShortcuts": {
