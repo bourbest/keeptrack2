@@ -5,7 +5,7 @@ import { toAccount, toAccountDto } from './account-api'
 import { toClientDocument, toClientDocumentDto } from './document-api'
 import { fromDtoValues } from './dto'
 import { seedAccounts } from './mock/seed/accounts'
-import { countNotifications, toNotification } from './notification-api'
+import { countNotifications, findOrphans, toNotification } from './notification-api'
 
 describe('field values', () => {
   it('reads stored timestamps as days, leaves the rest', () => {
@@ -87,19 +87,47 @@ describe('notifications', () => {
     expect(toNotification(dto('CLIENT_ARCHIVED', null))).toBeNull()
   })
 
-  it('counts per client, per subject and per target', () => {
+  it('counts distinct targets, a creation first', () => {
     const notifications = [
-      dto('CLIENT_DOCUMENT_CREATED', EVOLUTIVE_NOTE_FORM_ID, 'c1', 'n1'),
       dto('CLIENT_DOCUMENT_MODIFIED', EVOLUTIVE_NOTE_FORM_ID, 'c1', 'n1'),
+      dto('CLIENT_DOCUMENT_CREATED', EVOLUTIVE_NOTE_FORM_ID, 'c1', 'n1'),
+      dto('CLIENT_DOCUMENT_MODIFIED', EVOLUTIVE_NOTE_FORM_ID, 'c1', 'n2'),
+      dto('CLIENT_DOCUMENT_MODIFIED', CLIENT_FORM_ID, 'c1', 'd1'),
+      { ...dto('CLIENT_DOCUMENT_MODIFIED', CLIENT_FORM_ID, 'c1', 'd1'), id: 'again' },
       dto('CLIENT_FILE_CREATED', null, 'c1', 'f1'),
-      dto('CLIENT_LINK_CREATED', null, 'c2', 'l1'),
+      dto('CLIENT_LINK_CREATED', null, 'c1', 'l1'),
+      { ...dto('CLIENT_LINK_CREATED', null, 'c2', 'l1'), id: 'other end' },
     ].map((n) => toNotification(n)!) satisfies Notification[]
 
     const counts = countNotifications(notifications)
-    expect(counts.total).toBe(4)
-    expect(counts.byClient.get('c1')).toBe(3)
-    expect(counts.byClientSubject.get('c1')).toEqual({ note: 2, document: 0, file: 1, link: 0 })
-    expect(counts.byTarget.get('n1')).toBe(2)
+    expect(counts.byClient.get('c1')).toEqual({
+      newNotes: 1,
+      updatedNotes: 1,
+      newDocuments: 0,
+      updatedDocuments: 1,
+      newFiles: 1,
+      newLinks: 1,
+    })
+    expect(counts.byClient.get('c2')).toMatchObject({ newLinks: 1 })
+    expect(counts.byClientSubject.get('c1')).toEqual({ note: 2, document: 1, file: 1, link: 1 })
+    expect(counts.byTarget.get('n1')).toMatchObject({ subject: 'note', status: 'created' })
+    expect(counts.byTarget.get('n1')?.notificationIds).toHaveLength(2)
+    expect(counts.byTarget.get('d1')?.status).toBe('modified')
+    expect(counts.byTarget.get('d1')?.notificationIds).toContain('again')
+    expect(counts.byTarget.get('l1')?.notificationIds).toContain('other end')
     expect(counts.byClient.get('c3')).toBeUndefined()
+  })
+
+  it('finds the notifications whose target is missing from a loaded list', () => {
+    const notifications = [
+      dto('CLIENT_DOCUMENT_CREATED', CLIENT_FORM_ID, 'c1', 'd1'),
+      dto('CLIENT_DOCUMENT_CREATED', CLIENT_FORM_ID, 'c1', 'archived'),
+      dto('CLIENT_DOCUMENT_CREATED', EVOLUTIVE_NOTE_FORM_ID, 'c1', 'n1'),
+      dto('CLIENT_DOCUMENT_CREATED', CLIENT_FORM_ID, 'c2', 'elsewhere'),
+      dto('CLIENT_FILE_CREATED', null, 'c1', 'deleted file'),
+    ].map((n) => toNotification(n)!)
+
+    const orphans = findOrphans(notifications, 'c1', ['note', 'document'], new Set(['d1', 'n1']))
+    expect(orphans.map((n) => n.targetId)).toEqual(['archived'])
   })
 })

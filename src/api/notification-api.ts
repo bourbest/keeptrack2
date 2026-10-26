@@ -1,5 +1,12 @@
 import { EVOLUTIVE_NOTE_FORM_ID } from '@src/types/form-template'
-import type { Notification, NotificationCounts, NotificationSubject, NotificationType } from '@src/types/notification'
+import type {
+  Notification,
+  NotificationCategory,
+  NotificationCounts,
+  NotificationSubject,
+  NotificationType,
+  TargetNotifications,
+} from '@src/types/notification'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toDate, toItems, type DtoRecord, type PageDto } from './dto'
 import { http } from './http'
@@ -43,22 +50,72 @@ export const toNotification = (dto: NotificationDto): Notification | null => {
 
 const NO_SUBJECT: Record<NotificationSubject, number> = { note: 0, document: 0, file: 0, link: 0 }
 
-const increment = (map: Map<string, number>, key: string) => map.set(key, (map.get(key) ?? 0) + 1)
+const NO_CATEGORY: Record<NotificationCategory, number> = {
+  newNotes: 0,
+  updatedNotes: 0,
+  newDocuments: 0,
+  updatedDocuments: 0,
+  newFiles: 0,
+  newLinks: 0,
+}
 
-/** Badge counts: per client (dashboard), per client and tab, and per document / file / link (client file). */
+const CATEGORIES: Record<NotificationSubject, Record<TargetNotifications['status'], NotificationCategory>> = {
+  note: { created: 'newNotes', modified: 'updatedNotes' },
+  document: { created: 'newDocuments', modified: 'updatedDocuments' },
+  file: { created: 'newFiles', modified: 'newFiles' },
+  link: { created: 'newLinks', modified: 'newLinks' },
+}
+
+/**
+ * Badge counts by distinct target, a creation taking precedence over modifications: per client (dashboard lines), per
+ * client and tab, and per document / file / link (its badge and what to mark as read).
+ */
 export const countNotifications = (notifications: readonly Notification[]): NotificationCounts => {
-  const byClient = new Map<string, number>()
+  const byTarget = new Map<string, TargetNotifications>()
+  // A link notifies both of its ends: the same target may count for two clients.
+  const targetsByClient = new Map<string, Map<string, TargetNotifications>>()
+  for (const { id, type, subject, clientId, targetId } of notifications) {
+    const status = type === 'documentModified' ? 'modified' : 'created'
+    const target = byTarget.get(targetId) ?? { subject, status, notificationIds: [] }
+    target.notificationIds.push(id)
+    if (status === 'created') target.status = 'created'
+    byTarget.set(targetId, target)
+    const clientTargets = targetsByClient.get(clientId) ?? new Map<string, TargetNotifications>()
+    clientTargets.set(targetId, target)
+    targetsByClient.set(clientId, clientTargets)
+  }
+
+  const byClient = new Map<string, Record<NotificationCategory, number>>()
   const byClientSubject = new Map<string, Record<NotificationSubject, number>>()
-  const byTarget = new Map<string, number>()
-  for (const { clientId, subject, targetId } of notifications) {
-    increment(byClient, clientId)
-    increment(byTarget, targetId)
-    const subjects = byClientSubject.get(clientId) ?? { ...NO_SUBJECT }
-    subjects[subject]++
+  for (const [clientId, targets] of targetsByClient) {
+    const categories = { ...NO_CATEGORY }
+    const subjects = { ...NO_SUBJECT }
+    for (const { subject, status } of targets.values()) {
+      categories[CATEGORIES[subject][status]]++
+      subjects[subject]++
+    }
+    byClient.set(clientId, categories)
     byClientSubject.set(clientId, subjects)
   }
-  return { total: notifications.length, byClient, byClientSubject, byTarget }
+  return { byClient, byClientSubject, byTarget }
 }
+
+/**
+ * The client's notifications about `subjects` whose target is missing from a loaded list (`presentTargetIds`): an
+ * archived document, a deleted file or link. They would count forever with no badge to click.
+ */
+export const findOrphans = (
+  notifications: readonly Notification[],
+  clientId: string,
+  subjects: readonly NotificationSubject[],
+  presentTargetIds: ReadonlySet<string>,
+) =>
+  notifications.filter(
+    (notification) =>
+      notification.clientId === clientId &&
+      subjects.includes(notification.subject) &&
+      !presentTargetIds.has(notification.targetId),
+  )
 
 const POLL_INTERVAL_MS = 5 * 60_000
 

@@ -16,10 +16,30 @@ export interface Notification {
   createdOn: Date
 }
 
-/** Unread notifications counted per client and per subject / target, for badges. */
+/** The dashboard's lines for a followed client, in display order. */
+export const NOTIFICATION_CATEGORIES = [
+  'newNotes',
+  'updatedNotes',
+  'newDocuments',
+  'updatedDocuments',
+  'newFiles',
+  'newLinks',
+] as const
+
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number]
+
+/** The unread notifications of one document, file or link. */
+export interface TargetNotifications {
+  subject: NotificationSubject
+  /** `created` as soon as one of them is a creation. */
+  status: 'created' | 'modified'
+  /** What to mark as read. */
+  notificationIds: string[]
+}
+
+/** Unread notifications counted by distinct target: a document modified three times counts once. */
 export interface NotificationCounts {
-  total: number
-  byClient: ReadonlyMap<string, number>
+  byClient: ReadonlyMap<string, Readonly<Record<NotificationCategory, number>>>
   byClientSubject: ReadonlyMap<string, Readonly<Record<NotificationSubject, number>>>
-  byTarget: ReadonlyMap<string, number>
+  byTarget: ReadonlyMap<string, TargetNotifications>
 }
