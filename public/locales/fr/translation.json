@@ -238,6 +238,34 @@
     "following": "Suivi",
     "unfollow": "Ne plus suivre"
   },
+  "dashboard": {
+    "followedClients": "Mes dossiers suivis",
+    "noFollowedClient": "Vous ne suivez aucun dossier. Le bouton Suivre d'un dossier l'ajoute ici.",
+    "lastName": "Nom",
+    "firstName": "Prénom",
+    "clientType": "Type de dossier",
+    "notifications": "Notifications",
+    "categories": {
+      "newNotes_one": "{{count}} nouvelle note d'évolution",
+      "newNotes_other": "{{count}} nouvelles notes d'évolution",
+      "updatedNotes_one": "{{count}} note d'évolution modifiée",
+      "updatedNotes_other": "{{count}} notes d'évolution modifiées",
+      "newDocuments_one": "{{count}} nouveau document",
+      "newDocuments_other": "{{count}} nouveaux documents",
+      "updatedDocuments_one": "{{count}} document modifié",
+      "updatedDocuments_other": "{{count}} documents modifiés",
+      "newFiles_one": "{{count}} nouveau fichier",
+      "newFiles_other": "{{count}} nouveaux fichiers",
+      "newLinks_one": "{{count}} nouveau dossier lié",
+      "newLinks_other": "{{count}} nouveaux dossiers liés"
+    },
+    "incompleteDocuments": "Documents à compléter",
+    "noIncompleteDocument": "Aucun document à compléter",
+    "template": "Formulaire",
+    "client": "Participant",
+    "createdOn": "Date de création",
+    "documentDate": "Date du document"
+  },
   "notifications": {
     "markAsRead": "Marquer comme lu",
     "unread_one": "{{count}} notification non lue",

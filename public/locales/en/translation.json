@@ -238,6 +238,34 @@
     "following": "Following",
     "unfollow": "Unfollow"
   },
+  "dashboard": {
+    "followedClients": "Files I follow",
+    "noFollowedClient": "You do not follow any file. A file's Follow button adds it here.",
+    "lastName": "Last name",
+    "firstName": "First name",
+    "clientType": "File type",
+    "notifications": "Notifications",
+    "categories": {
+      "newNotes_one": "{{count}} new progress note",
+      "newNotes_other": "{{count}} new progress notes",
+      "updatedNotes_one": "{{count}} updated progress note",
+      "updatedNotes_other": "{{count}} updated progress notes",
+      "newDocuments_one": "{{count}} new document",
+      "newDocuments_other": "{{count}} new documents",
+      "updatedDocuments_one": "{{count}} updated document",
+      "updatedDocuments_other": "{{count}} updated documents",
+      "newFiles_one": "{{count}} new file",
+      "newFiles_other": "{{count}} new files",
+      "newLinks_one": "{{count}} new linked file",
+      "newLinks_other": "{{count}} new linked files"
+    },
+    "incompleteDocuments": "Documents to complete",
+    "noIncompleteDocument": "No document to complete",
+    "template": "Form",
+    "client": "Participant",
+    "createdOn": "Created on",
+    "documentDate": "Document date"
+  },
   "notifications": {
     "markAsRead": "Mark as read",
     "unread_one": "{{count}} unread notification",
