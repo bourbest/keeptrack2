@@ -1,28 +1,16 @@
 import ControlledTextField from '@src/components/Form/ControlledTextField'
 import FormContainer from '@src/components/Form/FormContainer'
-import { dashboardPaths } from '@src/containers/Dashboard/dashboard-paths'
 import { useAuth } from '@src/contexts/auth-context'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate, type Location } from 'react-router'
 import { loginSchema } from './login-schema'
 
+/** Signing in re-renders `LoginPage`, which redirects. */
 const LoginForm = () => {
   const { t } = useTranslation()
   const { login } = useAuth()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const from = (location.state as { from?: Location } | null)?.from?.pathname ?? dashboardPaths.home()
 
   return (
-    <FormContainer
-      schema={loginSchema}
-      submitLabel={t('login.submit')}
-      successMessage={false}
-      onSubmit={async ({ username, password }) => {
-        await login({ username, password })
-        void navigate(from, { replace: true })
-      }}
-    >
+    <FormContainer schema={loginSchema} submitLabel={t('login.submit')} successMessage={false} onSubmit={login}>
       {({ control }) => (
         <>
           <ControlledTextField control={control} name="username" label={t('login.username')} autoFocus />

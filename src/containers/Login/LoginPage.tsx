@@ -5,14 +5,19 @@ import Wordmark from '@src/components/Layout/Wordmark'
 import { useAuth } from '@src/contexts/auth-context'
 import { useTranslation } from 'react-i18next'
 import { dashboardPaths } from '@src/containers/Dashboard/dashboard-paths'
-import { Navigate } from 'react-router'
+import { Navigate, useLocation, type Location } from 'react-router'
 import LoginForm from './components/LoginForm'
 
 const LoginPage = () => {
   const { t } = useTranslation()
   const { user } = useAuth()
+  const location = useLocation()
 
-  if (user) return <Navigate to={dashboardPaths.home()} replace />
+  // Here rather than after `login()` in the form: the session update renders before a navigation started there.
+  if (user) {
+    const from = (location.state as { from?: Location } | null)?.from?.pathname ?? dashboardPaths.home()
+    return <Navigate to={from} replace />
+  }
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}>

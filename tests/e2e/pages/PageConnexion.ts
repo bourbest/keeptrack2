@@ -5,12 +5,15 @@ export class PageConnexion {
   readonly nomUtilisateur
   readonly motDePasse
   readonly boutonConnexion
+  /** The refused sign-in, above the button. */
+  readonly erreur
 
   constructor(private readonly page: Page) {
     this.titre = page.getByRole('heading', { level: 1, name: 'Connexion' })
     this.nomUtilisateur = page.getByLabel("Nom d'utilisateur")
     this.motDePasse = page.getByLabel('Mot de passe')
     this.boutonConnexion = page.getByRole('button', { name: 'Se connecter' })
+    this.erreur = page.getByRole('alert')
   }
 
   async ouvrir() {

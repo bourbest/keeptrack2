@@ -4,6 +4,7 @@ import { PageConnexion } from './pages/PageConnexion'
 import { PageDialogueConfirmation } from './pages/PageDialogueConfirmation'
 import { PageDialogueFormulaire } from './pages/PageDialogueFormulaire'
 import { PageNotification } from './pages/PageNotification'
+import { PageReconnexion } from './pages/PageReconnexion'
 
 interface Pages {
   pageConnexion: PageConnexion
@@ -11,6 +12,7 @@ interface Pages {
   dialogueConfirmation: PageDialogueConfirmation
   dialogueFormulaire: PageDialogueFormulaire
   notification: PageNotification
+  dialogueReconnexion: PageReconnexion
 }
 
 export const test = base.extend<Pages>({
@@ -35,6 +37,9 @@ export const test = base.extend<Pages>({
   },
   notification: async ({ page }, use) => {
     await use(new PageNotification(page))
+  },
+  dialogueReconnexion: async ({ page }, use) => {
+    await use(new PageReconnexion(page))
   },
 })
 

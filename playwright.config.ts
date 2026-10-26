@@ -11,6 +11,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   workers: process.env.CI ? 1 : undefined,
   reporter: process.env.CI ? 'line' : 'list',
+  // The dev server serves ~250 unbundled modules per fresh context: with every worker booting at once, the boot splash
+  // can outlast the default 5 s.
+  expect: { timeout: 15_000 },
   use: {
     baseURL,
     locale: 'fr-CA',
