@@ -452,6 +452,7 @@
       "createTitle": "Nouveau compte",
       "title": "Modifier {{name}}",
       "identity": "Identité",
+      "usernameFixed": "Le code utilisateur ne peut plus être modifié",
       "passwordSection": "Mot de passe",
       "permissionsHelp": "Ce que le compte peut faire. Un changement prend effet à sa prochaine connexion.",
       "selfLocked": "Vous ne pouvez pas retirer votre propre droit de gérer les comptes",
