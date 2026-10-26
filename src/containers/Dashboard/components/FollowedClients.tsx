@@ -8,20 +8,24 @@ import { FROM_SM } from '@src/components/Table/table-cell-display'
 import { clientPaths } from '@src/containers/Clients/client-paths'
 import { useFromHere } from '@src/hooks/useBackPath'
 import { NOTIFICATION_CATEGORIES } from '@src/types/notification'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CATEGORY_PATHS, useFollowedClients } from './FollowedClients-hooks'
 
 /** The files the user follows, with a line per kind of unread change, each leading to its tab. */
 const FollowedClients = () => {
   const { t } = useTranslation()
+  const headingId = useId()
   const fromHere = useFromHere()
   const choiceLabel = useClientChoiceLabel()
   const { clients, query } = useFollowedClients()
   const { data: counts } = useGetNotificationCounts()
 
   return (
-    <Stack spacing={2} component="section">
-      <Typography variant="h2">{t('dashboard.followedClients')}</Typography>
+    <Stack spacing={2} component="section" aria-labelledby={headingId}>
+      <Typography variant="h2" id={headingId}>
+        {t('dashboard.followedClients')}
+      </Typography>
       {query.error && <ErrorAlert error={query.error} onRetry={() => void query.refetch()} />}
       {query.isPending && <Skeleton variant="rounded" height={160} />}
       {clients?.length === 0 && <EmptyState>{t('dashboard.noFollowedClient')}</EmptyState>}

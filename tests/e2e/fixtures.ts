@@ -3,8 +3,10 @@ import { PageApplication } from './pages/PageApplication'
 import { PageConnexion } from './pages/PageConnexion'
 import { PageDialogueConfirmation } from './pages/PageDialogueConfirmation'
 import { PageDialogueFormulaire } from './pages/PageDialogueFormulaire'
+import { PageDocument } from './pages/PageDocument'
 import { PageNotification } from './pages/PageNotification'
 import { PageReconnexion } from './pages/PageReconnexion'
+import { PageTableauDeBord } from './pages/PageTableauDeBord'
 
 interface Pages {
   pageConnexion: PageConnexion
@@ -13,6 +15,8 @@ interface Pages {
   dialogueFormulaire: PageDialogueFormulaire
   notification: PageNotification
   dialogueReconnexion: PageReconnexion
+  pageTableauDeBord: PageTableauDeBord
+  pageDocument: PageDocument
 }
 
 export const test = base.extend<Pages>({
@@ -40,6 +44,12 @@ export const test = base.extend<Pages>({
   },
   dialogueReconnexion: async ({ page }, use) => {
     await use(new PageReconnexion(page))
+  },
+  pageTableauDeBord: async ({ page }, use) => {
+    await use(new PageTableauDeBord(page))
+  },
+  pageDocument: async ({ page }, use) => {
+    await use(new PageDocument(page))
   },
 })
 

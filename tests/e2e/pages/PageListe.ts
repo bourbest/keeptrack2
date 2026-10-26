@@ -30,7 +30,8 @@ export class PageListe {
     this.boutonActifs = this.vue.getByRole('button', { name: 'Actifs' })
     this.boutonArchives = this.vue.getByRole('button', { name: 'Archivés' })
     this.tableau = racine.getByRole('table')
-    this.lignes = this.tableau.getByRole('row').filter({ has: racine.getByRole('cell') })
+    // `has` is relative to the row: a locator from the page, never one scoped by `racine`.
+    this.lignes = this.tableau.getByRole('row').filter({ has: this.tableau.page().getByRole('cell') })
     this.boutonPageSuivante = racine.getByRole('button', { name: 'Aller à la page suivante' })
     this.boutonPagePrecedente = racine.getByRole('button', { name: 'Aller à la page précédente' })
   }

@@ -7,19 +7,23 @@ import { documentPaths } from '@src/containers/Documents/document-paths'
 import { useFromHere } from '@src/hooks/useBackPath'
 import { useFormatDay } from '@src/hooks/useFormatDay'
 import { toDateOnly } from '@src/types/date-only'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useIncompleteDocuments } from './IncompleteDocuments-hooks'
 
 /** The user's drafts, each cell leading to the document. */
 const IncompleteDocuments = () => {
   const { t } = useTranslation()
+  const headingId = useId()
   const fromHere = useFromHere()
   const formatDay = useFormatDay()
   const { documents, query, templateName } = useIncompleteDocuments()
 
   return (
-    <Stack spacing={2} component="section">
-      <Typography variant="h2">{t('dashboard.incompleteDocuments')}</Typography>
+    <Stack spacing={2} component="section" aria-labelledby={headingId}>
+      <Typography variant="h2" id={headingId}>
+        {t('dashboard.incompleteDocuments')}
+      </Typography>
       {query.error && <ErrorAlert error={query.error} onRetry={() => void query.refetch()} />}
       {query.isPending && <Skeleton variant="rounded" height={160} />}
       {documents?.length === 0 && <EmptyState>{t('dashboard.noIncompleteDocument')}</EmptyState>}
