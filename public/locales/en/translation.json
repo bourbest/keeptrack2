@@ -128,7 +128,6 @@
       "noArchived": "No archived file.",
       "noResult": "No file starts with “{{search}}”."
     },
-    "purged": "Files purged",
     "edit": {
       "createTitle": "New client file",
       "title": "Edit {{name}}"

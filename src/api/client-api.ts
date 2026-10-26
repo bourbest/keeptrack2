@@ -273,12 +273,15 @@ export const useGetPurgeCandidates = () =>
       (await http.get<PurgeCandidateDto[]>('/purge-client-files', { signal })).map(toPurgeCandidate),
   })
 
-/** Deletes every purge candidate; resolves the purged files. */
+/**
+ * Deletes every purge candidate; resolves the purged files. The server recomputes the candidates: the toast counts
+ * what it deleted. The page shows the error.
+ */
 export const usePurgeClients = () => {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async () => (await http.post<PurgeCandidateDto[]>('/purge-client-files')).map(toPurgeCandidate),
-    meta: { success: 'clients.purged' },
+    meta: { success: 'purge.purged', countResult: true, inlineError: true },
     onSuccess: (purged) =>
       invalidateDeletedClients(
         queryClient,
