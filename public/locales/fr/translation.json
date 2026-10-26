@@ -409,9 +409,120 @@
     "deleteMessage_other": "Ils disparaîtront de la saisie rapide ; les modèles et leurs documents sont conservés."
   },
   "accounts": {
-    "archived": "Comptes désactivés",
-    "restored": "Comptes réactivés",
-    "filesUnblocked": "Dossiers débloqués"
+    "archived_one": "{{count}} compte archivé",
+    "archived_other": "{{count}} comptes archivés",
+    "restored_one": "{{count}} compte restauré",
+    "restored_other": "{{count}} comptes restaurés",
+    "username": "Code utilisateur",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "organismRole": "Rôle dans l’organisme",
+    "password": "Mot de passe",
+    "confirmPassword": "Confirmer le mot de passe",
+    "passwordHelp": "Laisser vide pour ne pas le changer",
+    "permissions": "Droits",
+    "archivedChip": "Archivé",
+    "errors": {
+      "passwordMismatch": "Les mots de passe ne correspondent pas",
+      "usernameTaken": "Ce code utilisateur est déjà utilisé"
+    },
+    "list": {
+      "create": "Nouveau compte",
+      "search": "Rechercher par prénom nom",
+      "clearSearch": "Effacer la recherche",
+      "view": "Comptes affichés",
+      "active": "Actifs",
+      "archivedView": "Archivés",
+      "selectAll": "Tout sélectionner sur la page",
+      "select": "Sélectionner {{name}}",
+      "selfNotSelectable": "Vous ne pouvez pas archiver votre propre compte",
+      "actions": "Actions",
+      "blockedFilesOf": "Dossiers bloqués de {{name}}",
+      "archive": "Archiver",
+      "restore": "Restaurer",
+      "archiveTitle_one": "Archiver le compte ?",
+      "archiveTitle_other": "Archiver {{count}} comptes ?",
+      "archiveMessage_one": "Ce compte ne pourra plus se connecter. Vous pourrez le restaurer depuis les comptes archivés.",
+      "archiveMessage_other": "Ces comptes ne pourront plus se connecter. Vous pourrez les restaurer depuis les comptes archivés.",
+      "noAccount": "Aucun compte.",
+      "noArchived": "Aucun compte archivé.",
+      "noResult": "Aucun compte ne commence par « {{search}} »."
+    },
+    "edit": {
+      "createTitle": "Nouveau compte",
+      "title": "Modifier {{name}}",
+      "identity": "Identité",
+      "passwordSection": "Mot de passe",
+      "permissionsHelp": "Ce que le compte peut faire. Un changement prend effet à sa prochaine connexion.",
+      "selfLocked": "Vous ne pouvez pas retirer votre propre droit de gérer les comptes",
+      "created": "Compte créé",
+      "saved": "Compte enregistré"
+    }
+  },
+  "permissions": {
+    "clientFiles": {
+      "access": {
+        "label": "Dossiers clients",
+        "description": "Consulter la liste des dossiers, les créer, modifier, archiver et supprimer, gérer leurs fichiers et leurs liens ; purger les dossiers de plus de 7 ans."
+      },
+      "readContent": {
+        "label": "Notes et documents",
+        "description": "Consulter les notes et documents des dossiers clients, suivre des dossiers, imprimer et exporter la liste des clients."
+      }
+    },
+    "formTemplates": {
+      "manage": {
+        "label": "Modèles de formulaire",
+        "description": "Créer et modifier les modèles de formulaire et les raccourcis de saisie rapide."
+      }
+    },
+    "reports": {
+      "generate": {
+        "label": "Rapports",
+        "description": "Produire les rapports statistiques."
+      }
+    },
+    "accounts": {
+      "manage": {
+        "label": "Comptes",
+        "description": "Créer et modifier les comptes, leurs droits et leurs dossiers bloqués."
+      }
+    }
+  },
+  "blockedFiles": {
+    "title": "Dossiers bloqués",
+    "note": "Ce compte ne voit pas ces dossiers. Un changement prend effet à sa prochaine connexion.",
+    "add": "Bloquer un dossier",
+    "file": "Dossier",
+    "alreadyBlocked": "Déjà bloqué",
+    "blocked": "Dossier bloqué",
+    "address": "Adresse",
+    "archived": "Archivé",
+    "deletedFile": "Dossier supprimé",
+    "selectAll": "Tout sélectionner",
+    "select": "Sélectionner {{name}}",
+    "unblock": "Débloquer",
+    "unblockTitle_one": "Débloquer le dossier ?",
+    "unblockTitle_other": "Débloquer {{count}} dossiers ?",
+    "unblockMessage_one": "Ce compte pourra de nouveau voir ce dossier à sa prochaine connexion.",
+    "unblockMessage_other": "Ce compte pourra de nouveau voir ces dossiers à sa prochaine connexion.",
+    "unblocked_one": "{{count}} dossier débloqué",
+    "unblocked_other": "{{count}} dossiers débloqués",
+    "empty": "Aucun dossier bloqué pour ce compte."
+  },
+  "purge": {
+    "intro": "Dossiers clients, actifs ou archivés, dont la dernière modification (fiche, documents ou fichiers) date de plus de 7 ans. La suppression est définitive : elle efface aussi leurs documents, fichiers, notifications, liens avec d’autres dossiers, blocages et abonnements.",
+    "count_one": "{{count}} dossier de plus de 7 ans à supprimer",
+    "count_other": "{{count}} dossiers de plus de 7 ans à supprimer",
+    "empty": "Aucun dossier de plus de 7 ans à supprimer.",
+    "lastModified": "Dernière modification",
+    "purge": "Supprimer définitivement",
+    "confirmTitle_one": "Supprimer définitivement {{count}} dossier ?",
+    "confirmTitle_other": "Supprimer définitivement {{count}} dossiers ?",
+    "confirmMessage": "Les dossiers de plus de 7 ans au moment de la suppression sont effacés avec leurs documents, fichiers, notifications, liens, blocages et abonnements. Cette action est irréversible.",
+    "purged_zero": "Aucun dossier supprimé",
+    "purged_one": "{{count}} dossier supprimé définitivement",
+    "purged_other": "{{count}} dossiers supprimés définitivement"
   },
   "richText": {
     "toolbar": "Mise en forme",

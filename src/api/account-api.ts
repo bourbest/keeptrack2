@@ -158,24 +158,22 @@ export const useGetBlockedFiles = (accountId: string) =>
   })
 
 // The blocked user's session keeps its list until they sign in again (it is in the old server's JWT).
-export const useBlockFile = () => {
+export const useBlockFile = (accountId: string) => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ accountId, clientId }: { accountId: string; clientId: string }) =>
+    mutationFn: (clientId: string) =>
       http.post(`/accounts/${accountId}/blocked-files`, { userId: accountId, clientId }),
     meta: { inlineError: true },
-    onSuccess: (_data, { accountId }) =>
-      queryClient.invalidateQueries({ queryKey: accountQueryKeys.blockedFiles(accountId) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: accountQueryKeys.blockedFiles(accountId) }),
   })
 }
 
-export const useUnblockFiles = () => {
+/** Bound to the account: the variables are the batch of ids, which gives its count to the toast. */
+export const useUnblockFiles = (accountId: string) => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ accountId, blockedFileIds }: { accountId: string; blockedFileIds: string[] }) =>
-      http.delete(`/accounts/${accountId}/blocked-files`, blockedFileIds),
-    meta: { success: 'accounts.filesUnblocked' },
-    onSuccess: (_data, { accountId }) =>
-      queryClient.invalidateQueries({ queryKey: accountQueryKeys.blockedFiles(accountId) }),
+    mutationFn: (blockedFileIds: string[]) => http.delete(`/accounts/${accountId}/blocked-files`, blockedFileIds),
+    meta: { success: 'blockedFiles.unblocked' },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: accountQueryKeys.blockedFiles(accountId) }),
   })
 }

@@ -409,9 +409,120 @@
     "deleteMessage_other": "They leave quick entry; the templates and their documents are kept."
   },
   "accounts": {
-    "archived": "Accounts disabled",
-    "restored": "Accounts enabled",
-    "filesUnblocked": "Files unblocked"
+    "archived_one": "{{count}} account archived",
+    "archived_other": "{{count}} accounts archived",
+    "restored_one": "{{count}} account restored",
+    "restored_other": "{{count}} accounts restored",
+    "username": "Username",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "organismRole": "Role in the organization",
+    "password": "Password",
+    "confirmPassword": "Confirm the password",
+    "passwordHelp": "Leave empty to keep it",
+    "permissions": "Permissions",
+    "archivedChip": "Archived",
+    "errors": {
+      "passwordMismatch": "The passwords do not match",
+      "usernameTaken": "This username is already taken"
+    },
+    "list": {
+      "create": "New account",
+      "search": "Search by first and last name",
+      "clearSearch": "Clear the search",
+      "view": "Accounts shown",
+      "active": "Active",
+      "archivedView": "Archived",
+      "selectAll": "Select all on the page",
+      "select": "Select {{name}}",
+      "selfNotSelectable": "You cannot archive your own account",
+      "actions": "Actions",
+      "blockedFilesOf": "Blocked files of {{name}}",
+      "archive": "Archive",
+      "restore": "Restore",
+      "archiveTitle_one": "Archive the account?",
+      "archiveTitle_other": "Archive {{count}} accounts?",
+      "archiveMessage_one": "This account will no longer be able to sign in. You can restore it from the archived accounts.",
+      "archiveMessage_other": "These accounts will no longer be able to sign in. You can restore them from the archived accounts.",
+      "noAccount": "No account.",
+      "noArchived": "No archived account.",
+      "noResult": "No account starts with “{{search}}”."
+    },
+    "edit": {
+      "createTitle": "New account",
+      "title": "Edit {{name}}",
+      "identity": "Identity",
+      "passwordSection": "Password",
+      "permissionsHelp": "What the account may do. A change takes effect at its next sign-in.",
+      "selfLocked": "You cannot remove your own right to manage accounts",
+      "created": "Account created",
+      "saved": "Account saved"
+    }
+  },
+  "permissions": {
+    "clientFiles": {
+      "access": {
+        "label": "Client files",
+        "description": "See the list of files, create, edit, archive and delete them, manage their files and links; purge the files older than 7 years."
+      },
+      "readContent": {
+        "label": "Notes and documents",
+        "description": "Read the notes and documents of client files, follow files, print and export the client list."
+      }
+    },
+    "formTemplates": {
+      "manage": {
+        "label": "Form templates",
+        "description": "Create and edit the form templates and the quick entry shortcuts."
+      }
+    },
+    "reports": {
+      "generate": {
+        "label": "Reports",
+        "description": "Produce the statistical reports."
+      }
+    },
+    "accounts": {
+      "manage": {
+        "label": "Accounts",
+        "description": "Create and edit the accounts, their permissions and their blocked files."
+      }
+    }
+  },
+  "blockedFiles": {
+    "title": "Blocked files",
+    "note": "This account does not see these files. A change takes effect at its next sign-in.",
+    "add": "Block a file",
+    "file": "File",
+    "alreadyBlocked": "Already blocked",
+    "blocked": "File blocked",
+    "address": "Address",
+    "archived": "Archived",
+    "deletedFile": "Deleted file",
+    "selectAll": "Select all",
+    "select": "Select {{name}}",
+    "unblock": "Unblock",
+    "unblockTitle_one": "Unblock the file?",
+    "unblockTitle_other": "Unblock {{count}} files?",
+    "unblockMessage_one": "This account will see this file again at its next sign-in.",
+    "unblockMessage_other": "This account will see these files again at its next sign-in.",
+    "unblocked_one": "{{count}} file unblocked",
+    "unblocked_other": "{{count}} files unblocked",
+    "empty": "No file blocked for this account."
+  },
+  "purge": {
+    "intro": "Client files, active or archived, whose last change (file, documents or uploaded files) is more than 7 years old. The deletion is permanent: it also erases their documents, uploaded files, notifications, links to other files, blocks and subscriptions.",
+    "count_one": "{{count}} file older than 7 years to delete",
+    "count_other": "{{count}} files older than 7 years to delete",
+    "empty": "No file older than 7 years to delete.",
+    "lastModified": "Last change",
+    "purge": "Delete permanently",
+    "confirmTitle_one": "Permanently delete {{count}} file?",
+    "confirmTitle_other": "Permanently delete {{count}} files?",
+    "confirmMessage": "The files older than 7 years at the time of the deletion are erased with their documents, uploaded files, notifications, links, blocks and subscriptions. This action cannot be undone.",
+    "purged_zero": "No file deleted",
+    "purged_one": "{{count}} file permanently deleted",
+    "purged_other": "{{count}} files permanently deleted"
   },
   "richText": {
     "toolbar": "Formatting",
