@@ -9,9 +9,9 @@ interface PageContainerProps {
   children?: ReactNode
 }
 
-/** A page's title row and content column. */
+/** A page's title row and content column. Printed without its actions, within the paper's own margins. */
 const PageContainer = ({ title, subtitle, actions, children }: PageContainerProps) => (
-  <Box sx={{ maxWidth: 1280, mx: 'auto', p: { xs: 2, md: 3 } }}>
+  <Box sx={{ maxWidth: 1280, mx: 'auto', p: { xs: 2, md: 3 }, '@media print': { maxWidth: 'none', p: 0 } }}>
     <Stack
       direction={{ xs: 'column', sm: 'row' }}
       spacing={2}
@@ -22,7 +22,7 @@ const PageContainer = ({ title, subtitle, actions, children }: PageContainerProp
         {!!subtitle && <Typography color="text.secondary">{subtitle}</Typography>}
       </Stack>
       {!!actions && (
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" spacing={1} sx={{ displayPrint: 'none' }}>
           {actions}
         </Stack>
       )}

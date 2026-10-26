@@ -1,4 +1,4 @@
-import { Grid, Stack } from '@mui/material'
+import { Grid, Stack, type Theme } from '@mui/material'
 import type { FormField, FormTemplate } from '@src/types/form-template'
 import type { ReactNode } from 'react'
 
@@ -7,13 +7,26 @@ interface TemplateGridsProps {
   renderField: (field: FormField) => ReactNode
 }
 
-/** A template's layout: each grid lays its fields out in rows of `columnCount` equal columns, stacked on small screens. */
+const SPACING = 2
+
+/**
+ * A column's width when printing: a Letter page (about 720 px) is below `md`, the columns are kept anyway. The same
+ * width as the grid's own (`columnCount` columns, `SPACING` between them).
+ */
+const printColumnSx = (columnCount: number) => (theme: Theme) => ({
+  '@media print': { width: `calc((100% - ${theme.spacing(SPACING * (columnCount - 1))}) / ${columnCount})` },
+})
+
+/**
+ * A template's layout: each grid lays its fields out in rows of `columnCount` equal columns, stacked on small screens
+ * but not on paper.
+ */
 const TemplateGrids = ({ template, renderField }: TemplateGridsProps) => (
   <Stack spacing={2}>
     {template.grids.map((grid) => (
-      <Grid key={grid.id} container spacing={2}>
+      <Grid key={grid.id} container spacing={SPACING}>
         {grid.fields.map((field) => (
-          <Grid key={field.id} size={{ xs: 12, md: 12 / grid.columnCount }}>
+          <Grid key={field.id} size={{ xs: 12, md: 12 / grid.columnCount }} sx={printColumnSx(grid.columnCount)}>
             {renderField(field)}
           </Grid>
         ))}

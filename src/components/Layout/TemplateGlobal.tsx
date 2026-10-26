@@ -71,7 +71,7 @@ const TemplateGlobal = () => {
 
   return (
     <Box sx={{ minHeight: '100vh' }}>
-      <AppBar position="fixed">
+      <AppBar position="fixed" sx={{ displayPrint: 'none' }}>
         <Toolbar sx={{ gap: 1 }}>
           <IconButton
             edge="start"
@@ -94,12 +94,17 @@ const TemplateGlobal = () => {
       <Drawer
         open={open}
         onClose={() => setOpen(false)}
-        sx={(theme) => ({ zIndex: theme.zIndex.appBar - 1, '& .MuiDrawer-paper': { width: DRAWER_WIDTH } })}
+        sx={(theme) => ({
+          zIndex: theme.zIndex.appBar - 1,
+          displayPrint: 'none',
+          '& .MuiDrawer-paper': { width: DRAWER_WIDTH },
+        })}
       >
         {navigation}
       </Drawer>
+      {/* Printed: the page alone. */}
       <Box component="main">
-        <Toolbar />
+        <Toolbar sx={{ displayPrint: 'none' }} />
         <Outlet />
       </Box>
     </Box>
