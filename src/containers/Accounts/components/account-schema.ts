@@ -5,7 +5,7 @@ import * as yup from 'yup'
 // The old server's rules (`modules/accounts/schema.js`): the password is required on creation only; once typed, its
 // confirmation is required and equal. No strength rule (a server concern, see backend.md).
 
-const PASSWORD_MISMATCH = { key: 'accounts.errors.passwordMismatch' } satisfies ValidationMessage
+const PASSWORD_MISMATCH = { key: 'validation.passwordMismatch' } satisfies ValidationMessage
 
 const requiredText = () => yup.string().trim().required().default('')
 

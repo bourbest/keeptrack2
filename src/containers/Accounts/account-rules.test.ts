@@ -42,7 +42,7 @@ describe('account schema', () => {
     expect(errorsOf(false, values)).toEqual({})
     expect(errorsOf(false, { ...values, password: 'secret' })).toEqual({ confirmPassword: 'validation.required' })
     expect(errorsOf(false, { ...values, password: 'secret', confirmPassword: 'other' })).toEqual({
-      confirmPassword: 'accounts.errors.passwordMismatch',
+      confirmPassword: 'validation.passwordMismatch',
     })
   })
 

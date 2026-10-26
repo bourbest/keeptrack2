@@ -71,7 +71,8 @@
     "integer": "Doit être un nombre entier",
     "dateMin": "Date trop ancienne",
     "dateMax": "Date trop récente",
-    "url": "Adresse invalide : commencez par http://, https:// ou mailto:"
+    "url": "Adresse invalide : commencez par http://, https:// ou mailto:",
+    "passwordMismatch": "Les mots de passe ne correspondent pas"
   },
   "errors": {
     "title": "Une erreur est survenue",
@@ -422,7 +423,6 @@
     "permissions": "Droits",
     "archivedChip": "Archivé",
     "errors": {
-      "passwordMismatch": "Les mots de passe ne correspondent pas",
       "usernameTaken": "Ce code utilisateur est déjà utilisé"
     },
     "list": {
@@ -611,5 +611,10 @@
     "reset": "Réinitialiser",
     "resetTitle": "Réinitialiser le formulaire ?",
     "resetMessage": "La saisie en cours sera perdue."
+  },
+  "reports": {
+    "errors": {
+      "toBeforeFrom": "Doit être égale ou postérieure à la date de début"
+    }
   }
 }

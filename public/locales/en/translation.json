@@ -71,7 +71,8 @@
     "integer": "Must be a whole number",
     "dateMin": "Date is too early",
     "dateMax": "Date is too late",
-    "url": "Invalid address: start with http://, https:// or mailto:"
+    "url": "Invalid address: start with http://, https:// or mailto:",
+    "passwordMismatch": "The passwords do not match"
   },
   "errors": {
     "title": "Something went wrong",
@@ -422,7 +423,6 @@
     "permissions": "Permissions",
     "archivedChip": "Archived",
     "errors": {
-      "passwordMismatch": "The passwords do not match",
       "usernameTaken": "This username is already taken"
     },
     "list": {
@@ -611,5 +611,10 @@
     "reset": "Reset",
     "resetTitle": "Reset the form?",
     "resetMessage": "The current entry will be lost."
+  },
+  "reports": {
+    "errors": {
+      "toBeforeFrom": "Must be on or after the start date"
+    }
   }
 }
