@@ -211,6 +211,11 @@
       "removeNamed": "Retirer le lien avec {{name}}",
       "removeTitle": "Retirer le lien avec {{name}} ?",
       "removeMessage": "Les deux dossiers sont conservés."
+    },
+    "print": {
+      "action": "Imprimer",
+      "unknownTemplate": "Modèle introuvable",
+      "templateNotFound": "Le modèle de ce document est introuvable : son contenu ne peut pas être affiché."
     }
   },
   "documents": {

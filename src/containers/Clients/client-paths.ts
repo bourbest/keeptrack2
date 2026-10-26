@@ -7,4 +7,6 @@ export const clientPaths = {
   notes: (clientId: string) => `/clients/${clientId}/notes`,
   documents: (clientId: string) => `/clients/${clientId}/documents`,
   files: (clientId: string) => `/clients/${clientId}/files`,
+  /** The whole file, for printing. */
+  print: (clientId: string) => `/clients/${clientId}/print`,
 }

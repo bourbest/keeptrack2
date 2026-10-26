@@ -211,6 +211,11 @@
       "removeNamed": "Remove the link with {{name}}",
       "removeTitle": "Remove the link with {{name}}?",
       "removeMessage": "Both files are kept."
+    },
+    "print": {
+      "action": "Print",
+      "unknownTemplate": "Template not found",
+      "templateNotFound": "This document's template cannot be found: its content cannot be shown."
     }
   },
   "documents": {

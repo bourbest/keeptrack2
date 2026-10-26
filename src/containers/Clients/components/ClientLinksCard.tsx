@@ -24,8 +24,14 @@ import { useClientChoiceLabel } from '@src/components/Client/useClientChoiceLabe
 import { useAddClientLink, useRemoveClientLink } from './ClientLinksCard-hooks'
 import NotificationChip from './NotificationChip'
 
+interface ClientLinksCardProps {
+  clientId: string
+  /** Names as text, without adding nor removing (print). */
+  readOnly?: boolean
+}
+
 /** The files linked to this one: open them, link another, remove a link. A deleted other end is left out. */
-const ClientLinksCard = ({ clientId }: { clientId: string }) => {
+const ClientLinksCard = ({ clientId, readOnly = false }: ClientLinksCardProps) => {
   const { t } = useTranslation()
   const fromHere = useFromHere()
   const choiceLabel = useClientChoiceLabel()
@@ -43,7 +49,7 @@ const ClientLinksCard = ({ clientId }: { clientId: string }) => {
       <CardContent>
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
           <Typography variant="h3">{t('clients.view.links')}</Typography>
-          {links && (
+          {links && !readOnly && (
             <Button size="small" startIcon={<Plus size={16} />} onClick={() => void addLink()}>
               {t('clients.links.add')}
             </Button>
@@ -66,25 +72,37 @@ const ClientLinksCard = ({ clientId }: { clientId: string }) => {
                   key={link.id}
                   disableGutters
                   secondaryAction={
-                    <Tooltip title={t('clients.links.remove')}>
-                      <IconButton
-                        edge="end"
-                        size="small"
-                        aria-label={t('clients.links.removeNamed', { name })}
-                        onClick={() => void removeLink(link, name)}
-                      >
-                        <Unlink size={16} />
-                      </IconButton>
-                    </Tooltip>
+                    !readOnly && (
+                      <Tooltip title={t('clients.links.remove')}>
+                        <IconButton
+                          edge="end"
+                          size="small"
+                          aria-label={t('clients.links.removeNamed', { name })}
+                          onClick={() => void removeLink(link, name)}
+                        >
+                          <Unlink size={16} />
+                        </IconButton>
+                      </Tooltip>
+                    )
                   }
                 >
                   <ListItemText
                     primary={
                       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                        <Link href={clientPaths.detail(other.id)} state={fromHere} onClick={() => markAsRead(link.id)}>
-                          {name}
-                        </Link>
-                        <NotificationChip targetId={link.id} notifications={counts?.byTarget.get(link.id)} />
+                        {readOnly ? (
+                          name
+                        ) : (
+                          <>
+                            <Link
+                              href={clientPaths.detail(other.id)}
+                              state={fromHere}
+                              onClick={() => markAsRead(link.id)}
+                            >
+                              {name}
+                            </Link>
+                            <NotificationChip targetId={link.id} notifications={counts?.byTarget.get(link.id)} />
+                          </>
+                        )}
                         {other.isArchived && <Chip size="small" color="warning" label={t('clients.view.archived')} />}
                       </Stack>
                     }

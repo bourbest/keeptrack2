@@ -27,17 +27,26 @@ import NotificationChip from './NotificationChip'
 
 const COLLAPSED_HEIGHT = 300
 
-interface NoteCardProps {
-  note: ClientDocument
-  /** The user may change and delete it (`canEditDocument`). */
-  canEdit: boolean
-  onDelete: (note: ClientDocument) => void
-  /** Its unread notifications. */
-  notifications: TargetNotifications | undefined
-}
+type NoteCardProps = { note: ClientDocument } & (
+  | {
+      print?: false
+      /** The user may change and delete it (`canEditDocument`). */
+      canEdit: boolean
+      onDelete: (note: ClientDocument) => void
+      /** Its unread notifications. */
+      notifications: TargetNotifications | undefined
+    }
+  | {
+      /** Unfolded, without actions nor notifications. */
+      print: true
+      canEdit?: never
+      onDelete?: never
+      notifications?: never
+    }
+)
 
 /** An evolution note: who wrote it, when and for how long, then its text, folded when it is long. */
-const NoteCard = ({ note, canEdit, onDelete, notifications }: NoteCardProps) => {
+const NoteCard = ({ note, print = false, canEdit = false, onDelete, notifications }: NoteCardProps) => {
   const { t } = useTranslation()
   const formatDay = useFormatDay()
   const roleLabel = useOrganismRoleLabel()
@@ -47,7 +56,8 @@ const NoteCard = ({ note, canEdit, onDelete, notifications }: NoteCardProps) => 
   const role = roleLabel(note.authorRole)
   const minutes = typeof note.values.minutes === 'string' ? note.values.minutes.trim() : ''
   const html = typeof note.values.note === 'string' ? note.values.note : ''
-  const isFolded = overflows && !expanded
+  const isFoldable = overflows && !print
+  const isFolded = isFoldable && !expanded
 
   return (
     <Card variant="outlined">
@@ -74,7 +84,7 @@ const NoteCard = ({ note, canEdit, onDelete, notifications }: NoteCardProps) => 
                 </IconButton>
               </Tooltip>
               <Tooltip title={t('common.delete')}>
-                <IconButton onClick={() => onDelete(note)} aria-label={t('common.delete')}>
+                <IconButton onClick={() => onDelete?.(note)} aria-label={t('common.delete')}>
                   <Trash2 size={18} />
                 </IconButton>
               </Tooltip>
@@ -104,7 +114,7 @@ const NoteCard = ({ note, canEdit, onDelete, notifications }: NoteCardProps) => 
           </Box>
         </Box>
       </CardContent>
-      {overflows && (
+      {isFoldable && (
         <CardActions sx={{ pt: 0 }}>
           <Button size="small" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>
             {expanded ? t('clients.notes.showLess') : t('clients.notes.showMore')}

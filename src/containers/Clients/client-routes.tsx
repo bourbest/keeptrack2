@@ -11,6 +11,7 @@ const lazyEditClientPage = async () => ({ Component: (await import('./EditClient
 const lazyNotesTab = async () => ({ Component: (await import('./ClientNotesTab')).default })
 const lazyDocumentsTab = async () => ({ Component: (await import('./ClientDocumentsTab')).default })
 const lazyFilesTab = async () => ({ Component: (await import('./ClientFilesTab')).default })
+const lazyClientPrintPage = async () => ({ Component: (await import('./ClientPrintPage')).default })
 
 export const clientRoutes: RouteObject[] = [
   {
@@ -36,6 +37,11 @@ export const clientRoutes: RouteObject[] = [
         ],
       },
       { path: ':clientId/edit', lazy: lazyEditClientPage },
+      {
+        // A sibling of the file, not a child: no summary nor tabs around it.
+        element: <RequirePermission permission="clientFiles.readContent" />,
+        children: [{ path: ':clientId/print', lazy: lazyClientPrintPage }],
+      },
     ],
   },
 ]
