@@ -22,7 +22,7 @@ type BlockedParams = Record<'userId', string>
 
 const withoutPassword = ({ password: _password, ...account }: StoredAccount) => account
 
-const fullName = (account: StoredAccount) => `${account.firstName} ${account.lastName}`
+const fullName = (account: Pick<StoredAccount, 'firstName' | 'lastName'>) => `${account.firstName} ${account.lastName}`
 
 const accountFieldsFromBody = (body: unknown, isNew: boolean) => {
   const account = asRecord(body)
@@ -50,8 +50,9 @@ export const accountHandlers = [
     const accounts = db.accounts.filter(
       (account) => account.isArchived === isArchived && normalize(fullName(account)).startsWith(search),
     )
+    // `sortby` is matched lowercased: the front sends `fullname`, the old server sorts on `fullName`.
     return paginate(accounts.map(withoutPassword), query, {
-      fullname: (account) => `${account.firstName} ${account.lastName}`,
+      fullname: fullName,
     })
   }),
 
@@ -83,7 +84,10 @@ export const accountHandlers = [
     '/accounts/archive',
     ({ db, user, body }) => {
       requireRole(user, ROLES.accounts)
-      setArchived(db, idsFromBody(body), true)
+      const ids = idsFromBody(body)
+      // Target rule (backend.md [10]): a manager cannot lock themselves out.
+      if (ids.includes(user.id)) throw badRequest('You cannot archive your own account')
+      setArchived(db, ids, true)
       return noContent()
     },
     { writes: true },
@@ -111,6 +115,9 @@ export const accountHandlers = [
       requireRole(user, ROLES.accounts)
       const stored = findOr404(db.accounts, params.id)
       const { account, password } = accountFieldsFromBody(body, false)
+      if (stored.id === user.id && !(account.roles as string[]).includes(ROLES.accounts)) {
+        throw badRequest('You cannot remove your own right to manage accounts')
+      }
       Object.assign(stored, {
         firstName: account.firstName,
         lastName: account.lastName,

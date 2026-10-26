@@ -19,6 +19,11 @@ import { meetingTemplate, registrationTemplate, seedFormTemplates } from './form
 
 const SEED = 20261025
 const CLIENT_COUNT = 150
+/**
+ * A purge candidate left active (the purge takes both). Late in the list: the first active clients get documents,
+ * links, blocks and subscriptions, which would make it recent.
+ */
+const ACTIVE_PURGEABLE_INDEX = 140
 const DAY_MS = 86_400_000
 
 const iso = (date: Date) => date.toISOString()
@@ -106,7 +111,7 @@ const fakeClient = (now: Date, index: number): StoredClient => {
   const sex = faker.person.sexType()
   const firstName = faker.person.firstName(sex)
   const lastName = faker.person.lastName()
-  // A few files untouched for more than 7 years: purge candidates.
+  // A few files untouched for more than 7 years: purge candidates, all archived but one.
   const isPurgeable = index % 19 === 7
   const createdOn = isPurgeable
     ? daysBefore(now, faker.number.int({ min: 8 * 365, max: 10 * 365 }))
@@ -115,7 +120,7 @@ const fakeClient = (now: Date, index: number): StoredClient => {
   const acceptPublipostage = faker.datatype.boolean()
   return {
     id: faker.database.mongodbObjectId(),
-    isArchived: isPurgeable || index % 13 === 5,
+    isArchived: (isPurgeable && index !== ACTIVE_PURGEABLE_INDEX) || index % 13 === 5,
     createdOn: iso(createdOn),
     modifiedOn: iso(modifiedOn),
     acceptPublipostageModifiedOn: acceptPublipostage ? iso(createdOn) : null,

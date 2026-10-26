@@ -72,6 +72,9 @@ describe('mock server effects', () => {
     const limit = new Date()
     limit.setFullYear(limit.getFullYear() - 7)
     for (const candidate of candidates) expect(new Date(candidate.maxModificationDate) < limit).toBe(true)
+    // Active and archived files alike.
+    const archivedById = new Map(db.clients.map((client) => [client.id, client.isArchived]))
+    expect(new Set(candidates.map((candidate) => archivedById.get(candidate.id)))).toEqual(new Set([true, false]))
   })
 
   it('deletes everything attached to a client', () => {
