@@ -36,7 +36,7 @@ const EditorHeader = ({ form, tab, onTabChange, backPath, backState }: EditorHea
         <Button
           href={backPath}
           state={backState}
-          startIcon={<ArrowLeft size={18} />}
+          startIcon={<ArrowLeft />}
           sx={{ gridArea: 'back', justifySelf: 'start', mt: { sm: 1 } }}
         >
           {t('common.back')}
@@ -46,7 +46,6 @@ const EditorHeader = ({ form, tab, onTabChange, backPath, backState }: EditorHea
           name="name"
           label={t('formTemplates.editor.name')}
           required
-          fullWidth
           sx={{ gridArea: 'name' }}
           slotProps={{ htmlInput: { sx: { typography: 'h2' } } }}
         />

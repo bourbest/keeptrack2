@@ -34,7 +34,7 @@ const ControlledRichText = <T extends FieldValues>({
   const isDisabled = disabled ?? field.disabled
 
   return (
-    <FormControl fullWidth error={!!error} required={required} disabled={isDisabled}>
+    <FormControl error={!!error} required={required} disabled={isDisabled}>
       <FormLabel sx={{ mb: 0.5 }}>{label}</FormLabel>
       <Suspense fallback={<Skeleton variant="rounded" height={minHeight + TOOLBAR_HEIGHT} />}>
         <RichTextEditor

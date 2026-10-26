@@ -2,22 +2,23 @@ import {
   Box,
   Button,
   Checkbox,
-  IconButton,
   Link,
-  Paper,
   Skeleton,
   Stack,
-  Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
-  Tooltip,
   Typography,
 } from '@mui/material'
 import { useGetNotificationCounts } from '@src/api/notification-api'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
+import TooltipIconButton from '@src/components/Layout/TooltipIconButton'
+import EmptyState from '@src/components/Table/EmptyState'
+import SelectionToolbar from '@src/components/Table/SelectionToolbar'
+import TableCard from '@src/components/Table/TableCard'
+import { FROM_SM } from '@src/components/Table/table-cell-display'
+import { useSelection } from '@src/components/Table/useSelection'
 import { useFormatDay } from '@src/hooks/useFormatDay'
 import { useRouteParam } from '@src/hooks/useRouteParam'
 import { Download, Pencil, Trash2, Upload } from 'lucide-react'
@@ -32,8 +33,6 @@ import {
   useOpenFileAsRead,
 } from './ClientFilesTab-hooks'
 import NotificationChip from './components/NotificationChip'
-import SelectionToolbar from '@src/components/Table/SelectionToolbar'
-import { useSelection } from '@src/components/Table/useSelection'
 
 /** The files attached to the client file: added by picking or dropping them, opened, renamed, deleted. */
 const ClientFilesTab = () => {
@@ -73,7 +72,7 @@ const ClientFilesTab = () => {
         }}
       >
         <Typography color="text.secondary">{t('clients.files.dropHint')}</Typography>
-        <Button variant="contained" startIcon={<Upload size={18} />} onClick={() => inputRef.current?.click()}>
+        <Button variant="contained" startIcon={<Upload />} onClick={() => inputRef.current?.click()}>
           {t('clients.files.add')}
         </Button>
         <input
@@ -90,12 +89,10 @@ const ClientFilesTab = () => {
       </Box>
 
       {files.length === 0 ? (
-        <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
-          {t('clients.files.empty')}
-        </Typography>
+        <EmptyState>{t('clients.files.empty')}</EmptyState>
       ) : (
-        <Paper variant="outlined">
-          {selection.selectedIds.size > 0 && (
+        <TableCard
+          toolbar={
             <SelectionToolbar count={selection.selectedIds.size}>
               <Button
                 size="small"
@@ -115,75 +112,52 @@ const ClientFilesTab = () => {
                 {t('common.delete')}
               </Button>
             </SelectionToolbar>
-          )}
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell padding="checkbox">
-                    <Checkbox
-                      checked={selection.isAllSelected}
-                      indeterminate={selection.selectedIds.size > 0 && !selection.isAllSelected}
-                      onChange={selection.toggleAll}
-                      slotProps={{ input: { 'aria-label': t('clients.files.selectAll') } }}
-                    />
-                  </TableCell>
-                  <TableCell>{t('clients.files.date')}</TableCell>
-                  <TableCell>{t('clients.files.name')}</TableCell>
-                  <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{t('clients.files.addedBy')}</TableCell>
-                  <TableCell />
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {files.map((file) => {
-                  const isSelected = selection.selectedIds.has(file.id)
-                  return (
-                    <TableRow key={file.id} hover selected={isSelected}>
-                      <TableCell padding="checkbox">
-                        <Checkbox
-                          checked={isSelected}
-                          onChange={() => selection.toggle(file.id)}
-                          slotProps={{ input: { 'aria-label': t('clients.files.select', { name: file.name }) } }}
-                        />
-                      </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <Link component="button" type="button" onClick={() => onOpen(file)}>
-                          {formatDay(file.documentDate)}
-                        </Link>
-                      </TableCell>
-                      <TableCell sx={{ overflowWrap: 'anywhere' }}>
-                        {/* Under the name: the actions column has no room for it on a phone. */}
-                        <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
-                          <Link component="button" type="button" onClick={() => onOpen(file)}>
-                            {file.name}
-                          </Link>
-                          <NotificationChip targetId={file.id} notifications={counts?.byTarget.get(file.id)} />
-                        </Stack>
-                      </TableCell>
-                      <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{file.authorName}</TableCell>
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                        <Tooltip title={t('common.edit')}>
-                          <IconButton size="small" onClick={() => void editFiles([file])} aria-label={t('common.edit')}>
-                            <Pencil size={16} />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title={t('clients.files.download')}>
-                          <IconButton
-                            size="small"
-                            onClick={() => onDownload(file)}
-                            aria-label={t('clients.files.download')}
-                          >
-                            <Download size={16} />
-                          </IconButton>
-                        </Tooltip>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Paper>
+          }
+        >
+          <TableHead>
+            <TableRow>
+              <TableCell padding="checkbox">
+                <Checkbox {...selection.allCheckboxProps(t('clients.files.selectAll'))} />
+              </TableCell>
+              <TableCell>{t('clients.files.date')}</TableCell>
+              <TableCell>{t('clients.files.name')}</TableCell>
+              <TableCell sx={FROM_SM}>{t('clients.files.addedBy')}</TableCell>
+              <TableCell />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {files.map((file) => (
+              <TableRow key={file.id} hover selected={selection.selectedIds.has(file.id)}>
+                <TableCell padding="checkbox">
+                  <Checkbox {...selection.rowCheckboxProps(file.id, t('clients.files.select', { name: file.name }))} />
+                </TableCell>
+                <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                  <Link component="button" type="button" onClick={() => onOpen(file)}>
+                    {formatDay(file.documentDate)}
+                  </Link>
+                </TableCell>
+                <TableCell sx={{ overflowWrap: 'anywhere' }}>
+                  {/* Under the name: the actions column has no room for it on a phone. */}
+                  <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+                    <Link component="button" type="button" onClick={() => onOpen(file)}>
+                      {file.name}
+                    </Link>
+                    <NotificationChip targetId={file.id} notifications={counts?.byTarget.get(file.id)} />
+                  </Stack>
+                </TableCell>
+                <TableCell sx={FROM_SM}>{file.authorName}</TableCell>
+                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                  <TooltipIconButton title={t('common.edit')} size="small" onClick={() => void editFiles([file])}>
+                    <Pencil size={16} />
+                  </TooltipIconButton>
+                  <TooltipIconButton title={t('clients.files.download')} size="small" onClick={() => onDownload(file)}>
+                    <Download size={16} />
+                  </TooltipIconButton>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </TableCard>
       )}
     </Stack>
   )

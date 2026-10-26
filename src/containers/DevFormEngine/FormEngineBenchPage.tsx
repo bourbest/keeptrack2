@@ -32,7 +32,6 @@ const FormEngineBenchPage = () => {
           <Grid size={{ xs: 12, lg: 7 }}>
             <TextField
               select
-              fullWidth
               label={t('devFormEngine.template')}
               value={template.id}
               onChange={(event) => select(event.target.value)}

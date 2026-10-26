@@ -1,7 +1,8 @@
-import { Grid, Paper } from '@mui/material'
 import { useChangePassword } from '@src/api/auth-api'
 import ControlledTextField from '@src/components/Form/ControlledTextField'
+import FieldGrid, { FULL_ROW } from '@src/components/Form/FieldGrid'
 import FormContainer from '@src/components/Form/FormContainer'
+import FormSection from '@src/components/Form/FormSection'
 import { useDependentValidation } from '@src/components/Form/useDependentValidation'
 import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -12,43 +13,35 @@ const PasswordFields = ({ form }: { form: UseFormReturn<ChangePasswordSchemaType
   useDependentValidation(form, 'newPassword', 'confirmPassword')
 
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
-      <Grid container spacing={2}>
-        <Grid size={12}>
-          <ControlledTextField
-            control={form.control}
-            name="oldPassword"
-            type="password"
-            autoComplete="current-password"
-            label={t('profile.password.oldPassword')}
-            required
-            fullWidth
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <ControlledTextField
-            control={form.control}
-            name="newPassword"
-            type="password"
-            autoComplete="new-password"
-            label={t('profile.password.newPassword')}
-            required
-            fullWidth
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <ControlledTextField
-            control={form.control}
-            name="confirmPassword"
-            type="password"
-            autoComplete="new-password"
-            label={t('profile.password.confirmPassword')}
-            required
-            fullWidth
-          />
-        </Grid>
-      </Grid>
-    </Paper>
+    <FormSection>
+      <FieldGrid>
+        <ControlledTextField
+          control={form.control}
+          name="oldPassword"
+          type="password"
+          autoComplete="current-password"
+          label={t('profile.password.oldPassword')}
+          required
+          sx={FULL_ROW}
+        />
+        <ControlledTextField
+          control={form.control}
+          name="newPassword"
+          type="password"
+          autoComplete="new-password"
+          label={t('profile.password.newPassword')}
+          required
+        />
+        <ControlledTextField
+          control={form.control}
+          name="confirmPassword"
+          type="password"
+          autoComplete="new-password"
+          label={t('profile.password.confirmPassword')}
+          required
+        />
+      </FieldGrid>
+    </FormSection>
   )
 }
 

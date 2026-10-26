@@ -49,7 +49,6 @@ const TableRowsEditor = ({ form, path, kind }: TableRowsEditorProps) => {
                   name={editorPath(`${name}.${index}.label`)}
                   label={t('formTemplates.attributes.label')}
                   size="small"
-                  fullWidth
                 />
                 {kind === 'columns' && (
                   <ControlledNumberField
@@ -57,7 +56,6 @@ const TableRowsEditor = ({ form, path, kind }: TableRowsEditorProps) => {
                     name={editorPath(`${name}.${index}.width`)}
                     label={t('formTemplates.attributes.width')}
                     size="small"
-                    fullWidth
                     slotProps={{
                       htmlInput: { min: 1, step: 1 },
                       input: { endAdornment: <InputAdornment position="end">px</InputAdornment> },

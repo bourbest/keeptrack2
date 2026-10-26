@@ -24,7 +24,7 @@ const ClientNotesTab = () => {
   const newNoteButton = (
     <Button
       variant="contained"
-      startIcon={<Plus size={18} />}
+      startIcon={<Plus />}
       href={documentPaths.create(clientId, EVOLUTIVE_NOTE_FORM_ID)}
       state={fromHere}
     >

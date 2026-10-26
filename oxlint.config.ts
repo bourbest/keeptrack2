@@ -294,6 +294,8 @@ export default defineConfig({
     'import-js/no-extraneous-dependencies': 'error',
     'import-js/no-restricted-paths': ['error', { basePath: import.meta.dirname, zones: boundaryZones }],
     'keeptrack/no-spinner-in-button': 'error',
+    'keeptrack/no-theme-default-prop': 'error',
+    'keeptrack/prefer-tooltip-icon-button': 'error',
   },
   overrides: [
     {

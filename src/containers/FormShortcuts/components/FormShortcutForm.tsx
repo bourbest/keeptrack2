@@ -1,10 +1,12 @@
-import { Grid, Skeleton } from '@mui/material'
+import { Skeleton } from '@mui/material'
 import { useGetFormShortcuts, useSaveFormShortcut } from '@src/api/form-shortcut-api'
 import { useGetFormTemplates } from '@src/api/form-template-api'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import ControlledSelect from '@src/components/Form/ControlledSelect'
 import ControlledTextField from '@src/components/Form/ControlledTextField'
+import FieldGrid, { FULL_ROW } from '@src/components/Form/FieldGrid'
 import FormContainer from '@src/components/Form/FormContainer'
+import FormSection from '@src/components/Form/FormSection'
 import type { FormShortcut } from '@src/types/form-shortcut'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -54,24 +56,20 @@ const FormShortcutForm = ({ shortcut }: { shortcut?: FormShortcut }) => {
       }}
     >
       {({ control }) => (
-        <Grid container spacing={2}>
-          <Grid size={12}>
+        <FormSection>
+          <FieldGrid>
             <ControlledSelect
               control={control}
               name="formTemplateId"
               label={t('formShortcuts.template')}
               options={templateOptions}
               required
-              fullWidth
+              sx={FULL_ROW}
             />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
             <ControlledTextField control={control} name="labels.fr" label={t('formShortcuts.labelFr')} required />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
             <ControlledTextField control={control} name="labels.en" label={t('formShortcuts.labelEn')} required />
-          </Grid>
-        </Grid>
+          </FieldGrid>
+        </FormSection>
       )}
     </FormContainer>
   )

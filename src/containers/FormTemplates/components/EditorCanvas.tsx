@@ -63,12 +63,7 @@ const EditorCanvas = ({ grids, selectedId, idsInError, reveal, previewControl, a
           ))}
         </CanvasSection>
       ))}
-      <Button
-        variant="outlined"
-        startIcon={<Plus size={18} />}
-        onClick={actions.addSection}
-        sx={{ alignSelf: 'flex-start' }}
-      >
+      <Button variant="outlined" startIcon={<Plus />} onClick={actions.addSection} sx={{ alignSelf: 'flex-start' }}>
         {t('formTemplates.canvas.addSection')}
       </Button>
     </Stack>

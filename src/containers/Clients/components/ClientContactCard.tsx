@@ -13,7 +13,7 @@ const IconLine = ({ icon: Icon, label, children }: { icon: LucideIcon; label?: s
   <Stack direction="row" spacing={1}>
     <Tooltip title={label}>
       <Box role={label ? 'img' : undefined} sx={{ color: 'text.secondary', display: 'flex', pt: '1px' }}>
-        <Icon size={18} />
+        <Icon />
       </Box>
     </Tooltip>
     <Typography component="div" sx={{ overflowWrap: 'anywhere' }}>

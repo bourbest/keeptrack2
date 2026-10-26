@@ -3,22 +3,21 @@ import {
   Button,
   Checkbox,
   Chip,
-  Paper,
   Skeleton,
   Stack,
-  Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
-  Typography,
 } from '@mui/material'
 import { useGetAccount, useGetBlockedFiles } from '@src/api/account-api'
 import { useClientChoiceLabel } from '@src/components/Client/useClientChoiceLabel'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import PageContainer from '@src/components/Layout/PageContainer'
+import EmptyState from '@src/components/Table/EmptyState'
 import SelectionToolbar from '@src/components/Table/SelectionToolbar'
+import TableCard from '@src/components/Table/TableCard'
+import { FROM_MD, FROM_SM } from '@src/components/Table/table-cell-display'
 import { useSelection } from '@src/components/Table/useSelection'
 import { useBackPath } from '@src/hooks/useBackPath'
 import { useRouteParam } from '@src/hooks/useRouteParam'
@@ -55,15 +54,10 @@ const AccountBlockedFilesPage = () => {
       subtitle={account && `${account.firstName} ${account.lastName}`}
       actions={
         <>
-          <Button startIcon={<ArrowLeft size={18} />} href={backPath} state={backState}>
+          <Button startIcon={<ArrowLeft />} href={backPath} state={backState}>
             {t('common.back')}
           </Button>
-          <Button
-            variant="contained"
-            startIcon={<Plus size={18} />}
-            disabled={!blockedFiles}
-            onClick={() => void onBlock()}
-          >
+          <Button variant="contained" startIcon={<Plus />} disabled={!blockedFiles} onClick={() => void onBlock()}>
             {t('blockedFiles.add')}
           </Button>
         </>
@@ -74,14 +68,10 @@ const AccountBlockedFilesPage = () => {
       </Alert>
       {error && <ErrorAlert error={error} withTitle onRetry={() => void refetch()} />}
       {isPending && <Skeleton variant="rounded" height={240} />}
-      {blockedFiles?.length === 0 && (
-        <Typography color="text.secondary" sx={{ py: 6, textAlign: 'center' }}>
-          {t('blockedFiles.empty')}
-        </Typography>
-      )}
+      {blockedFiles?.length === 0 && <EmptyState>{t('blockedFiles.empty')}</EmptyState>}
       {!!blockedFiles?.length && (
-        <Paper variant="outlined">
-          {selection.selectedIds.size > 0 && (
+        <TableCard
+          toolbar={
             <SelectionToolbar count={selection.selectedIds.size}>
               <Button
                 size="small"
@@ -92,66 +82,51 @@ const AccountBlockedFilesPage = () => {
                 {t('blockedFiles.unblock')}
               </Button>
             </SelectionToolbar>
-          )}
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
+          }
+        >
+          <TableHead>
+            <TableRow>
+              <TableCell padding="checkbox">
+                <Checkbox {...selection.allCheckboxProps(t('blockedFiles.selectAll'))} />
+              </TableCell>
+              <TableCell>{t('clients.firstName')}</TableCell>
+              <TableCell>{t('clients.lastName')}</TableCell>
+              <TableCell sx={FROM_SM}>{t('clients.type')}</TableCell>
+              <TableCell sx={FROM_MD}>{t('blockedFiles.address')}</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {blockedFiles.map(({ id, client }) => {
+              const name = client
+                ? `${client.values.firstName} ${client.values.lastName}`
+                : t('blockedFiles.deletedFile')
+              return (
+                <TableRow key={id} hover selected={selection.selectedIds.has(id)}>
                   <TableCell padding="checkbox">
-                    <Checkbox
-                      checked={selection.isAllSelected}
-                      indeterminate={selection.selectedIds.size > 0 && !selection.isAllSelected}
-                      onChange={selection.toggleAll}
-                      slotProps={{ input: { 'aria-label': t('blockedFiles.selectAll') } }}
-                    />
+                    <Checkbox {...selection.rowCheckboxProps(id, t('blockedFiles.select', { name }))} />
                   </TableCell>
-                  <TableCell>{t('clients.firstName')}</TableCell>
-                  <TableCell>{t('clients.lastName')}</TableCell>
-                  <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{t('clients.type')}</TableCell>
-                  <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>{t('blockedFiles.address')}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {blockedFiles.map(({ id, client }) => {
-                  const selected = selection.selectedIds.has(id)
-                  const name = client
-                    ? `${client.values.firstName} ${client.values.lastName}`
-                    : t('blockedFiles.deletedFile')
-                  return (
-                    <TableRow key={id} hover selected={selected}>
-                      <TableCell padding="checkbox">
-                        <Checkbox
-                          checked={selected}
-                          onChange={() => selection.toggle(id)}
-                          slotProps={{ input: { 'aria-label': t('blockedFiles.select', { name }) } }}
-                        />
+                  {client ? (
+                    <>
+                      <TableCell>{client.values.firstName}</TableCell>
+                      <TableCell>
+                        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                          <span>{client.values.lastName}</span>
+                          {client.isArchived && <Chip size="small" label={t('blockedFiles.archived')} />}
+                        </Stack>
                       </TableCell>
-                      {client ? (
-                        <>
-                          <TableCell>{client.values.firstName}</TableCell>
-                          <TableCell>
-                            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                              <span>{client.values.lastName}</span>
-                              {client.isArchived && <Chip size="small" label={t('blockedFiles.archived')} />}
-                            </Stack>
-                          </TableCell>
-                          <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
-                            {choiceLabel('clientTypeId', client.values.clientTypeId)}
-                          </TableCell>
-                          <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>{address(client)}</TableCell>
-                        </>
-                      ) : (
-                        <TableCell colSpan={4} sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
-                          {t('blockedFiles.deletedFile')}
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Paper>
+                      <TableCell sx={FROM_SM}>{choiceLabel('clientTypeId', client.values.clientTypeId)}</TableCell>
+                      <TableCell sx={FROM_MD}>{address(client)}</TableCell>
+                    </>
+                  ) : (
+                    <TableCell colSpan={4} sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                      {t('blockedFiles.deletedFile')}
+                    </TableCell>
+                  )}
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </TableCard>
       )}
     </PageContainer>
   )

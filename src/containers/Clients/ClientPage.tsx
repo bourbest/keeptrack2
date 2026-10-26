@@ -29,7 +29,7 @@ const ClientPage = () => {
   const fromHere = useFromHere()
 
   const backButton = (
-    <Button variant="outlined" startIcon={<ArrowLeft size={18} />} href={backPath} state={backState}>
+    <Button variant="outlined" startIcon={<ArrowLeft />} href={backPath} state={backState}>
       {t('common.back')}
     </Button>
   )
@@ -56,23 +56,13 @@ const ClientPage = () => {
           {hasPermission('clientFiles.readContent') && (
             <>
               <FollowButton clientId={clientId} />
-              <Button
-                variant="outlined"
-                startIcon={<Printer size={18} />}
-                href={clientPaths.print(clientId)}
-                state={fromHere}
-              >
+              <Button variant="outlined" startIcon={<Printer />} href={clientPaths.print(clientId)} state={fromHere}>
                 {t('clients.print.action')}
               </Button>
             </>
           )}
           {/* The file's own `from` goes along: after the save, its back button still returns there. */}
-          <Button
-            variant="contained"
-            startIcon={<Pencil size={18} />}
-            href={clientPaths.edit(clientId)}
-            state={fromState}
-          >
+          <Button variant="contained" startIcon={<Pencil />} href={clientPaths.edit(clientId)} state={fromState}>
             {t('common.edit')}
           </Button>
         </>

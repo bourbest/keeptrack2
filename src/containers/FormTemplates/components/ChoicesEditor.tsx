@@ -42,7 +42,6 @@ const ChoicesEditor = ({ form, path, locked }: ChoicesEditorProps) => {
                   label={t('formTemplates.attributes.labelFr')}
                   required
                   size="small"
-                  fullWidth
                 />
                 <ControlledTextField
                   control={form.control}
@@ -50,7 +49,6 @@ const ChoicesEditor = ({ form, path, locked }: ChoicesEditorProps) => {
                   label={t('formTemplates.attributes.labelEn')}
                   required
                   size="small"
-                  fullWidth
                 />
                 {!locked && (
                   <ControlledCheckbox

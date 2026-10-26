@@ -19,7 +19,7 @@ export const useLinkDialog = (editor: Editor) => {
       successMessage: false,
       onSubmit: () => {},
       children: ({ control }) => (
-        <ControlledTextField control={control} name="url" label={t('richText.linkUrl')} fullWidth autoFocus />
+        <ControlledTextField control={control} name="url" label={t('richText.linkUrl')} autoFocus />
       ),
     })
     if (!values) return

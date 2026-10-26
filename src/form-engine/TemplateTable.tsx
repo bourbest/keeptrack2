@@ -30,7 +30,6 @@ const TemplateTable = ({ field, renderCell }: TemplateTableProps) => {
       )}
       <TableContainer>
         <Table
-          size="small"
           // In a collapsed table, the last row's (paler) cell border wins over the table's: removed so the frame closes.
           sx={{ border: 1, borderColor: 'divider', '& tbody tr:last-child > *': { borderBottom: 0 } }}
         >

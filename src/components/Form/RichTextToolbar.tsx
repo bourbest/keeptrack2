@@ -1,4 +1,5 @@
-import { Divider, IconButton, Stack, Tooltip } from '@mui/material'
+import { Divider, Stack } from '@mui/material'
+import TooltipIconButton from '@src/components/Layout/TooltipIconButton'
 import { useEditorState, type Editor } from '@tiptap/react'
 import {
   Bold,
@@ -26,22 +27,18 @@ interface ToolbarButtonProps {
 }
 
 const ToolbarButton = ({ label, icon: Icon, active, disabled, onClick }: ToolbarButtonProps) => (
-  <Tooltip title={label}>
-    <span>
-      <IconButton
-        size="small"
-        aria-label={label}
-        aria-pressed={active}
-        color={active ? 'primary' : 'default'}
-        disabled={disabled}
-        // Keeps the editor's selection.
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={onClick}
-      >
-        <Icon size={16} />
-      </IconButton>
-    </span>
-  </Tooltip>
+  <TooltipIconButton
+    title={label}
+    size="small"
+    aria-pressed={active}
+    color={active ? 'primary' : 'default'}
+    disabled={disabled}
+    // Keeps the editor's selection.
+    onMouseDown={(event) => event.preventDefault()}
+    onClick={onClick}
+  >
+    <Icon size={16} />
+  </TooltipIconButton>
 )
 
 /** The old Quill toolbar: marks, lists, indent, link, clear. */

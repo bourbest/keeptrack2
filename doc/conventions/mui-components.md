@@ -1,12 +1,31 @@
 # MUI components
 
-**When to read:** rendering a link with an MUI component, writing a component that wraps an MUI button, or styling a page for print.
+**When to read:** rendering a link with an MUI component, a list or a table, a form section, an icon button with a tooltip, writing a component that wraps an MUI component, or styling a page for print.
 
 ## Rules
 
+### Style in the theme, composition in a component
+
+- A style or prop that every instance repeats goes in the theme (`src/theme/components.ts`: `defaultProps`, `styleOverrides`), never in a wrapper. Already there: `size="small"` on `Table`, `TextField`, `FormControl`; `fullWidth` on the fields; outlined `Card`. Don't repeat them (`keeptrack/no-theme-default-prop`).
+- Icons are 18 px through `LucideProvider` (`main.tsx`): no `size` except `16` in a `size="small"` button.
+- No wrapper around a single MUI component just to fix its style (`AppButton`, `AppTypography`): it duplicates the MUI API and breaks the `href` overloads. An app component exists only for an assembly repeated as is:
+
+| Component                                               | For                                                                                                          |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `Layout/TooltipIconButton`                              | An icon button with a tooltip; a string `title` is its `aria-label` (`keeptrack/prefer-tooltip-icon-button`) |
+| `Table/TableCard`                                       | A table in an outlined paper: `toolbar` (`SelectionToolbar`), `pagination`, `sticky` header and pagination   |
+| `Table/SelectionToolbar`                                | Above a table: the checked count and its actions; renders nothing at 0                                       |
+| `useSelection` → `allCheckboxProps`, `rowCheckboxProps` | Spread on the header's and a row's `Checkbox`; an unselectable row is disabled                               |
+| `Table/ListFilters`                                     | Above a list: search field (clear button, focus kept) and the active / archived toggle                       |
+| `Table/EmptyState`                                      | In place of an empty list or table                                                                           |
+| `Table/table-cell-display`                              | `FROM_SM`, `FROM_MD`, `PHONE_ONLY`: a responsive column's cells                                              |
+| `Form/FormSection`, `Form/FieldGrid`                    | A form block (outlined paper, `h2`); fields two per row from `sm` (`FULL_ROW` for a whole row)               |
+
+### Links and button wrappers
+
 - Links use `href` on the MUI component (`Button`, `IconButton`, `ListItemButton`, `Tab`, `Link`). The theme registers `LinkComponent` (`src/theme/LinkComponent.tsx`), which renders a router `Link`. External URLs (`https:`, `mailto:`…) and rendering outside the router (the last-resort error page) fall back to a plain `<a>`.
 - Never `component={RouterLink}` / `component={NavLink}` on MUI components. Mark the current item with `selected` and `aria-current="page"`.
-- A wrapper around an MUI button (e.g. `TooltipIconButton`) keeps both the button and the `href` overloads:
+- A wrapper around an MUI button (e.g. `TooltipIconButton`, the reference) keeps both the button and the `href` overloads:
   - wrapper-only props selected with `Pick<TooltipProps, …>` (not `Omit`, which drags in `div` handlers);
   - a public `XTypeMap` built on the base `TypeMap`, and `XProps` built on the base `Props`;
   - `ref` received as a prop (React 19), typed `HTMLElement` since the node can be an `<a>`; no `forwardRef`;
@@ -44,4 +63,4 @@
 
 ## Source
 
-Adapted from `react-mui-button-wrappers` (continuousai catalog). Deviations (`ref` as a prop, no barrel): see `doc/plan/step-0.6.md` (journal). The wrapper typing without `forwardRef` under MUI 9 is to be checked by a mini-spike with the first wrapper (step 4).
+Adapted from `react-mui-button-wrappers` (continuousai catalog). Deviations (`ref` as a prop, no barrel): see `doc/plan/step-0.6.md` (journal). The wrapper typing without `forwardRef` type-checks under MUI 9 (`TooltipIconButton`, `href` and `state` included).

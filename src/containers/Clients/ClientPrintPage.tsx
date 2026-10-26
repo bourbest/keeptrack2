@@ -27,10 +27,10 @@ const ClientPrintPage = () => {
 
   const actions = (
     <>
-      <Button variant="outlined" startIcon={<ArrowLeft size={18} />} href={backPath} state={backState}>
+      <Button variant="outlined" startIcon={<ArrowLeft />} href={backPath} state={backState}>
         {t('common.back')}
       </Button>
-      <Button variant="contained" startIcon={<Printer size={18} />} disabled={!isReady} onClick={() => window.print()}>
+      <Button variant="contained" startIcon={<Printer />} disabled={!isReady} onClick={() => window.print()}>
         {t('clients.print.action')}
       </Button>
     </>

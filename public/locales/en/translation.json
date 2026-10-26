@@ -36,7 +36,10 @@
     "notAvailable": "N/A",
     "delete": "Delete",
     "selected_one": "{{count}} item selected",
-    "selected_other": "{{count}} items selected"
+    "selected_other": "{{count}} items selected",
+    "clearSearch": "Clear search",
+    "activeView": "Active",
+    "archivedView": "Archived"
   },
   "login": {
     "title": "Sign in",
@@ -106,10 +109,7 @@
       "create": "New client file",
       "export": "Export active clients",
       "search": "Search by first and last name",
-      "clearSearch": "Clear search",
       "view": "Files shown",
-      "active": "Active",
-      "archivedView": "Archived",
       "selectAll": "Select all on this page",
       "select": "Select {{name}}",
       "selected_one": "{{count}} file selected",
@@ -275,8 +275,18 @@
     "markAsRead": "Mark as read",
     "unread_one": "{{count}} unread notification",
     "unread_other": "{{count}} unread notifications",
-    "created": { "note": "New", "document": "New", "file": "New", "link": "New" },
-    "modified": { "note": "Updated", "document": "Updated", "file": "Updated", "link": "Updated" }
+    "created": {
+      "note": "New",
+      "document": "New",
+      "file": "New",
+      "link": "New"
+    },
+    "modified": {
+      "note": "Updated",
+      "document": "Updated",
+      "file": "Updated",
+      "link": "Updated"
+    }
   },
   "formTemplates": {
     "errors": {
@@ -294,10 +304,7 @@
     "list": {
       "create": "New template",
       "search": "Search by name",
-      "clearSearch": "Clear search",
       "view": "Templates shown",
-      "active": "Active",
-      "archivedView": "Archived",
       "name": "Name",
       "selectAll": "Select all on this page",
       "select": "Select {{name}}",
@@ -428,10 +435,7 @@
     "list": {
       "create": "New account",
       "search": "Search by first and last name",
-      "clearSearch": "Clear the search",
       "view": "Accounts shown",
-      "active": "Active",
-      "archivedView": "Archived",
       "selectAll": "Select all on the page",
       "select": "Select {{name}}",
       "selfNotSelectable": "You cannot archive your own account",

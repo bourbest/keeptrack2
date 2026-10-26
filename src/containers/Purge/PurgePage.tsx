@@ -1,20 +1,11 @@
-import {
-  Button,
-  Link,
-  Paper,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material'
+import { Button, Link, Skeleton, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import { useGetPurgeCandidates } from '@src/api/client-api'
 import { useClientChoiceLabel } from '@src/components/Client/useClientChoiceLabel'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import PageContainer from '@src/components/Layout/PageContainer'
+import EmptyState from '@src/components/Table/EmptyState'
+import TableCard from '@src/components/Table/TableCard'
+import { FROM_SM } from '@src/components/Table/table-cell-display'
 import { clientPaths } from '@src/containers/Clients/client-paths'
 import { useFromHere } from '@src/hooks/useBackPath'
 import { useFormatDay } from '@src/hooks/useFormatDay'
@@ -46,7 +37,7 @@ const PurgePage = () => {
         <Button
           variant="contained"
           color="error"
-          startIcon={<Trash2 size={18} />}
+          startIcon={<Trash2 />}
           disabled={count === 0}
           loading={purge.isPurging}
           onClick={() => void purge.onPurge()}
@@ -59,50 +50,40 @@ const PurgePage = () => {
       {purge.error && <ErrorAlert error={purge.error} withTitle />}
       {error && <ErrorAlert error={error} withTitle onRetry={() => void refetch()} />}
       {isPending && <Skeleton variant="rounded" height={240} />}
-      {candidates?.length === 0 && (
-        <Typography color="text.secondary" sx={{ py: 6, textAlign: 'center' }}>
-          {t('purge.empty')}
-        </Typography>
-      )}
+      {candidates?.length === 0 && <EmptyState>{t('purge.empty')}</EmptyState>}
       {!!candidates?.length && (
         <>
           <Typography variant="subtitle2" sx={{ mb: 1 }}>
             {t('purge.count', { count })}
           </Typography>
-          <Paper variant="outlined">
-            <TableContainer>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>{t('clients.firstName')}</TableCell>
-                    <TableCell>{t('clients.lastName')}</TableCell>
-                    <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{t('clients.type')}</TableCell>
-                    <TableCell>{t('purge.lastModified')}</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {candidates.map((candidate) => (
-                    <TableRow key={candidate.id} hover>
-                      <TableCell>
-                        <Link href={clientPaths.detail(candidate.id)} state={fromHere}>
-                          {candidate.firstName}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link href={clientPaths.detail(candidate.id)} state={fromHere}>
-                          {candidate.lastName}
-                        </Link>
-                      </TableCell>
-                      <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
-                        {choiceLabel('clientTypeId', candidate.clientTypeId)}
-                      </TableCell>
-                      <TableCell>{formatDay(toDateOnly(candidate.lastModifiedOn))}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Paper>
+          <TableCard>
+            <TableHead>
+              <TableRow>
+                <TableCell>{t('clients.firstName')}</TableCell>
+                <TableCell>{t('clients.lastName')}</TableCell>
+                <TableCell sx={FROM_SM}>{t('clients.type')}</TableCell>
+                <TableCell>{t('purge.lastModified')}</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {candidates.map((candidate) => (
+                <TableRow key={candidate.id} hover>
+                  <TableCell>
+                    <Link href={clientPaths.detail(candidate.id)} state={fromHere}>
+                      {candidate.firstName}
+                    </Link>
+                  </TableCell>
+                  <TableCell>
+                    <Link href={clientPaths.detail(candidate.id)} state={fromHere}>
+                      {candidate.lastName}
+                    </Link>
+                  </TableCell>
+                  <TableCell sx={FROM_SM}>{choiceLabel('clientTypeId', candidate.clientTypeId)}</TableCell>
+                  <TableCell>{formatDay(toDateOnly(candidate.lastModifiedOn))}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </TableCard>
         </>
       )}
     </PageContainer>

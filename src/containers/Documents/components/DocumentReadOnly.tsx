@@ -36,7 +36,7 @@ const DocumentReadOnly = ({ template, document }: DocumentReadOnlyProps) => {
           />
         )}
       </Stack>
-      <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
+      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
         <TemplateView template={template} values={document.values} />
       </Paper>
     </Stack>

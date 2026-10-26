@@ -6,6 +6,7 @@ import {
   useRestoreClients,
 } from '@src/api/client-api'
 import { useConfirmDialog } from '@src/components/Dialog/useConfirmDialog'
+import { getCheckboxProps } from '@src/components/Table/useSelection'
 import { useDebouncedInput } from '@src/hooks/useDebouncedInput'
 import { useUrlFilters } from '@src/hooks/useUrlFilters'
 import type { Client } from '@src/types/client'
@@ -46,7 +47,6 @@ export const useClientList = () => {
     setPage,
     /** Changes with the view, the search and the page: the selection does not survive it. */
     scope: `${filters.archived}|${filters.search}|${filters.page}`,
-    pageCount,
     /** The query result as is (spreading it would subscribe to every field). */
     clients: query,
   }
@@ -75,8 +75,15 @@ export const useClientSelection = (clients: Client[], scope: string) => {
   )
 
   const clear = useCallback(() => setSelection({ scope, ids: NO_IDS }), [scope])
+  const state = { selectedIds, isAllSelected, toggle, toggleAll, clear }
 
-  return { selectedIds, isAllSelected, toggle, toggleAll, clear }
+  return {
+    ...state,
+    ...getCheckboxProps(
+      state,
+      clients.map((client) => client.id),
+    ),
+  }
 }
 
 /** Archive, restore and delete the selected clients (confirmed where it matters), and the export. */

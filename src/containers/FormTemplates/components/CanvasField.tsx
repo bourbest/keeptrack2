@@ -100,7 +100,7 @@ const CanvasField = ({
             aria-haspopup="menu"
             onClick={(event) => setMenuAnchor(event.currentTarget)}
           >
-            <EllipsisVertical size={18} />
+            <EllipsisVertical />
           </IconButton>
         ) : (
           <Tooltip title={t('formTemplates.canvas.systemField')}>
@@ -113,13 +113,13 @@ const CanvasField = ({
       <Menu anchorEl={menuAnchor} open={!!menuAnchor} onClose={closeMenu}>
         <MenuItem disabled={fieldIndex === 0} onClick={run(() => actions.moveFieldBy(field.id, -1))}>
           <ListItemIcon>
-            <ArrowUp size={18} />
+            <ArrowUp />
           </ListItemIcon>
           {t('formTemplates.canvas.moveUp')}
         </MenuItem>
         <MenuItem disabled={fieldIndex === fieldCount - 1} onClick={run(() => actions.moveFieldBy(field.id, 1))}>
           <ListItemIcon>
-            <ArrowDown size={18} />
+            <ArrowDown />
           </ListItemIcon>
           {t('formTemplates.canvas.moveDown')}
         </MenuItem>
@@ -129,7 +129,7 @@ const CanvasField = ({
           .map((index) => (
             <MenuItem key={index} onClick={run(() => actions.moveFieldToSection(field.id, index))}>
               <ListItemIcon>
-                <ArrowRight size={18} />
+                <ArrowRight />
               </ListItemIcon>
               {t('formTemplates.canvas.moveToSection', { number: index + 1 })}
             </MenuItem>
@@ -137,7 +137,7 @@ const CanvasField = ({
         <Divider />
         <MenuItem onClick={run(() => actions.deleteField(field.id))} sx={{ color: 'error.main' }}>
           <ListItemIcon sx={{ color: 'inherit' }}>
-            <Trash2 size={18} />
+            <Trash2 />
           </ListItemIcon>
           {t('common.delete')}
         </MenuItem>

@@ -36,7 +36,10 @@
     "notAvailable": "N/D",
     "delete": "Supprimer",
     "selected_one": "{{count}} élément sélectionné",
-    "selected_other": "{{count}} éléments sélectionnés"
+    "selected_other": "{{count}} éléments sélectionnés",
+    "clearSearch": "Effacer la recherche",
+    "activeView": "Actifs",
+    "archivedView": "Archivés"
   },
   "login": {
     "title": "Connexion",
@@ -106,10 +109,7 @@
       "create": "Créer un dossier",
       "export": "Exporter les clients actifs",
       "search": "Rechercher par prénom nom",
-      "clearSearch": "Effacer la recherche",
       "view": "Dossiers affichés",
-      "active": "Actifs",
-      "archivedView": "Archivés",
       "selectAll": "Tout sélectionner sur la page",
       "select": "Sélectionner {{name}}",
       "selected_one": "{{count}} dossier sélectionné",
@@ -275,8 +275,18 @@
     "markAsRead": "Marquer comme lu",
     "unread_one": "{{count}} notification non lue",
     "unread_other": "{{count}} notifications non lues",
-    "created": { "note": "Nouvelle", "document": "Nouveau", "file": "Nouveau", "link": "Nouveau" },
-    "modified": { "note": "Modifiée", "document": "Modifié", "file": "Modifié", "link": "Modifié" }
+    "created": {
+      "note": "Nouvelle",
+      "document": "Nouveau",
+      "file": "Nouveau",
+      "link": "Nouveau"
+    },
+    "modified": {
+      "note": "Modifiée",
+      "document": "Modifié",
+      "file": "Modifié",
+      "link": "Modifié"
+    }
   },
   "formTemplates": {
     "errors": {
@@ -294,10 +304,7 @@
     "list": {
       "create": "Nouveau modèle",
       "search": "Rechercher par nom",
-      "clearSearch": "Effacer la recherche",
       "view": "Modèles affichés",
-      "active": "Actifs",
-      "archivedView": "Archivés",
       "name": "Nom",
       "selectAll": "Tout sélectionner sur la page",
       "select": "Sélectionner {{name}}",
@@ -428,10 +435,7 @@
     "list": {
       "create": "Nouveau compte",
       "search": "Rechercher par prénom nom",
-      "clearSearch": "Effacer la recherche",
       "view": "Comptes affichés",
-      "active": "Actifs",
-      "archivedView": "Archivés",
       "selectAll": "Tout sélectionner sur la page",
       "select": "Sélectionner {{name}}",
       "selfNotSelectable": "Vous ne pouvez pas archiver votre propre compte",

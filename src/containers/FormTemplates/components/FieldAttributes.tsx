@@ -64,7 +64,6 @@ const FieldAttributes = ({ form, field, path }: FieldAttributesProps) => {
             name={at('labels.fr')}
             label={t('formTemplates.attributes.labelFr')}
             required={labelsRequired}
-            fullWidth
             slotProps={readOnly(field.lockLabels)}
           />
           <ControlledTextField
@@ -72,7 +71,6 @@ const FieldAttributes = ({ form, field, path }: FieldAttributesProps) => {
             name={at('labels.en')}
             label={t('formTemplates.attributes.labelEn')}
             required={labelsRequired}
-            fullWidth
             slotProps={readOnly(field.lockLabels)}
           />
         </>
@@ -93,7 +91,6 @@ const FieldAttributes = ({ form, field, path }: FieldAttributesProps) => {
           name={at('maxLength')}
           label={t('formTemplates.attributes.maxLength')}
           helperText={t('formTemplates.attributes.maxLengthHelp')}
-          fullWidth
           slotProps={{ htmlInput: { min: 1, max: 4096, step: 1, readOnly: field.lockMaxLength } }}
         />
       )}
@@ -104,7 +101,6 @@ const FieldAttributes = ({ form, field, path }: FieldAttributesProps) => {
           name={at('minHeight')}
           label={t('formTemplates.attributes.minHeight')}
           helperText={t('formTemplates.attributes.minHeightHelp')}
-          fullWidth
           slotProps={{ htmlInput: { min: 100, max: 1024, step: 1 } }}
         />
       )}
@@ -120,14 +116,12 @@ const FieldAttributes = ({ form, field, path }: FieldAttributesProps) => {
             control={control}
             name={at('minValue')}
             label={t('formTemplates.attributes.minValue')}
-            fullWidth
             disabled={field.lockMinValue}
           />
           <ControlledDateField
             control={control}
             name={at('maxValue')}
             label={t('formTemplates.attributes.maxValue')}
-            fullWidth
             disabled={field.lockMaxValue}
           />
         </>
@@ -139,7 +133,6 @@ const FieldAttributes = ({ form, field, path }: FieldAttributesProps) => {
           name={at('headerLevel')}
           label={t('formTemplates.attributes.headerLevel')}
           options={HEADER_LEVELS.map((level) => ({ value: level, label: String(level) }))}
-          fullWidth
         />
       )}
 

@@ -42,7 +42,7 @@ const ChoiceInput = ({ field, control }: ChoiceInputProps) => {
     case 'radio-list':
       return <ControlledRadioGroup {...common} options={getChoiceOptions(field.choices, selected, language)} />
     case 'combobox':
-      return <ControlledSelect {...common} fullWidth options={getComboboxOptions(field.choices, selected, language)} />
+      return <ControlledSelect {...common} options={getComboboxOptions(field.choices, selected, language)} />
   }
 }
 
@@ -59,7 +59,6 @@ const TemplateFieldInput = ({ field, control }: { field: FormField; control: Eng
           name={name}
           label={label(field.labels)}
           required={field.required}
-          fullWidth
           slotProps={{ htmlInput: { maxLength: field.maxLength ?? undefined } }}
         />
       )
@@ -70,7 +69,6 @@ const TemplateFieldInput = ({ field, control }: { field: FormField; control: Eng
           name={name}
           label={label(field.labels)}
           required={field.required}
-          fullWidth
           multiline
           slotProps={{
             htmlInput: {
@@ -105,7 +103,6 @@ const TemplateFieldInput = ({ field, control }: { field: FormField; control: Eng
           required={field.required}
           min={field.minValue}
           max={field.maxValue}
-          fullWidth
         />
       )
     case 'address':
@@ -119,7 +116,6 @@ const TemplateFieldInput = ({ field, control }: { field: FormField; control: Eng
               control={control}
               name={pathOf(`${name}.${line.id}.${column.id}`)}
               multiline
-              fullWidth
               size="small"
               slotProps={{ htmlInput: { 'aria-label': `${line.label} — ${column.label}` } }}
             />

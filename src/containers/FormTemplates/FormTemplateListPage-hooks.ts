@@ -44,7 +44,6 @@ export const useFormTemplateList = () => {
     setArchived,
     setPage,
     totalCount: matching?.length,
-    pageCount,
     items,
     /** The query result as is (spreading it would subscribe to every field). */
     templates: query,

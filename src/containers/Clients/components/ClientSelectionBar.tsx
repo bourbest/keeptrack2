@@ -1,4 +1,5 @@
-import { Button, Stack, Toolbar, Typography } from '@mui/material'
+import { Button } from '@mui/material'
+import SelectionToolbar from '@src/components/Table/SelectionToolbar'
 import { Archive, ArchiveRestore, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -17,30 +18,22 @@ const ClientSelectionBar = ({ count, archived, disabled, onArchive, onRestore, o
   const { t } = useTranslation()
 
   return (
-    <Toolbar
-      variant="dense"
-      sx={{ gap: 2, bgcolor: 'action.selected', borderBottom: 1, borderColor: 'divider', flexWrap: 'wrap' }}
-    >
-      <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
-        {t('clients.list.selected', { count })}
-      </Typography>
-      <Stack direction="row" spacing={1}>
-        {archived ? (
-          <>
-            <Button size="small" startIcon={<ArchiveRestore size={16} />} disabled={disabled} onClick={onRestore}>
-              {t('clients.list.restore')}
-            </Button>
-            <Button size="small" color="error" startIcon={<Trash2 size={16} />} disabled={disabled} onClick={onDelete}>
-              {t('clients.list.delete')}
-            </Button>
-          </>
-        ) : (
-          <Button size="small" startIcon={<Archive size={16} />} disabled={disabled} onClick={onArchive}>
-            {t('clients.list.archive')}
+    <SelectionToolbar count={count} label={t('clients.list.selected', { count })}>
+      {archived ? (
+        <>
+          <Button size="small" startIcon={<ArchiveRestore size={16} />} disabled={disabled} onClick={onRestore}>
+            {t('clients.list.restore')}
           </Button>
-        )}
-      </Stack>
-    </Toolbar>
+          <Button size="small" color="error" startIcon={<Trash2 size={16} />} disabled={disabled} onClick={onDelete}>
+            {t('clients.list.delete')}
+          </Button>
+        </>
+      ) : (
+        <Button size="small" startIcon={<Archive size={16} />} disabled={disabled} onClick={onArchive}>
+          {t('clients.list.archive')}
+        </Button>
+      )}
+    </SelectionToolbar>
   )
 }
 

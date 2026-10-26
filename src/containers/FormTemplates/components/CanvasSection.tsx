@@ -1,4 +1,5 @@
-import { Box, ButtonBase, Grid, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material'
+import { Box, ButtonBase, Grid, IconButton, Paper, Stack, Typography } from '@mui/material'
+import TooltipIconButton from '@src/components/Layout/TooltipIconButton'
 import type { FormGrid } from '@src/types/form-template'
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
@@ -58,7 +59,7 @@ const CanvasSection = ({ grid, index, count, selected, inError, actions, childre
           sx={{ display: 'flex', cursor: 'grab', color: 'text.secondary', p: 0.5 }}
           title={t('formTemplates.canvas.dragSection')}
         >
-          <GripVertical size={18} />
+          <GripVertical />
         </Box>
         <ButtonBase
           onClick={() => actions.select(grid.id)}
@@ -76,7 +77,7 @@ const CanvasSection = ({ grid, index, count, selected, inError, actions, childre
             aria-label={t('formTemplates.canvas.sectionUp', { number: index + 1 })}
             onClick={() => actions.moveSectionBy(grid.id, -1)}
           >
-            <ArrowUp size={18} />
+            <ArrowUp />
           </IconButton>
         )}
         {index < count - 1 && (
@@ -85,10 +86,10 @@ const CanvasSection = ({ grid, index, count, selected, inError, actions, childre
             aria-label={t('formTemplates.canvas.sectionDown', { number: index + 1 })}
             onClick={() => actions.moveSectionBy(grid.id, 1)}
           >
-            <ArrowDown size={18} />
+            <ArrowDown />
           </IconButton>
         )}
-        <Tooltip
+        <TooltipIconButton
           title={
             removable
               ? ''
@@ -96,18 +97,13 @@ const CanvasSection = ({ grid, index, count, selected, inError, actions, childre
                 ? t('formTemplates.canvas.systemSection')
                 : t('formTemplates.canvas.sectionHasSystemField')
           }
+          size="small"
+          disabled={!removable}
+          aria-label={t('formTemplates.canvas.deleteSection', { number: index + 1 })}
+          onClick={() => actions.deleteSection(grid.id)}
         >
-          <span>
-            <IconButton
-              size="small"
-              disabled={!removable}
-              aria-label={t('formTemplates.canvas.deleteSection', { number: index + 1 })}
-              onClick={() => actions.deleteSection(grid.id)}
-            >
-              <Trash2 size={18} />
-            </IconButton>
-          </span>
-        </Tooltip>
+          <Trash2 />
+        </TooltipIconButton>
       </Stack>
       <Box
         onClick={() => actions.select(grid.id)}

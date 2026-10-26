@@ -56,7 +56,7 @@ const DocumentPage = () => {
       actions={
         // The form has its own Cancel.
         isReadOnly && (
-          <Button variant="outlined" startIcon={<ArrowLeft size={18} />} href={backPath} state={backState}>
+          <Button variant="outlined" startIcon={<ArrowLeft />} href={backPath} state={backState}>
             {t('common.back')}
           </Button>
         )

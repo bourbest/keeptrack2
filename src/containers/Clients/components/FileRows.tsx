@@ -33,7 +33,6 @@ const FileRows = ({ control, statuses, canRemove, showProgress }: FileRowsProps)
                 name={`files.${index}.name`}
                 label={t('clients.files.name')}
                 required
-                fullWidth
                 disabled={status.done || isSending}
               />
               <ControlledDateField
@@ -54,7 +53,7 @@ const FileRows = ({ control, statuses, canRemove, showProgress }: FileRowsProps)
                 canRemove &&
                 fields.length > 1 && (
                   <IconButton onClick={() => remove(index)} aria-label={t('clients.files.remove')} sx={{ mt: 0.5 }}>
-                    <X size={18} />
+                    <X />
                   </IconButton>
                 )
               )}

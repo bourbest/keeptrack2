@@ -1,4 +1,5 @@
-import { IconButton, Tooltip, useColorScheme } from '@mui/material'
+import { useColorScheme } from '@mui/material'
+import TooltipIconButton from './TooltipIconButton'
 import { Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -16,11 +17,9 @@ const ThemeModePicker = () => {
   const Icon = next === 'dark' ? Moon : Sun
 
   return (
-    <Tooltip title={label}>
-      <IconButton color="inherit" aria-label={label} onClick={() => setMode(next)}>
-        <Icon size={18} />
-      </IconButton>
-    </Tooltip>
+    <TooltipIconButton title={label} color="inherit" onClick={() => setMode(next)}>
+      <Icon />
+    </TooltipIconButton>
   )
 }
 

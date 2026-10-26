@@ -1,24 +1,24 @@
 import {
-  Box,
   Button,
   Checkbox,
   Chip,
   Link,
-  Paper,
   Skeleton,
   Stack,
-  Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   Tooltip,
-  Typography,
 } from '@mui/material'
 import { useGetNotificationCounts } from '@src/api/notification-api'
 import { useCanEditDocument } from '@src/components/Document/useCanEditDocument'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
+import EmptyState from '@src/components/Table/EmptyState'
+import SelectionToolbar from '@src/components/Table/SelectionToolbar'
+import TableCard from '@src/components/Table/TableCard'
+import { FROM_SM } from '@src/components/Table/table-cell-display'
+import { useSelection } from '@src/components/Table/useSelection'
 import { documentPaths } from '@src/containers/Documents/document-paths'
 import { useFromHere } from '@src/hooks/useBackPath'
 import { useFormatDay } from '@src/hooks/useFormatDay'
@@ -27,8 +27,6 @@ import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useClientDocuments, useCreateDocument, useDeleteSelectedDocuments } from './ClientDocumentsTab-hooks'
 import NotificationChip from './components/NotificationChip'
-import SelectionToolbar from '@src/components/Table/SelectionToolbar'
-import { useSelection } from '@src/components/Table/useSelection'
 
 /** The file's documents other than notes; checked documents the user may change can be deleted together. */
 const ClientDocumentsTab = () => {
@@ -54,18 +52,16 @@ const ClientDocumentsTab = () => {
     <Stack spacing={2}>
       {creatableTemplates.length > 0 && (
         <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
-          <Button variant="contained" startIcon={<Plus size={18} />} onClick={() => void createDocument()}>
+          <Button variant="contained" startIcon={<Plus />} onClick={() => void createDocument()}>
             {t('clients.documents.create')}
           </Button>
         </Stack>
       )}
       {documents.length === 0 ? (
-        <Typography color="text.secondary" sx={{ py: 6, textAlign: 'center' }}>
-          {t('clients.documents.empty')}
-        </Typography>
+        <EmptyState>{t('clients.documents.empty')}</EmptyState>
       ) : (
-        <Paper variant="outlined">
-          {selection.selectedIds.size > 0 && (
+        <TableCard
+          toolbar={
             <SelectionToolbar count={selection.selectedIds.size}>
               <Button
                 size="small"
@@ -77,74 +73,61 @@ const ClientDocumentsTab = () => {
                 {t('common.delete')}
               </Button>
             </SelectionToolbar>
-          )}
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
+          }
+        >
+          <TableHead>
+            <TableRow>
+              <TableCell padding="checkbox">
+                <Checkbox {...selection.allCheckboxProps(t('clients.documents.selectAll'))} />
+              </TableCell>
+              <TableCell>{t('clients.documents.date')}</TableCell>
+              <TableCell>{t('clients.documents.template')}</TableCell>
+              <TableCell sx={FROM_SM}>{t('clients.documents.author')}</TableCell>
+              <TableCell />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {documents.map((document) => {
+              const name = templateName(document.formId)
+              const checkbox = (
+                <Checkbox {...selection.rowCheckboxProps(document.id, t('clients.documents.select', { name }))} />
+              )
+              return (
+                <TableRow key={document.id} hover selected={selection.selectedIds.has(document.id)}>
                   <TableCell padding="checkbox">
-                    <Checkbox
-                      checked={selection.isAllSelected}
-                      indeterminate={selection.selectedIds.size > 0 && !selection.isAllSelected}
-                      disabled={deletable.length === 0}
-                      onChange={selection.toggleAll}
-                      slotProps={{ input: { 'aria-label': t('clients.documents.selectAll') } }}
-                    />
+                    {canEditDocument(document) ? (
+                      checkbox
+                    ) : (
+                      <Tooltip title={t('clients.documents.cannotDelete')}>
+                        {/* A disabled checkbox gets no pointer events: the span carries the tooltip. */}
+                        <span>{checkbox}</span>
+                      </Tooltip>
+                    )}
                   </TableCell>
-                  <TableCell>{t('clients.documents.date')}</TableCell>
-                  <TableCell>{t('clients.documents.template')}</TableCell>
-                  <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
-                    {t('clients.documents.author')}
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                    <Link href={documentPaths.detail(document.id)} state={fromHere}>
+                      {formatDay(document.documentDate)}
+                    </Link>
                   </TableCell>
-                  <TableCell />
+                  <TableCell>
+                    <Link href={documentPaths.detail(document.id)} state={fromHere}>
+                      {name}
+                    </Link>
+                  </TableCell>
+                  <TableCell sx={FROM_SM}>{document.authorName}</TableCell>
+                  <TableCell align="right">
+                    <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                      <NotificationChip targetId={document.id} notifications={counts?.byTarget.get(document.id)} />
+                      {document.status === 'draft' && (
+                        <Chip size="small" color="warning" label={t('enum.documentStatus.draft')} />
+                      )}
+                    </Stack>
+                  </TableCell>
                 </TableRow>
-              </TableHead>
-              <TableBody>
-                {documents.map((document) => {
-                  const name = templateName(document.formId)
-                  const canDelete = canEditDocument(document)
-                  const selected = selection.selectedIds.has(document.id)
-                  return (
-                    <TableRow key={document.id} hover selected={selected}>
-                      <TableCell padding="checkbox">
-                        <Tooltip title={canDelete ? '' : t('clients.documents.cannotDelete')}>
-                          {/* A disabled checkbox gets no pointer events: the span carries the tooltip. */}
-                          <Box component="span">
-                            <Checkbox
-                              checked={selected}
-                              disabled={!canDelete}
-                              onChange={() => selection.toggle(document.id)}
-                              slotProps={{ input: { 'aria-label': t('clients.documents.select', { name }) } }}
-                            />
-                          </Box>
-                        </Tooltip>
-                      </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <Link href={documentPaths.detail(document.id)} state={fromHere}>
-                          {formatDay(document.documentDate)}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link href={documentPaths.detail(document.id)} state={fromHere}>
-                          {name}
-                        </Link>
-                      </TableCell>
-                      <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{document.authorName}</TableCell>
-                      <TableCell align="right">
-                        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-                          <NotificationChip targetId={document.id} notifications={counts?.byTarget.get(document.id)} />
-                          {document.status === 'draft' && (
-                            <Chip size="small" color="warning" label={t('enum.documentStatus.draft')} />
-                          )}
-                        </Stack>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Paper>
+              )
+            })}
+          </TableBody>
+        </TableCard>
       )}
     </Stack>
   )

@@ -72,6 +72,9 @@ export const components: Components<Theme> = {
       }),
     },
   },
+  MuiTable: {
+    defaultProps: { size: 'small' },
+  },
   MuiTooltip: {
     styleOverrides: {
       tooltip: ({ theme }) => ({ fontSize: theme.typography.pxToRem(12) }),

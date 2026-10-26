@@ -66,7 +66,7 @@ const PaletteTile = ({ controlType, Icon, onAdd }: PaletteTileProps) => {
         '&:hover': { borderColor: 'primary.main' },
       }}
     >
-      <Icon size={18} aria-hidden />
+      <Icon aria-hidden />
       <Typography variant="body2">{t(`enum.controlType.${controlType}`)}</Typography>
     </ButtonBase>
   )

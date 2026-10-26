@@ -22,7 +22,7 @@ const FollowButton = ({ clientId }: { clientId: string }) => {
         <Button
           variant={subscription ? 'contained' : 'outlined'}
           color="secondary"
-          startIcon={<Eye size={18} />}
+          startIcon={<Eye />}
           disabled={disabled}
           aria-pressed={!!subscription}
           onClick={() => (subscription ? unsubscribe(subscription) : subscribe({ clientId, userId: user.id }))}

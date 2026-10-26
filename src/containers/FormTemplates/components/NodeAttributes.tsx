@@ -46,7 +46,6 @@ const NodeAttributes = ({ form, grids, selectedId }: NodeAttributesProps) => {
         name={editorPath(`${location.path}.columnCount`)}
         label={t('formTemplates.attributes.columnCount')}
         options={COLUMN_COUNTS.map((count) => ({ value: count, label: String(count) }))}
-        fullWidth
       />
     </Stack>
   )

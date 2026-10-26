@@ -1,8 +1,10 @@
-import { Grid, Paper, Skeleton, Stack, Typography } from '@mui/material'
+import { Skeleton, Stack, Typography } from '@mui/material'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import ControlledCheckboxList from '@src/components/Form/ControlledCheckboxList'
 import ControlledSelect from '@src/components/Form/ControlledSelect'
 import ControlledTextField from '@src/components/Form/ControlledTextField'
+import FieldGrid from '@src/components/Form/FieldGrid'
+import FormSection from '@src/components/Form/FormSection'
 import FormContainer from '@src/components/Form/FormContainer'
 import { useAuth } from '@src/contexts/auth-context'
 import type { Account } from '@src/types/account'
@@ -70,57 +72,32 @@ const AccountForm = ({ account, backPath, backState }: AccountFormProps) => {
     >
       {(form) => (
         <Stack spacing={3}>
-          <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
-            <Typography variant="h2" sx={{ mb: 2 }}>
-              {t('accounts.edit.identity')}
-            </Typography>
-            <Grid container spacing={2}>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <ControlledTextField
-                  control={form.control}
-                  name="username"
-                  label={t('accounts.username')}
-                  required={isNew}
-                  fullWidth
-                  autoComplete="off"
-                  helperText={isNew ? undefined : t('accounts.edit.usernameFixed')}
-                  slotProps={{ input: { readOnly: !isNew } }}
-                />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <ControlledSelect
-                  control={form.control}
-                  name="organismRole"
-                  label={t('accounts.organismRole')}
-                  options={roleOptions}
-                  required
-                  fullWidth
-                />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <ControlledTextField
-                  control={form.control}
-                  name="firstName"
-                  label={t('accounts.firstName')}
-                  required
-                  fullWidth
-                />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <ControlledTextField
-                  control={form.control}
-                  name="lastName"
-                  label={t('accounts.lastName')}
-                  required
-                  fullWidth
-                />
-              </Grid>
-            </Grid>
-          </Paper>
+          <FormSection title={t('accounts.edit.identity')}>
+            <FieldGrid>
+              <ControlledTextField
+                control={form.control}
+                name="username"
+                label={t('accounts.username')}
+                required={isNew}
+                autoComplete="off"
+                helperText={isNew ? undefined : t('accounts.edit.usernameFixed')}
+                slotProps={{ input: { readOnly: !isNew } }}
+              />
+              <ControlledSelect
+                control={form.control}
+                name="organismRole"
+                label={t('accounts.organismRole')}
+                options={roleOptions}
+                required
+              />
+              <ControlledTextField control={form.control} name="firstName" label={t('accounts.firstName')} required />
+              <ControlledTextField control={form.control} name="lastName" label={t('accounts.lastName')} required />
+            </FieldGrid>
+          </FormSection>
 
           <AccountPasswordFields form={form} isNew={isNew} />
 
-          <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
+          <FormSection>
             <ControlledCheckboxList
               control={form.control}
               name="permissions"
@@ -128,7 +105,7 @@ const AccountForm = ({ account, backPath, backState }: AccountFormProps) => {
               options={permissionOptions}
               helperText={t('accounts.edit.permissionsHelp')}
             />
-          </Paper>
+          </FormSection>
         </Stack>
       )}
     </FormContainer>

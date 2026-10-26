@@ -1,21 +1,10 @@
-import {
-  Button,
-  Checkbox,
-  Link,
-  Paper,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material'
+import { Button, Checkbox, Link, Skeleton, TableBody, TableCell, TableHead, TableRow } from '@mui/material'
 import { useGetFormShortcuts } from '@src/api/form-shortcut-api'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import PageContainer from '@src/components/Layout/PageContainer'
+import EmptyState from '@src/components/Table/EmptyState'
 import SelectionToolbar from '@src/components/Table/SelectionToolbar'
+import TableCard from '@src/components/Table/TableCard'
 import { useSelection } from '@src/components/Table/useSelection'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -33,21 +22,17 @@ const FormShortcutListPage = () => {
     <PageContainer
       title={t('menus.formShortcuts')}
       actions={
-        <Button variant="contained" startIcon={<Plus size={18} />} href={formShortcutPaths.create()}>
+        <Button variant="contained" startIcon={<Plus />} href={formShortcutPaths.create()}>
           {t('formShortcuts.create')}
         </Button>
       }
     >
       {error && <ErrorAlert error={error} withTitle onRetry={() => void refetch()} />}
       {isPending && <Skeleton variant="rounded" height={240} />}
-      {shortcuts?.length === 0 && (
-        <Typography color="text.secondary" sx={{ py: 6, textAlign: 'center' }}>
-          {t('formShortcuts.empty')}
-        </Typography>
-      )}
+      {shortcuts?.length === 0 && <EmptyState>{t('formShortcuts.empty')}</EmptyState>}
       {!!shortcuts?.length && (
-        <Paper variant="outlined">
-          {selection.selectedIds.size > 0 && (
+        <TableCard
+          toolbar={
             <SelectionToolbar count={selection.selectedIds.size}>
               <Button
                 size="small"
@@ -59,50 +44,38 @@ const FormShortcutListPage = () => {
                 {t('common.delete')}
               </Button>
             </SelectionToolbar>
-          )}
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell padding="checkbox">
-                    <Checkbox
-                      checked={selection.isAllSelected}
-                      indeterminate={selection.selectedIds.size > 0 && !selection.isAllSelected}
-                      onChange={selection.toggleAll}
-                      slotProps={{ input: { 'aria-label': t('formShortcuts.selectAll') } }}
-                    />
-                  </TableCell>
-                  <TableCell>{t('formShortcuts.labelFr')}</TableCell>
-                  <TableCell>{t('formShortcuts.labelEn')}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {shortcuts.map((shortcut) => {
-                  const selected = selection.selectedIds.has(shortcut.id)
-                  return (
-                    <TableRow key={shortcut.id} hover selected={selected}>
-                      <TableCell padding="checkbox">
-                        <Checkbox
-                          checked={selected}
-                          onChange={() => selection.toggle(shortcut.id)}
-                          slotProps={{
-                            input: { 'aria-label': t('formShortcuts.select', { name: shortcut.labels.fr }) },
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Link href={formShortcutPaths.edit(shortcut.id)}>{shortcut.labels.fr}</Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link href={formShortcutPaths.edit(shortcut.id)}>{shortcut.labels.en}</Link>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Paper>
+          }
+        >
+          <TableHead>
+            <TableRow>
+              <TableCell padding="checkbox">
+                <Checkbox {...selection.allCheckboxProps(t('formShortcuts.selectAll'))} />
+              </TableCell>
+              <TableCell>{t('formShortcuts.labelFr')}</TableCell>
+              <TableCell>{t('formShortcuts.labelEn')}</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {shortcuts.map((shortcut) => (
+              <TableRow key={shortcut.id} hover selected={selection.selectedIds.has(shortcut.id)}>
+                <TableCell padding="checkbox">
+                  <Checkbox
+                    {...selection.rowCheckboxProps(
+                      shortcut.id,
+                      t('formShortcuts.select', { name: shortcut.labels.fr }),
+                    )}
+                  />
+                </TableCell>
+                <TableCell>
+                  <Link href={formShortcutPaths.edit(shortcut.id)}>{shortcut.labels.fr}</Link>
+                </TableCell>
+                <TableCell>
+                  <Link href={formShortcutPaths.edit(shortcut.id)}>{shortcut.labels.en}</Link>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </TableCard>
       )}
     </PageContainer>
   )

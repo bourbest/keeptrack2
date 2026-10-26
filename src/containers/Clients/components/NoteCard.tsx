@@ -1,15 +1,5 @@
-import {
-  Box,
-  Button,
-  Card,
-  CardActions,
-  CardContent,
-  Chip,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material'
+import { Box, Button, Card, CardActions, CardContent, Chip, Stack, Typography } from '@mui/material'
+import TooltipIconButton from '@src/components/Layout/TooltipIconButton'
 import { useOrganismRoleLabel } from '@src/components/Account/useOrganismRoleLabel'
 import { fromQuillHtml } from '@src/components/Form/quill-html'
 import { richTextContentSx } from '@src/components/Form/rich-text-styles'
@@ -78,16 +68,12 @@ const NoteCard = ({ note, print = false, canEdit = false, onDelete, notification
           {note.status === 'draft' && <Chip size="small" color="warning" label={t('enum.documentStatus.draft')} />}
           {canEdit && (
             <>
-              <Tooltip title={t('common.edit')}>
-                <IconButton href={documentPaths.detail(note.id)} state={fromHere} aria-label={t('common.edit')}>
-                  <Pencil size={18} />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title={t('common.delete')}>
-                <IconButton onClick={() => onDelete?.(note)} aria-label={t('common.delete')}>
-                  <Trash2 size={18} />
-                </IconButton>
-              </Tooltip>
+              <TooltipIconButton title={t('common.edit')} href={documentPaths.detail(note.id)} state={fromHere}>
+                <Pencil />
+              </TooltipIconButton>
+              <TooltipIconButton title={t('common.delete')} onClick={() => onDelete?.(note)}>
+                <Trash2 />
+              </TooltipIconButton>
             </>
           )}
         </Stack>

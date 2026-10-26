@@ -3,16 +3,15 @@ import {
   Card,
   CardContent,
   Chip,
-  IconButton,
   Link,
   List,
   ListItem,
   ListItemText,
   Skeleton,
   Stack,
-  Tooltip,
   Typography,
 } from '@mui/material'
+import TooltipIconButton from '@src/components/Layout/TooltipIconButton'
 import { useGetClientLinks } from '@src/api/client-link-api'
 import { useClearOrphanNotifications, useGetNotificationCounts, useMarkTargetAsRead } from '@src/api/notification-api'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
@@ -73,16 +72,15 @@ const ClientLinksCard = ({ clientId, readOnly = false }: ClientLinksCardProps) =
                   disableGutters
                   secondaryAction={
                     !readOnly && (
-                      <Tooltip title={t('clients.links.remove')}>
-                        <IconButton
-                          edge="end"
-                          size="small"
-                          aria-label={t('clients.links.removeNamed', { name })}
-                          onClick={() => void removeLink(link, name)}
-                        >
-                          <Unlink size={16} />
-                        </IconButton>
-                      </Tooltip>
+                      <TooltipIconButton
+                        title={t('clients.links.remove')}
+                        edge="end"
+                        size="small"
+                        aria-label={t('clients.links.removeNamed', { name })}
+                        onClick={() => void removeLink(link, name)}
+                      >
+                        <Unlink size={16} />
+                      </TooltipIconButton>
                     )
                   }
                 >

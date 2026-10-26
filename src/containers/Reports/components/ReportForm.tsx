@@ -1,9 +1,10 @@
-import { Grid, Paper } from '@mui/material'
 import { useGenerateReport } from '@src/api/report-api'
 import ControlledCheckbox from '@src/components/Form/ControlledCheckbox'
 import ControlledDateField from '@src/components/Form/ControlledDateField'
 import ControlledSelect from '@src/components/Form/ControlledSelect'
+import FieldGrid, { FULL_ROW } from '@src/components/Form/FieldGrid'
 import FormContainer from '@src/components/Form/FormContainer'
+import FormSection from '@src/components/Form/FormSection'
 import { useDependentValidation } from '@src/components/Form/useDependentValidation'
 import type { FormTemplate } from '@src/types/form-template'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
@@ -21,47 +22,26 @@ const ReportFields = ({ form, templates }: ReportFieldsProps) => {
   useDependentValidation(form, 'fromDate', 'toDate')
 
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
-      <Grid container spacing={2}>
-        <Grid size={12}>
-          <ControlledSelect
-            control={form.control}
-            name="formTemplateId"
-            label={t('reports.template')}
-            options={templates.map((template) => ({ value: template.id, label: template.name }))}
-            required
-            fullWidth
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <ControlledDateField
-            control={form.control}
-            name="fromDate"
-            label={t('reports.fromDate')}
-            required
-            fullWidth
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <ControlledDateField
-            control={form.control}
-            name="toDate"
-            label={t('reports.toDate')}
-            min={fromDate}
-            required
-            fullWidth
-          />
-        </Grid>
-        <Grid size={12}>
-          <ControlledCheckbox
-            control={form.control}
-            name="excludeIncompleteDocuments"
-            label={t('reports.excludeDrafts')}
-            helperText={t('reports.excludeDraftsHelp')}
-          />
-        </Grid>
-      </Grid>
-    </Paper>
+    <FormSection>
+      <FieldGrid>
+        <ControlledSelect
+          control={form.control}
+          name="formTemplateId"
+          label={t('reports.template')}
+          options={templates.map((template) => ({ value: template.id, label: template.name }))}
+          required
+          sx={FULL_ROW}
+        />
+        <ControlledDateField control={form.control} name="fromDate" label={t('reports.fromDate')} required />
+        <ControlledDateField control={form.control} name="toDate" label={t('reports.toDate')} min={fromDate} required />
+      </FieldGrid>
+      <ControlledCheckbox
+        control={form.control}
+        name="excludeIncompleteDocuments"
+        label={t('reports.excludeDrafts')}
+        helperText={t('reports.excludeDraftsHelp')}
+      />
+    </FormSection>
   )
 }
 

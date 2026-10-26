@@ -27,7 +27,7 @@ const AccountEditPage = () => {
             {account.isArchived && <Chip label={t('accounts.archivedChip')} sx={{ alignSelf: 'center' }} />}
             <Button
               variant="outlined"
-              startIcon={<FolderLock size={18} />}
+              startIcon={<FolderLock />}
               href={accountPaths.blockedFiles(accountId)}
               state={fromHere}
             >

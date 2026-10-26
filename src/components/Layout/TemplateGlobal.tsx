@@ -54,7 +54,7 @@ const TemplateGlobal = () => {
                   onClick={() => setOpen(false)}
                 >
                   <ListItemIcon sx={{ minWidth: 34 }}>
-                    <Icon size={18} />
+                    <Icon />
                   </ListItemIcon>
                   <ListItemText primary={label} />
                 </ListItemButton>

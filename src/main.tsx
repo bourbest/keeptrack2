@@ -7,6 +7,7 @@ import AppErrorBoundary from '@src/components/Error/AppErrorBoundary'
 import HideBootSplash from '@src/components/Layout/HideBootSplash'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
+import { LucideProvider } from 'lucide-react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import Router from './containers/Router'
@@ -27,19 +28,22 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nProvider>
       <ThemeProvider>
-        <AppErrorBoundary>
-          <QueryClientProvider client={queryClient}>
-            <AuthProvider>
-              <DialogProvider>
-                <Router />
-                <ReauthenticationHandler />
-                <SnackbarHost />
-                <HideBootSplash />
-                <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
-              </DialogProvider>
-            </AuthProvider>
-          </QueryClientProvider>
-        </AppErrorBoundary>
+        {/* The icons' default size; 16 in a small button. */}
+        <LucideProvider size={18}>
+          <AppErrorBoundary>
+            <QueryClientProvider client={queryClient}>
+              <AuthProvider>
+                <DialogProvider>
+                  <Router />
+                  <ReauthenticationHandler />
+                  <SnackbarHost />
+                  <HideBootSplash />
+                  <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
+                </DialogProvider>
+              </AuthProvider>
+            </QueryClientProvider>
+          </AppErrorBoundary>
+        </LucideProvider>
       </ThemeProvider>
     </I18nProvider>
   </StrictMode>,

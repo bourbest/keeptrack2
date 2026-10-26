@@ -35,7 +35,6 @@ export const useAccountList = () => {
     setSearchInput,
     setArchived,
     setPage,
-    pageCount,
     /** The query result as is (spreading it would subscribe to every field). */
     accounts: query,
   }

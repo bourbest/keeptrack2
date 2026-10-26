@@ -19,7 +19,7 @@ const AddressInput = ({ field, control }: AddressInputProps) => {
   const part = (key: string) => `${valuePath(field)}.${key}` as FieldPath<TemplateFormValues>
 
   return (
-    <FormControl component="fieldset" fullWidth>
+    <FormControl component="fieldset">
       <FormLabel component="legend" sx={{ mb: 1 }}>
         {label(field.labels)}
       </FormLabel>
@@ -30,7 +30,6 @@ const AddressInput = ({ field, control }: AddressInputProps) => {
             name={part('civicNumber')}
             label={t('formEngine.address.civicNumber')}
             required={field.required}
-            fullWidth
           />
         </Grid>
         <Grid size={{ xs: 8, sm: 8 }}>
@@ -39,11 +38,10 @@ const AddressInput = ({ field, control }: AddressInputProps) => {
             name={part('streetName')}
             label={t('formEngine.address.streetName')}
             required={field.required}
-            fullWidth
           />
         </Grid>
         <Grid size={{ xs: 4, sm: 2 }}>
-          <ControlledTextField control={control} name={part('app')} label={t('formEngine.address.app')} fullWidth />
+          <ControlledTextField control={control} name={part('app')} label={t('formEngine.address.app')} />
         </Grid>
         <Grid size={{ xs: 8, sm: 8 }}>
           <ControlledTextField
@@ -51,7 +49,6 @@ const AddressInput = ({ field, control }: AddressInputProps) => {
             name={part('city')}
             label={t('formEngine.address.city')}
             required={field.required}
-            fullWidth
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 4 }}>
@@ -60,7 +57,6 @@ const AddressInput = ({ field, control }: AddressInputProps) => {
             name={part('postalCode')}
             label={t('formEngine.address.postalCode')}
             required={field.required}
-            fullWidth
             slotProps={{ htmlInput: { maxLength: 7 } }}
           />
         </Grid>
