@@ -13,7 +13,8 @@
     "lint:fix": "oxlint --fix",
     "prettier": "pnpm exec prettier . --write",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@atlaskit/pragmatic-drag-and-drop": "^4.0.0",
@@ -46,6 +47,7 @@
   "devDependencies": {
     "@eslint-react/eslint-plugin": "^5.28.1",
     "@faker-js/faker": "^10.6.0",
+    "@playwright/test": "^1.64.1",
     "@tanstack/eslint-plugin-query": "^5.68.0",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^24.19.2",

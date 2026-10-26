@@ -1,0 +1,27 @@
+import type { Page } from '@playwright/test'
+
+/** The navigation drawer, opened from the app bar. Its entries are links named by their label. */
+export class PageNavigation {
+  readonly boutonMenu
+  readonly tiroir
+
+  constructor(page: Page) {
+    this.boutonMenu = page.getByRole('button', { name: 'Ouvrir la navigation' })
+    // Unmounted while closed; the dashboard entry is always shown.
+    this.tiroir = page.getByRole('presentation').filter({ has: page.getByRole('link', { name: 'Tableau de bord' }) })
+  }
+
+  /** The current page's entry has `aria-current="page"`. */
+  lien(libelle: string) {
+    return this.tiroir.getByRole('link', { name: libelle, exact: true })
+  }
+
+  async ouvrir() {
+    await this.boutonMenu.click()
+  }
+
+  async allerA(libelle: string) {
+    await this.ouvrir()
+    await this.lien(libelle).click()
+  }
+}

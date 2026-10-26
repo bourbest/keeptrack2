@@ -191,3 +191,28 @@ Quand tu trouves la cause, corrige le code ou le test, puis relance. Ne contourn
 - [ ] Le test passe seul et avec `--repeat-each=5`.
 - [ ] Les données sont fictives et les secrets viennent de l’environnement.
 - [ ] Toute capture de référence mise à jour est signalée dans le résumé.
+
+## 12. Fondation
+
+**Lancer.** `pnpm test:e2e` (= `playwright test`), ou `pnpm exec playwright test tests/e2e/<fichier>.spec.ts --project=chromium --reporter=line`. Chromium seulement. Le `webServer` démarre `pnpm dev` (port 5173, réutilisé hors CI) : l’API est le mock MSW (`VITE_API_MOCK=true`). Navigateurs : `pnpm exec playwright install chromium`.
+
+**Authentification.** Le projet `setup` (`tests/e2e/auth.setup.ts`) se connecte une fois par `PageConnexion` avec `E2E_USERNAME` / `E2E_PASSWORD`, à défaut le compte fictif du seed (`admin` / `ok`), et écrit `tests/e2e/.auth/admin.json` (ignoré par git, chemin dans `auth-file.ts`). Le projet `chromium` en dépend et part de cette session (admin : tous les droits). Test sans session : `test.use({ storageState: { cookies: [], origins: [] } })` dans son `describe` (exemple dans `navigation.spec.ts`).
+
+**Français forcé.** `locale: 'fr-CA'` dans la config, et la fixture `context` pose `i18nextLng=fr` dans le localStorage s’il est absent (i18next le lit avant la langue du navigateur). Un test peut donc changer de langue.
+
+**Isolation du mock.** La base du mock vit dans le localStorage (`keeptrack.mock-db.v*`) ; le `setup` la retire avant d’écrire le `storageState`, qui ne garde que les sessions (`keeptrack.session`, `keeptrack.mock-session`, `keeptrack.csrf`) et la langue. Chaque test (nouveau contexte) repart donc du seed : il peut créer, archiver, supprimer sans gêner les autres, en parallèle comme en `--repeat-each`.
+
+**Fixtures** (`tests/e2e/fixtures.ts`) : `pageConnexion`, `pageApplication`, `dialogueConfirmation`, `dialogueFormulaire`, `notification`. Un module ajoute sa page à `Pages` et à `base.extend`.
+
+**Page Objects partagés** (`tests/e2e/pages/`), à composer dans ceux des modules :
+
+- `PageApplication` : l’enveloppe connectée. `navigation`, `menuProfil`, `lienAccueil`, `titre` (le `h1` de la page) ; `ouvrir()` (`/`).
+- `PageNavigation` : le tiroir. `boutonMenu`, `tiroir`, `lien(libelle)` (porte `aria-current="page"` sur la page courante) ; `ouvrir()`, `allerA(libelle)`.
+- `PageMenuProfil` : `bouton`, `menu`, `changerMotDePasse`, `simulerExpirationSession`, `reinitialiserDonneesMock`, `deconnexion` ; `ouvrir()`, `seDeconnecter()`, `allerAuChangementDeMotDePasse()`, `simulerExpirationDeSession()`, `reinitialiserLesDonneesMock()`.
+- `PageConnexion` : `titre`, `nomUtilisateur`, `motDePasse`, `boutonConnexion` ; `ouvrir()`, `seConnecter(nom, motDePasse)`.
+- `PageDialogueConfirmation` (`useConfirmDialog`) : `dialogue` (nommé par son titre), `boutonAnnuler`, `boutonConfirmer(libelle = 'Confirmer')` ; `confirmer(libelle?)`, `annuler()`.
+- `PageDialogueFormulaire` (`useFormDialog`) : `dialogue`, `boutonAnnuler`, `champ(libelle)`, `boutonSoumettre(libelle = 'Enregistrer')` ; `soumettre(libelle?)`, `annuler()`.
+- `PageNotification` (toast de `SnackbarHost`) : `message`, `boutonFermer` ; `fermer()`.
+- `PageListe` (`ListFilters` + `TableCard`, sans fixture : `new PageListe(page | racine, { recherche, vue })` dans le Page Object du module) : `recherche`, `boutonEffacerRecherche`, `vue`, `boutonActifs`, `boutonArchives`, `tableau`, `lignes` (corps seulement), `boutonPageSuivante`, `boutonPagePrecedente`, `ligne(texte)`, `caseACocher(libelle)` ; `rechercher(texte)`, `effacerRecherche()`, `afficherArchives()`, `afficherActifs()`, `cocher(libelle)`, `allerPageSuivante()`, `allerPagePrecedente()`.
+
+Les devtools TanStack Query ne s’affichent pas sous Playwright (`navigator.webdriver`) : leur bouton flottant masquait la pagination.

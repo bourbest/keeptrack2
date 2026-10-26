@@ -19,7 +19,7 @@ React + TypeScript SPA (Vite, TanStack Query, MUI 9), structured like `Loan/fron
 
 ## Commands
 
-`pnpm install` · `pnpm dev` · `pnpm check` (tsc) · `pnpm build` · `pnpm lint` (oxlint + tsgolint: `oxlint.config.ts`, local rules in `lint/`) · `pnpm test` (vitest) · `pnpm prettier`
+`pnpm install` · `pnpm dev` · `pnpm check` (tsc) · `pnpm build` · `pnpm lint` (oxlint + tsgolint: `oxlint.config.ts`, local rules in `lint/`) · `pnpm test` (vitest) · `pnpm test:e2e` (Playwright, `tests/e2e/`) · `pnpm prettier`
 
 ## Conventions
 

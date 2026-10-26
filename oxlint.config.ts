@@ -325,6 +325,11 @@ export default defineConfig({
       },
     },
     {
+      // Playwright fixtures hand their value to `use()`, not React's hook.
+      files: ['tests/e2e/**'],
+      rules: { 'react/rules-of-hooks': 'off' },
+    },
+    {
       // No type information outside the TypeScript project.
       files: ['**/*.{js,jsx,cjs}'],
       rules: {

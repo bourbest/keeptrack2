@@ -38,7 +38,8 @@ createRoot(document.getElementById('root')!).render(
                   <ReauthenticationHandler />
                   <SnackbarHost />
                   <HideBootSplash />
-                  <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
+                  {/* Not under Playwright: its floating button covers the bottom-right corner (pagination). */}
+                  {!navigator.webdriver && <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />}
                 </DialogProvider>
               </AuthProvider>
             </QueryClientProvider>

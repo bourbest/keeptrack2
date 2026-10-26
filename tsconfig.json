@@ -27,6 +27,6 @@
       "@src/*": ["./src/*"]
     }
   },
-  "include": ["./src", "./lint", "./oxlint.config.ts", "./vite.config.ts"],
+  "include": ["./src", "./lint", "./tests", "./oxlint.config.ts", "./vite.config.ts", "./playwright.config.ts"],
   "exclude": ["./node_modules", "./dist"]
 }

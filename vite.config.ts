@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react-swc'
 import { msw } from 'msw/vite'
 import { readFileSync } from 'node:fs'
@@ -25,4 +26,6 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
+  // Unit tests only: tests/e2e/ is Playwright's.
+  test: { include: ['src/**/*.test.{ts,tsx}'] },
 })

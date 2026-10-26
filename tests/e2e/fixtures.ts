@@ -1,0 +1,41 @@
+import { test as base } from '@playwright/test'
+import { PageApplication } from './pages/PageApplication'
+import { PageConnexion } from './pages/PageConnexion'
+import { PageDialogueConfirmation } from './pages/PageDialogueConfirmation'
+import { PageDialogueFormulaire } from './pages/PageDialogueFormulaire'
+import { PageNotification } from './pages/PageNotification'
+
+interface Pages {
+  pageConnexion: PageConnexion
+  pageApplication: PageApplication
+  dialogueConfirmation: PageDialogueConfirmation
+  dialogueFormulaire: PageDialogueFormulaire
+  notification: PageNotification
+}
+
+export const test = base.extend<Pages>({
+  // French UI: i18next reads localStorage before the browser's language. Seeded only when absent, so a test may switch.
+  context: async ({ context }, use) => {
+    await context.addInitScript(() => {
+      if (!localStorage.getItem('i18nextLng')) localStorage.setItem('i18nextLng', 'fr')
+    })
+    await use(context)
+  },
+  pageConnexion: async ({ page }, use) => {
+    await use(new PageConnexion(page))
+  },
+  pageApplication: async ({ page }, use) => {
+    await use(new PageApplication(page))
+  },
+  dialogueConfirmation: async ({ page }, use) => {
+    await use(new PageDialogueConfirmation(page))
+  },
+  dialogueFormulaire: async ({ page }, use) => {
+    await use(new PageDialogueFormulaire(page))
+  },
+  notification: async ({ page }, use) => {
+    await use(new PageNotification(page))
+  },
+})
+
+export { expect } from '@playwright/test'
