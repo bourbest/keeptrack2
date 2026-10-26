@@ -35,6 +35,8 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [10] Un gestionnaire peut archiver son propre compte ou se retirer `usersManager` (seul gestionnaire = réparation en base) → refuser (400) ; le front l'empêche déjà.
 - [10] Archiver un compte n'invalide pas son JWT : la personne garde l'accès jusqu'à 24 h (voir le JWT `[2]`) → relire l'état du compte à chaque requête.
 - [10] `POST /accounts/:userId/blocked-files` insère le `userId` du body et ignore celui de l'URL, sans vérifier que le compte existe → prendre `userId` de l'URL, 404 si le compte n'existe pas.
+- [10] Le PUT d'un compte ignore le code utilisateur sans le dire (le front le fige à l'édition) → refuser un code différent (400) ou le documenter.
+- [10] Mot de passe sans règle de force ni longueur minimale → règle serveur (et code d'erreur que le front traduira).
 - [10] Purge : le POST recalcule les candidats au lieu de supprimer ceux affichés (un dossier devenu purgeable entre l'aperçu et la confirmation part sans avoir été vu) et ignore les dossiers bloqués pour l'utilisateur (listés et purgés) → recevoir les ids confirmés, revérifier chacun (toujours candidat, non bloqué).
 - [11] Changer son mot de passe n'invalide ni les autres sessions ni le JWT en cours (voir le JWT `[2]`) : une session volée survit au changement → invalider les autres sessions.
 
@@ -57,6 +59,8 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [2] `POST /client-files/:clientId/client-links` ne vérifie pas que `:clientId` est un des deux bouts.
 - [6] Raccourcis : un seul raccourci par modèle et `preventShortcut` ne sont contrôlés que par le front → les vérifier au POST / PUT (400).
 - [6] Création d'un document sur un modèle archivé ou `preventShortcut` possible (URL `/fill-form/:formId` saisie à la main) : seule l'existence du modèle est vérifiée → refuser un modèle archivé à la création si l'on veut fermer ce chemin (la modification des documents existants reste permise).
+- [10] `GET /client-files` ne sait pas renvoyer actifs **et** archivés (`parseFilters` pose `isArchived=false` sans paramètre) : la recherche du dossier à bloquer fait deux requêtes et fusionne → `isArchived` absent = les deux (ou `includeArchived`).
+- [10] `GET /accounts/:userId/blocked-files` joint `client: null` pour un dossier supprimé (le front l'affiche, retirable) ; la suppression d'un dossier efface déjà ses blocages, il ne reste que les orphelins d'avant → nettoyage ponctuel.
 - [8] Ids des nœuds d'un modèle : unicité non vérifiée ; l'ancien front réattribuait l'id d'un champ supprimé (`c<max + 1>`), les valeurs des anciens documents s'attachant au nouveau champ → refuser les ids en double ; empêcher la réutilisation demande l'historique des ids supprimés **(schéma)**. Le nouveau front tire des ids aléatoires ; des documents de production portent peut-être déjà des valeurs héritées d'un champ supprimé (à mesurer).
 - [8] Tri de la liste des modèles : `ACCEPTED_SORT_PARAMS = ['fullName']`, champ absent des modèles → accepter `name` (le front trie côté client en attendant).
 - [8] Largeur de colonne de tableau (`width`) et `maxLength` stockés en chaîne par l'ancien éditeur (champs texte), sans validation → nombres entiers, validés (s'ajoute à `columnCount` / `minHeight` `[2]`).

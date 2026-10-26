@@ -64,7 +64,7 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 7. ✅ [**Tableau de bord, suivi et notifications**](doc/plan/step-7.md) : dossiers suivis (notifications par catégorie, liées à l'onglet), documents à compléter, bouton Suivre, pastilles, marquage « lu » comme l'ancienne app, orphelines nettoyées.
 8. ✅ [**Éditeur de modèles de formulaire**](doc/plan/step-8.md) : liste, palette, sections, glisser-déposer (pragmatic), attributs, propriétés, aperçu ; champs système figés, ids uniques.
 9. ✅ [**Impression**](doc/plan/step-9.md) : page dédiée et CSS d'impression (PDF écarté), dossier complet comme l'ancienne app, coquille masquée et colonnes conservées à l'impression, schéma clair forcé ; synthèse partagée avec la fiche (`ClientSummary`).
-10. 🟨 [**Administration**](doc/plan/step-10.md) : comptes (droits décrits, code figé à l'édition, garde-fou sur soi), dossiers bloqués (archivés compris), purge confirmée avec le nombre.
+10. ✅ [**Administration**](doc/plan/step-10.md) : comptes (droits décrits, code figé à l'édition, garde-fou sur soi), dossiers bloqués (archivés compris, dossier supprimé retirable), purge confirmée avec le nombre (toast compté sur la réponse).
 11. 🟨 [**Rapports et mon compte**](doc/plan/step-11.md) : rapport téléchargé dans l'app (erreur en page), « Participant » retiré de la liste, case « Exclure les brouillons », mot de passe en page avec refus sur le champ.
 12. ⬜ [**Backend**](doc/plan/backend.md) : une fois le front testé contre le mock, traiter la liste `backend.md` dans l'Express existant ; schéma Mongo figé.
 13. ⬜ **Retirer l'exception `minimumReleaseAge`** de `@hookform/resolvers@6.0.0` dans `pnpm-workspace.yaml` (possible dès le 2026-10-26 ~05:35 UTC), puis vérifier que `pnpm check` passe sans elle.

@@ -37,7 +37,7 @@
 - `setValue(name, value, { shouldValidate: true, shouldDirty: true })` when a change must re-run a dependent rule.
 - Domain wrappers (`ClientSelect`…) are generic: `<T extends FieldValues>` with `name: FieldPathByValue<T, Client | null>`.
 - Form state lives in react-hook-form only, never in a context or a query cache.
-- Available fields: `ControlledTextField`, `ControlledSelect` (options may be `disabled`), `ControlledCheckbox`, `ControlledCheckboxList` (`string[]`), `ControlledRadioGroup`, `ControlledToggleButtonGroup` (a few options, one always selected: a document's status), `ControlledDateField` (native date input, `DateOnly | null`, `min` / `max`), `ControlledNumberField` (native number input, `number | null`; bounds through `slotProps.htmlInput`, rules in the schema), `ControlledRichText` (Tiptap, loaded lazily, HTML value, `''` when empty, Quill 1 lists converted on load).
+- Available fields: `ControlledTextField`, `ControlledSelect` (options may be `disabled`), `ControlledCheckbox`, `ControlledCheckboxList` (`string[]`; options may carry a `description` and a `disabledReason` shown as a tooltip), `ControlledRadioGroup`, `ControlledToggleButtonGroup` (a few options, one always selected: a document's status), `ControlledDateField` (native date input, `DateOnly | null`, `min` / `max`), `ControlledNumberField` (native number input, `number | null`; bounds through `slotProps.htmlInput`, rules in the schema), `ControlledRichText` (Tiptap, loaded lazily, HTML value, `''` when empty, Quill 1 lists converted on load).
 
 ### Template forms (form engine)
 
