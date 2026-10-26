@@ -275,7 +275,14 @@
   },
   "formTemplates": {
     "archived": "Formulaires archivés",
-    "restored": "Formulaires restaurés"
+    "restored": "Formulaires restaurés",
+    "errors": {
+      "minChoices": "Au moins 2 options",
+      "duplicateFr": "Libellé français en double",
+      "duplicateEn": "Libellé anglais en double",
+      "duplicateId": "Valeur en double",
+      "maxBeforeMin": "Doit suivre la date minimum"
+    }
   },
   "formShortcuts": {
     "deleted_one": "{{count}} raccourci supprimé",

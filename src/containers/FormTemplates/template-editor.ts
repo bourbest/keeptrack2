@@ -27,8 +27,7 @@ const DEFAULT_MIN_HEIGHT = 200
 const ID_LENGTH = 8
 
 const randomId = () =>
-  'c' +
-  Array.from(crypto.getRandomValues(new Uint8Array(ID_LENGTH)), (byte) => (byte % 36).toString(36)).join('')
+  'c' + Array.from(crypto.getRandomValues(new Uint8Array(ID_LENGTH)), (byte) => (byte % 36).toString(36)).join('')
 
 const nodeIds = (grids: readonly FormGrid[]) =>
   new Set(grids.flatMap((grid) => [grid.id, ...grid.fields.map((field) => field.id)]))
@@ -55,11 +54,23 @@ const nextId = (prefix: string, ids: string[]) => {
 }
 
 /** The old app's scheme: max + 1, numeric. Choices are never deleted, so an id never comes back. */
-export const nextChoiceId = (choices: readonly Choice[]) => nextId('', choices.map((choice) => choice.id))
+export const nextChoiceId = (choices: readonly Choice[]) =>
+  nextId(
+    '',
+    choices.map((choice) => choice.id),
+  )
 
-export const nextColumnId = (columns: readonly TableColumn[]) => nextId('c', columns.map((column) => column.id))
+export const nextColumnId = (columns: readonly TableColumn[]) =>
+  nextId(
+    'c',
+    columns.map((column) => column.id),
+  )
 
-export const nextLineId = (lines: readonly TableLine[]) => nextId('L', lines.map((line) => line.id))
+export const nextLineId = (lines: readonly TableLine[]) =>
+  nextId(
+    'L',
+    lines.map((line) => line.id),
+  )
 
 export const newChoice = (choices: readonly Choice[], labels: Labels = { fr: '', en: '' }): Choice => ({
   id: nextChoiceId(choices),

@@ -193,10 +193,7 @@ describe('getDropIndex', () => {
 
   it('counts without the moved field', () => {
     // a after c: c is at 1 once a is out, after it → 2, i.e. the end.
-    expect(layout(moveField(sample(), 'a', 'g1', getDropIndex(grid, 'a', 'c', 'bottom')))).toEqual([
-      'g1:bca',
-      'g2:d',
-    ])
+    expect(layout(moveField(sample(), 'a', 'g1', getDropIndex(grid, 'a', 'c', 'bottom')))).toEqual(['g1:bca', 'g2:d'])
     expect(layout(moveField(sample(), 'c', 'g1', getDropIndex(grid, 'c', 'a', 'left')))).toEqual(['g1:cab', 'g2:d'])
   })
 })

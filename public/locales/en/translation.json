@@ -275,7 +275,14 @@
   },
   "formTemplates": {
     "archived": "Forms archived",
-    "restored": "Forms restored"
+    "restored": "Forms restored",
+    "errors": {
+      "minChoices": "At least 2 options",
+      "duplicateFr": "Duplicate French label",
+      "duplicateEn": "Duplicate English label",
+      "duplicateId": "Duplicate value",
+      "maxBeforeMin": "Must be on or after the minimum date"
+    }
   },
   "formShortcuts": {
     "deleted_one": "{{count}} shortcut deleted",
