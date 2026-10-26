@@ -1,0 +1,202 @@
+import { toFormTemplate } from '@src/api/form-template-api'
+import { clientFormTemplate, meetingTemplate } from '@src/api/mock/seed/form-templates'
+import type { Choice, FormGrid } from '@src/types/form-template'
+import { describe, expect, it } from 'vitest'
+import {
+  addGrid,
+  canRemoveGrid,
+  findNode,
+  getDropIndex,
+  insertField,
+  moveField,
+  moveGrid,
+  newField,
+  newNodeId,
+  newTemplate,
+  nextChoiceId,
+  nextColumnId,
+  nextLineId,
+  removeField,
+  removeGrid,
+  selectionAfterRemoval,
+} from './template-editor'
+
+const client = toFormTemplate(clientFormTemplate)
+
+/** Two sections: `g1` (a, b, c) and `g2` (d), plain fields. */
+const sample = (): FormGrid[] => {
+  const field = (id: string) => ({ ...newField('input', []), id })
+  return [
+    { id: 'g1', columnCount: 2, isSystem: false, fields: [field('a'), field('b'), field('c')] },
+    { id: 'g2', columnCount: 1, isSystem: false, fields: [field('d')] },
+  ]
+}
+
+const layout = (grids: FormGrid[]) => grids.map((grid) => `${grid.id}:${grid.fields.map((f) => f.id).join('')}`)
+
+const choice = (id: string): Choice => ({ id, labels: { fr: id, en: id }, isArchived: false, isSystem: false })
+
+describe('ids', () => {
+  it('draws unique random node ids without dots', () => {
+    const grids = sample()
+    const ids = new Set(Array.from({ length: 200 }, () => newNodeId(grids)))
+    expect(ids.size).toBe(200)
+    for (const id of ids) expect(id).toMatch(/^c[0-9a-z]{8}$/)
+  })
+
+  it('never gives back the id of a removed field', () => {
+    const grids = sample()
+    const field = newField('input', grids)
+    const added = insertField(grids, field, 'g1', 3)
+    const again = newField('input', removeField(added, field.id))
+    expect(again.id).not.toBe(field.id)
+  })
+
+  it('numbers choices, columns and lines after the highest', () => {
+    expect(nextChoiceId([])).toBe('1')
+    expect(nextChoiceId([choice('1'), choice('7'), choice('3')])).toBe('8')
+    // Ids without a number (the client file's `M` / `F`) count as 0.
+    expect(nextChoiceId([choice('M'), choice('F')])).toBe('1')
+    expect(nextColumnId([])).toBe('c1')
+    expect(nextColumnId([{ id: 'c1', label: '', width: null, isArchived: false }])).toBe('c2')
+    expect(nextColumnId([{ id: 'col3', label: '', width: null, isArchived: false }])).toBe('c4')
+    expect(nextLineId([{ id: 'L2', label: '', isArchived: false }])).toBe('L3')
+  })
+})
+
+describe('newField / newTemplate', () => {
+  it('gives the old defaults', () => {
+    const combobox = newField('combobox', [])
+    expect(combobox).toMatchObject({
+      labels: { fr: 'Nouveau champ', en: 'New field' },
+      required: false,
+      isSystem: false,
+      lockLabels: false,
+    })
+    expect('choices' in combobox && combobox.choices.map((c) => [c.id, c.labels.fr])).toEqual([
+      ['1', 'Pommes'],
+      ['2', 'Bananes'],
+      ['3', 'Oranges'],
+    ])
+    expect(newField('textarea', [])).toMatchObject({ maxLength: null, minHeight: 200 })
+    expect(newField('title', [])).toMatchObject({ headerLevel: 1 })
+    expect(newField('date', [])).toMatchObject({ minValue: null, maxValue: null, useCurrentDateAsDefaultValue: false })
+    const table = newField('table', [])
+    expect(table.labels).toEqual({ fr: '', en: '' })
+    expect('columns' in table && table.columns.map((c) => [c.id, c.width])).toEqual([
+      ['c1', 100],
+      ['c2', 100],
+    ])
+  })
+
+  it('creates a linked template without draft, one section', () => {
+    const template = newTemplate('Nouveau formulaire')
+    expect(template).toMatchObject({
+      name: 'Nouveau formulaire',
+      clientLink: 'mandatory',
+      usesDraft: false,
+      documentDate: 'entered',
+      documentDateLabels: { fr: 'Date de création', en: 'Create date' },
+    })
+    expect(template.grids).toHaveLength(1)
+    expect(template.grids[0]).toMatchObject({ columnCount: 1, fields: [] })
+  })
+})
+
+describe('field operations', () => {
+  it('inserts at the drop index', () => {
+    const field = { ...newField('date', []), id: 'x' }
+    expect(layout(insertField(sample(), field, 'g1', 1))).toEqual(['g1:axbc', 'g2:d'])
+    expect(layout(insertField(sample(), field, 'g2', 99))).toEqual(['g1:abc', 'g2:dx'])
+  })
+
+  it('moves within a section, the index counted once the field is out', () => {
+    expect(layout(moveField(sample(), 'a', 'g1', 2))).toEqual(['g1:bca', 'g2:d'])
+    expect(layout(moveField(sample(), 'c', 'g1', 0))).toEqual(['g1:cab', 'g2:d'])
+  })
+
+  it('moves to another section, empty ones included', () => {
+    expect(layout(moveField(sample(), 'b', 'g2', 0))).toEqual(['g1:ac', 'g2:bd'])
+    const withEmpty = [...sample(), { id: 'g3', columnCount: 1 as const, isSystem: false, fields: [] }]
+    expect(layout(moveField(withEmpty, 'a', 'g3', 0))).toEqual(['g1:bc', 'g2:d', 'g3:a'])
+  })
+
+  it('leaves system fields in place', () => {
+    const grids = client.grids
+    const system = grids.flatMap((grid) => grid.fields).find((field) => field.isSystem)!
+    const other = grids.find((grid) => !grid.fields.includes(system))!
+    expect(layout(moveField(grids, system.id, other.id, 0))).toEqual(layout(grids))
+  })
+
+  it('removes a field', () => {
+    expect(layout(removeField(sample(), 'b'))).toEqual(['g1:ac', 'g2:d'])
+  })
+
+  it('selects a neighbour after a removal', () => {
+    expect(selectionAfterRemoval(sample(), 'b')).toBe('c')
+    expect(selectionAfterRemoval(sample(), 'c')).toBe('b')
+    expect(selectionAfterRemoval(sample(), 'd')).toBe('g2')
+    expect(selectionAfterRemoval(sample(), 'g1')).toBeUndefined()
+  })
+})
+
+describe('section operations', () => {
+  it('adds an empty one-column section at the end', () => {
+    const grids = addGrid(sample())
+    expect(grids).toHaveLength(3)
+    expect(grids[2]).toMatchObject({ columnCount: 1, fields: [], isSystem: false })
+  })
+
+  it('removes a section with its content, unless it holds a system field', () => {
+    expect(layout(removeGrid(sample(), 'g1'))).toEqual(['g2:d'])
+    const systemGrid = client.grids.find((grid) => grid.fields.some((field) => field.isSystem))!
+    expect(canRemoveGrid(systemGrid)).toBe(false)
+    expect(removeGrid(client.grids, systemGrid.id)).toHaveLength(client.grids.length)
+  })
+
+  it('moves a section', () => {
+    expect(layout(moveGrid(sample(), 'g1', 1))).toEqual(['g2:d', 'g1:abc'])
+    expect(layout(moveGrid(sample(), 'g2', 0))).toEqual(['g2:d', 'g1:abc'])
+  })
+})
+
+describe('findNode', () => {
+  it('gives the react-hook-form path', () => {
+    expect(findNode(sample(), 'g2')).toMatchObject({ kind: 'grid', path: 'grids.1' })
+    expect(findNode(sample(), 'c')).toMatchObject({ kind: 'field', path: 'grids.0.fields.2', gridIndex: 0 })
+    expect(findNode(sample(), 'zz')).toBeUndefined()
+  })
+
+  it('finds every node of a seed template', () => {
+    const meeting = toFormTemplate(meetingTemplate)
+    for (const grid of meeting.grids) {
+      expect(findNode(meeting.grids, grid.id)?.kind).toBe('grid')
+      for (const field of grid.fields) expect(findNode(meeting.grids, field.id)?.kind).toBe('field')
+    }
+  })
+})
+
+describe('getDropIndex', () => {
+  const [grid] = sample()
+
+  it('drops before or after the target field', () => {
+    expect(getDropIndex(grid, undefined, 'b', 'top')).toBe(1)
+    expect(getDropIndex(grid, undefined, 'b', 'left')).toBe(1)
+    expect(getDropIndex(grid, undefined, 'b', 'bottom')).toBe(2)
+    expect(getDropIndex(grid, undefined, 'b', 'right')).toBe(2)
+  })
+
+  it('drops at the end on the section body', () => {
+    expect(getDropIndex(grid, undefined, undefined, null)).toBe(3)
+    expect(getDropIndex(grid, 'a', undefined, null)).toBe(2)
+  })
+
+  it('counts without the moved field', () => {
+    // a after c: c is at 1 once a is out, after it → 2, i.e. the end.
+    expect(layout(moveField(sample(), 'a', 'g1', getDropIndex(grid, 'a', 'c', 'bottom')))).toEqual([
+      'g1:bca',
+      'g2:d',
+    ])
+    expect(layout(moveField(sample(), 'c', 'g1', getDropIndex(grid, 'c', 'a', 'left')))).toEqual(['g1:cab', 'g2:d'])
+  })
+})
