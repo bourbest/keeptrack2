@@ -238,6 +238,13 @@
     "following": "Suivi",
     "unfollow": "Ne plus suivre"
   },
+  "notifications": {
+    "markAsRead": "Marquer comme lu",
+    "unread_one": "{{count}} notification non lue",
+    "unread_other": "{{count}} notifications non lues",
+    "created": { "note": "Nouvelle", "document": "Nouveau", "file": "Nouveau", "link": "Nouveau" },
+    "modified": { "note": "Modifiée", "document": "Modifié", "file": "Modifié", "link": "Modifié" }
+  },
   "formTemplates": {
     "archived": "Formulaires archivés",
     "restored": "Formulaires restaurés"

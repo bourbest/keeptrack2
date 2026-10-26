@@ -238,6 +238,13 @@
     "following": "Following",
     "unfollow": "Unfollow"
   },
+  "notifications": {
+    "markAsRead": "Mark as read",
+    "unread_one": "{{count}} unread notification",
+    "unread_other": "{{count}} unread notifications",
+    "created": { "note": "New", "document": "New", "file": "New", "link": "New" },
+    "modified": { "note": "Updated", "document": "Updated", "file": "Updated", "link": "Updated" }
+  },
   "formTemplates": {
     "archived": "Forms archived",
     "restored": "Forms restored"

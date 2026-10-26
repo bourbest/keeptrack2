@@ -14,7 +14,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useGetClientLinks } from '@src/api/client-link-api'
-import { useClearOrphanNotifications } from '@src/api/notification-api'
+import { useClearOrphanNotifications, useGetNotificationCounts, useMarkTargetAsRead } from '@src/api/notification-api'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import { useFromHere } from '@src/hooks/useBackPath'
 import { Plus, Unlink } from 'lucide-react'
@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 import { clientPaths } from '../client-paths'
 import { useClientChoiceLabel } from '@src/components/Client/useClientChoiceLabel'
 import { useAddClientLink, useRemoveClientLink } from './ClientLinksCard-hooks'
+import NotificationChip from './NotificationChip'
 
 /** The files linked to this one: open them, link another, remove a link. A deleted other end is left out. */
 const ClientLinksCard = ({ clientId }: { clientId: string }) => {
@@ -31,6 +32,8 @@ const ClientLinksCard = ({ clientId }: { clientId: string }) => {
   const linksQuery = useGetClientLinks(clientId)
   const { data: links, isPending, error, refetch } = linksQuery
   useClearOrphanNotifications(clientId, ['link'], linksQuery, (link) => !!link.otherClient)
+  const { data: counts } = useGetNotificationCounts()
+  const markAsRead = useMarkTargetAsRead()
   const addLink = useAddClientLink(clientId, links ?? [])
   const removeLink = useRemoveClientLink()
   const shown = links?.filter((link) => link.otherClient) ?? []
@@ -78,9 +81,10 @@ const ClientLinksCard = ({ clientId }: { clientId: string }) => {
                   <ListItemText
                     primary={
                       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                        <Link href={clientPaths.detail(other.id)} state={fromHere}>
+                        <Link href={clientPaths.detail(other.id)} state={fromHere} onClick={() => markAsRead(link.id)}>
                           {name}
                         </Link>
+                        <NotificationChip targetId={link.id} notifications={counts?.byTarget.get(link.id)} />
                         {other.isArchived && <Chip size="small" color="warning" label={t('clients.view.archived')} />}
                       </Stack>
                     }

@@ -2,6 +2,7 @@ import { Button, Skeleton } from '@mui/material'
 import { useGetClient } from '@src/api/client-api'
 import { useGetDocument } from '@src/api/document-api'
 import { useGetFormTemplate } from '@src/api/form-template-api'
+import { useMarkAsReadWhileShown } from '@src/api/notification-api'
 import { usePermissions } from '@src/components/Auth/usePermissions'
 import { useCanEditDocument } from '@src/components/Document/useCanEditDocument'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
@@ -45,6 +46,8 @@ const DocumentPage = () => {
   const { backPath, backState } = useBackPath(getFallbackPath(document, hasClientAccess))
   const pageError = error ?? templateError
   const isReadOnly = !!document && !canEditDocument(document)
+  // Only a follower (who reads client files' content) has notifications.
+  useMarkAsReadWhileShown(hasPermission('clientFiles.readContent') ? document?.id : undefined)
 
   return (
     <PageContainer

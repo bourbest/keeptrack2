@@ -6,7 +6,7 @@ import {
   useUpdateFile,
   useUploadFile,
 } from '@src/api/uploaded-file-api'
-import { useClearOrphanNotifications } from '@src/api/notification-api'
+import { useClearOrphanNotifications, useMarkTargetAsRead } from '@src/api/notification-api'
 import { useConfirmDialog } from '@src/components/Dialog/useConfirmDialog'
 import { useOpenDialog } from '@src/contexts/dialog-context'
 import type { UploadedFile } from '@src/types/uploaded-file'
@@ -76,7 +76,7 @@ export const useEditFiles = () => {
  * Shows a PDF, an image or a text in a new tab, downloads anything else. The tab opens during the click (a later
  * `window.open` is blocked as a popup), then receives the content; download if the browser blocked it anyway.
  */
-export const useOpenFile = () => {
+const useOpenFile = () => {
   const { mutateAsync: loadContent } = useLoadFileContent()
   const { mutate: download } = useDownloadFile()
 
@@ -99,6 +99,30 @@ export const useOpenFile = () => {
     },
     [loadContent, download],
   )
+}
+
+/** Opening or downloading a file marks its notifications as read. */
+export const useOpenFileAsRead = () => {
+  const openFile = useOpenFile()
+  const { mutate: download } = useDownloadFile()
+  const markAsRead = useMarkTargetAsRead()
+
+  return {
+    onOpen: useCallback(
+      (file: UploadedFile) => {
+        markAsRead(file.id)
+        void openFile(file)
+      },
+      [markAsRead, openFile],
+    ),
+    onDownload: useCallback(
+      (file: UploadedFile) => {
+        markAsRead(file.id)
+        download(file)
+      },
+      [markAsRead, download],
+    ),
+  }
 }
 
 /** Deletes the checked files once confirmed. */

@@ -1,4 +1,5 @@
 import { Button, Skeleton, Stack, Typography } from '@mui/material'
+import { useGetNotificationCounts } from '@src/api/notification-api'
 import { useCanEditDocument } from '@src/components/Document/useCanEditDocument'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import { documentPaths } from '@src/containers/Documents/document-paths'
@@ -18,6 +19,7 @@ const ClientNotesTab = () => {
   const canEditDocument = useCanEditDocument()
   const { notes, documents } = useClientNotes(clientId)
   const deleteNote = useDeleteNote()
+  const { data: counts } = useGetNotificationCounts()
 
   const newNoteButton = (
     <Button
@@ -47,7 +49,13 @@ const ClientNotesTab = () => {
         {newNoteButton}
       </Stack>
       {notes.map((note) => (
-        <NoteCard key={note.id} note={note} canEdit={canEditDocument(note)} onDelete={(n) => void deleteNote(n)} />
+        <NoteCard
+          key={note.id}
+          note={note}
+          canEdit={canEditDocument(note)}
+          onDelete={(n) => void deleteNote(n)}
+          notifications={counts?.byTarget.get(note.id)}
+        />
       ))}
     </Stack>
   )

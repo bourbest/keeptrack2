@@ -16,6 +16,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
+import { useGetNotificationCounts } from '@src/api/notification-api'
 import { useCanEditDocument } from '@src/components/Document/useCanEditDocument'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import { documentPaths } from '@src/containers/Documents/document-paths'
@@ -25,6 +26,7 @@ import { useRouteParam } from '@src/hooks/useRouteParam'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useClientDocuments, useCreateDocument, useDeleteSelectedDocuments } from './ClientDocumentsTab-hooks'
+import NotificationChip from './components/NotificationChip'
 import SelectionToolbar from '@src/components/Table/SelectionToolbar'
 import { useSelection } from '@src/components/Table/useSelection'
 
@@ -39,6 +41,7 @@ const ClientDocumentsTab = () => {
   const deletable = documents?.filter(canEditDocument) ?? []
   const selection = useSelection(deletable.map((document) => document.id))
   const createDocument = useCreateDocument(clientId, creatableTemplates)
+  const { data: counts } = useGetNotificationCounts()
   const { onDelete, isDeleting } = useDeleteSelectedDocuments(
     deletable.filter((document) => selection.selectedIds.has(document.id)),
     selection.clear,
@@ -128,9 +131,12 @@ const ClientDocumentsTab = () => {
                       </TableCell>
                       <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{document.authorName}</TableCell>
                       <TableCell align="right">
-                        {document.status === 'draft' && (
-                          <Chip size="small" color="warning" label={t('enum.documentStatus.draft')} />
-                        )}
+                        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                          <NotificationChip targetId={document.id} notifications={counts?.byTarget.get(document.id)} />
+                          {document.status === 'draft' && (
+                            <Chip size="small" color="warning" label={t('enum.documentStatus.draft')} />
+                          )}
+                        </Stack>
                       </TableCell>
                     </TableRow>
                   )

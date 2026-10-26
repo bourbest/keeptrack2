@@ -16,7 +16,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
-import { useDownloadFile } from '@src/api/uploaded-file-api'
+import { useGetNotificationCounts } from '@src/api/notification-api'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import { useFormatDay } from '@src/hooks/useFormatDay'
 import { useRouteParam } from '@src/hooks/useRouteParam'
@@ -29,8 +29,9 @@ import {
   useDeleteSelectedFiles,
   useEditFiles,
   useFileDrop,
-  useOpenFile,
+  useOpenFileAsRead,
 } from './ClientFilesTab-hooks'
+import NotificationChip from './components/NotificationChip'
 import SelectionToolbar from '@src/components/Table/SelectionToolbar'
 import { useSelection } from '@src/components/Table/useSelection'
 
@@ -45,8 +46,8 @@ const ClientFilesTab = () => {
   const selected = files?.filter((file) => selection.selectedIds.has(file.id)) ?? []
   const addFiles = useAddFiles(clientId)
   const editFiles = useEditFiles()
-  const openFile = useOpenFile()
-  const { mutate: download } = useDownloadFile()
+  const { data: counts } = useGetNotificationCounts()
+  const { onOpen, onDownload } = useOpenFileAsRead()
   const { onDelete, isDeleting } = useDeleteSelectedFiles(selected, selection.clear)
   const { isDragging, dropProps } = useFileDrop(addFiles)
 
@@ -145,14 +146,19 @@ const ClientFilesTab = () => {
                           slotProps={{ input: { 'aria-label': t('clients.files.select', { name: file.name }) } }}
                         />
                       </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDay(file.documentDate)}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        <Link component="button" type="button" onClick={() => onOpen(file)}>
+                          {formatDay(file.documentDate)}
+                        </Link>
+                      </TableCell>
                       <TableCell sx={{ overflowWrap: 'anywhere' }}>
-                        <Link component="button" type="button" onClick={() => void openFile(file)}>
+                        <Link component="button" type="button" onClick={() => onOpen(file)}>
                           {file.name}
                         </Link>
                       </TableCell>
                       <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{file.authorName}</TableCell>
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                        <NotificationChip targetId={file.id} notifications={counts?.byTarget.get(file.id)} />
                         <Tooltip title={t('common.edit')}>
                           <IconButton size="small" onClick={() => void editFiles([file])} aria-label={t('common.edit')}>
                             <Pencil size={16} />
@@ -161,7 +167,7 @@ const ClientFilesTab = () => {
                         <Tooltip title={t('clients.files.download')}>
                           <IconButton
                             size="small"
-                            onClick={() => download(file)}
+                            onClick={() => onDownload(file)}
                             aria-label={t('clients.files.download')}
                           >
                             <Download size={16} />

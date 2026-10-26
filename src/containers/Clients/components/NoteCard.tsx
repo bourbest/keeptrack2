@@ -21,7 +21,9 @@ import type { ClientDocument } from '@src/types/client-document'
 import { Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TargetNotifications } from '@src/types/notification'
 import { useOverflow } from './NoteCard-hooks'
+import NotificationChip from './NotificationChip'
 
 const COLLAPSED_HEIGHT = 300
 
@@ -30,10 +32,12 @@ interface NoteCardProps {
   /** The user may change and delete it (`canEditDocument`). */
   canEdit: boolean
   onDelete: (note: ClientDocument) => void
+  /** Its unread notifications. */
+  notifications: TargetNotifications | undefined
 }
 
 /** An evolution note: who wrote it, when and for how long, then its text, folded when it is long. */
-const NoteCard = ({ note, canEdit, onDelete }: NoteCardProps) => {
+const NoteCard = ({ note, canEdit, onDelete, notifications }: NoteCardProps) => {
   const { t } = useTranslation()
   const formatDay = useFormatDay()
   const roleLabel = useOrganismRoleLabel()
@@ -60,6 +64,7 @@ const NoteCard = ({ note, canEdit, onDelete }: NoteCardProps) => {
                 .join(' · ')}
             </Typography>
           </Stack>
+          <NotificationChip targetId={note.id} notifications={notifications} />
           {note.status === 'draft' && <Chip size="small" color="warning" label={t('enum.documentStatus.draft')} />}
           {canEdit && (
             <>
