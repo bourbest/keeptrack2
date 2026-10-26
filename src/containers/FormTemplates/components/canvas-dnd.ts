@@ -158,10 +158,13 @@ export const useCanvasDropMonitor = (
   )
 }
 
-/** Scrolls the canvas, and the window when the panes are stacked, near their edges while dragging. */
-export const useCanvasAutoScroll = (element: HTMLElement | null) => {
+/**
+ * Scrolls near the edges while dragging: the canvas when it scrolls on its own (`isScrollable`, side-by-side panes),
+ * the window otherwise. The library warns when attached to an element that does not scroll.
+ */
+export const useCanvasAutoScroll = (element: HTMLElement | null, isScrollable: boolean) => {
   useEffect(() => {
     if (!element) return
-    return combine(autoScrollForElements({ element }), autoScrollWindowForElements())
-  }, [element])
+    return isScrollable ? autoScrollForElements({ element }) : autoScrollWindowForElements()
+  }, [element, isScrollable])
 }

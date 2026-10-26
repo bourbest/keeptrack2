@@ -62,7 +62,7 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 5. ✅ [**Dossier client**](doc/plan/step-5.md) : onglets en routes filles (notes, documents, fichiers), page du document (lecture seule si non modifiable), envoi de fichiers par dialogue, liens gérés dans la fiche ; retour chaîné (`backState`).
 6. ✅ [**Saisie rapide et raccourcis**](doc/plan/step-6.md) : `/fill-form/:formId` en série (reprend `DocumentForm`), recherche de client ouverte à tout compte dès la première lettre, CRUD des raccourcis, liens dans la navigation.
 7. ✅ [**Tableau de bord, suivi et notifications**](doc/plan/step-7.md) : dossiers suivis (notifications par catégorie, liées à l'onglet), documents à compléter, bouton Suivre, pastilles, marquage « lu » comme l'ancienne app, orphelines nettoyées.
-8. 🟨 [**Éditeur de modèles de formulaire**](doc/plan/step-8.md) : liste, palette, sections, glisser-déposer (pragmatic), attributs, propriétés, aperçu ; champs système figés, ids uniques.
+8. ✅ [**Éditeur de modèles de formulaire**](doc/plan/step-8.md) : liste, palette, sections, glisser-déposer (pragmatic), attributs, propriétés, aperçu ; champs système figés, ids uniques.
 9. 🟨 [**Impression**](doc/plan/step-9.md) : page dédiée et CSS d'impression (PDF écarté), dossier complet comme l'ancienne app, coquille masquée et colonnes conservées à l'impression, schéma clair forcé.
 10. 🟨 [**Administration**](doc/plan/step-10.md) : comptes (droits décrits, code figé à l'édition, garde-fou sur soi), dossiers bloqués (archivés compris), purge confirmée avec le nombre.
 11. 🟨 [**Rapports et mon compte**](doc/plan/step-11.md) : rapport téléchargé dans l'app (erreur en page), « Participant » retiré de la liste, case « Exclure les brouillons », mot de passe en page avec refus sur le champ.

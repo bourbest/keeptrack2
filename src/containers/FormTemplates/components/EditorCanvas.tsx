@@ -1,4 +1,4 @@
-import { Button, Grid, Stack, type SxProps, type Theme } from '@mui/material'
+import { Button, Grid, Stack, useMediaQuery, type SxProps, type Theme } from '@mui/material'
 import type { TemplateFormValues } from '@src/form-engine/template-schema'
 import type { FormGrid } from '@src/types/form-template'
 import { Plus } from 'lucide-react'
@@ -27,7 +27,9 @@ const EditorCanvas = ({ grids, selectedId, idsInError, reveal, previewControl, a
   const { t } = useTranslation()
   // State, not a ref: the effects need the element once mounted.
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
-  useCanvasAutoScroll(container)
+  // The panes sit side by side from `md`, where the canvas scrolls on its own (see EditorFieldsTab).
+  const isSideBySide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'))
+  useCanvasAutoScroll(container, isSideBySide)
   useRevealNode(container, reveal)
 
   return (

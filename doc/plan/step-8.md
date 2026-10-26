@@ -60,6 +60,26 @@ Bogues et défauts de l'ancienne app corrigés :
 7. **Propriétés et aperçu** : propriétés en `ControlledSelect` / `ControlledRadioGroup`, lien client / brouillon / date désactivés pour un modèle système ; aperçu = `TemplateForm` sur l'état courant (valeurs du formulaire), soumission qui valide sans enregistrer (affiche les valeurs comme le banc d'essai).
 8. **Doc et i18n** : clés fr / en `formTemplates.*` (liste, éditeur, palette `enum.controlType`, attributs, propriétés, erreurs de validation propres) ; `structure.md` si besoin ; poids du chunk de l'éditeur (pragmatic + auto-scroll) mesuré au build et noté ici.
 
+Réalisé (2026-10-25, branche de worktree, un commit par sous-étape) :
+
+- 1. `template-editor.ts` : ids (`newNodeId`, `nextChoiceId` / `nextColumnId` / `nextLineId` sur le nombre final de l'id, un id sans nombre compte pour 0), défauts (`newTemplate`, `newField`, `newGrid`, `newChoice` / `newColumn` / `newLine`), opérations (`insertField`, `moveField`, `removeField`, `addGrid`, `removeGrid`, `moveGrid`), gardes, `findNode`, `getDropIndex`, `selectionAfterRemoval`, et `applyDrop(grids, source, target, edge)` (ajouté en 8.5 : toute la résolution d'un dépôt, testée sans navigateur).
+- 2. `template-editor-schema.ts` : `templateEditorSchema` (`lazy` par type de champ), messages propres `formTemplates.errors.*` (doublon placé sur la ligne fautive), `nodeIdsInError`, `hasPropertyErrors`, `editorPath`. Tous les modèles du seed passent tels quels.
+- 3. `FormTemplateListPage` + `-hooks` + `form-template-list.ts` (filtre « commence par » sans accents ni casse, tri `localeCompare`), filtres dans l'URL, pagination client (25), case désactivée + infobulle sur un modèle système, toasts comptés (`archived_one/other`, `restored_one/other`).
+- 4. `CreateFormTemplatePage` / `EditFormTemplatePage` (`lazy`), `FormTemplateEditor` (un `FormContainer`, `confirmLeave`, `hideActions`), `EditorHeader` (Retour, nom, Enregistrer, onglets marqués en erreur). `FormContainer` reçoit `onInvalid(errors, form)` : l'éditeur y sélectionne le premier nœud en erreur, passe à son onglet et fait défiler le canevas.
+- 5. `EditorFieldsTab` (trois volets ≥ `md`), `EditorPalette`, `EditorCanvas`, `CanvasSection`, `CanvasField` (`memo`, comparaison du champ sérialisé : une frappe ne re-rend que le champ modifié), `DropIndicator`, `canvas-dnd.ts` (hooks pragmatic), `useCanvasActions`. Validation de tout `grids` à chaque changement (`useGridsValidation`).
+- 6. `NodeAttributes`, `FieldAttributes`, `ChoicesEditor`, `TableRowsEditor`, `useArrayError` ; `ControlledNumberField` (nouveau contrôle partagé : `number | null`).
+- 7. `TemplateProperties` (lien client et date en `ControlledRadioGroup`, brouillons en `ControlledCheckbox`, verrouillés pour un modèle système), `TemplatePreview` (`TemplateForm`, vue en lecture et JSON après soumission).
+- 8. i18n (`formTemplates.list / editor / palette / canvas / attributes / properties / preview / errors`, `enum.controlType / clientLink / documentDate`), `forms.md` (`ControlledNumberField`, `onInvalid`). Auto-scroll : le canevas seulement quand il défile (≥ `md`), la fenêtre sinon (la bibliothèque avertit en console sur un élément qui ne défile pas).
+- Poids (build) : chunk `FormTemplateEditor` 67,4 kB (20,3 kB gzip), éditeur + pragmatic + hitbox + auto-scroll ; moteur et Tiptap dans les chunks déjà partagés. Pages `Create` / `Edit` < 1 kB.
+
+Écarts et reports :
+
+- Glisser-déposer non vérifié dans un navigateur par l'agent de codage (consigne : un agent de test s'en charge) ; résolution des dépôts testée par vitest (`applyDrop`), rendu et interactions sans glisser vérifiés par un test jsdom jetable (sélection, ajout par la palette, attributs, erreurs, onglets, menus, sections ; aucune erreur console), non conservé (pas de Testing Library).
+- La page de l'éditeur n'a pas de `h1` : le titre est le champ « Nom du modèle » (décision du brainstorm). À revoir si l'audit d'accessibilité l'exige.
+- Pas d'avertissement en supprimant un champ dont des documents ont des valeurs, ni en rendant un champ requis (comportement conservé, périmètre).
+
+Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[8]`).
+
 ## Backend
 
 Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[8]`).
@@ -80,3 +100,14 @@ Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[8]`
 | 2026-10-25 | Liste : chargement complet filtré, trié par nom et paginé côté client, filtres dans l'URL | Quelques dizaines de modèles ; le serveur n'accepte pas de tri par nom (`backend.md`) ; mêmes fonctions que l'ancienne liste |
 | 2026-10-25 | Tableau : libellés fr / en optionnels ajoutés aux attributs ; largeur de colonne numérique | Le moteur les affiche depuis l'étape 3 ; l'ancien champ texte stockait des chaînes |
 | 2026-10-25 | Tests : vitest sur les opérations, les ids et le schéma ; pas de Testing Library ; glisser-déposer vérifié dans Chrome par événements synthétiques | La logique d'interaction est extraite en fonctions pures ; les `DragEvent` synthétiques suffisent (spike) |
+| 2026-10-25 | Implémentation : libellés requis sur l'union des règles de l'ancien serveur (titre, paragraphe) et du mock (texte riche) ; pas adresse ni tableau | Le mock refusait un texte riche sans libellé (400) que l'ancien serveur acceptait ; l'union évite un 400 inattendu dans un sens comme dans l'autre (`backend.md`) |
+| 2026-10-25 | Implémentation : validation de tout `grids` à chaque changement de structure ou d'attribut (`watch` → `trigger('grids')`), le nom et les propriétés gardent `onTouched` | « Validés à chaque frappe » du périmètre ; une erreur de doublon portée par un autre choix que celui modifié, ou une erreur restée sur un chemin décalé par un déplacement, serait sinon périmée |
+| 2026-10-25 | Implémentation : choix, colonnes et lignes par `useWatch` + `setValue` du tableau, pas `useFieldArray` | `useFieldArray` génère sa propre clé `id`, qui masque l'`id` des choix dans `fields` ; ni suppression ni réordonnancement à gérer |
+| 2026-10-25 | Implémentation : `FormContainer` reçoit `onInvalid(errors, form)` | Un champ en erreur hors de l'onglet ou du nœud affiché n'est pas monté : le focus de react-hook-form ne peut l'atteindre |
+| 2026-10-25 | Implémentation : l'aperçu est rendu hors du `<form>` de l'éditeur (onglets tenus par `FormTemplateEditor`) | Un `<form>` dans un `<form>` est invalide et sa soumission remonte au formulaire parent (React propage `submit`) : « Valider » aurait enregistré le modèle |
+| 2026-10-25 | Implémentation : brouillons en case à cocher (`ControlledCheckbox`) plutôt qu'en boutons radio | Booléen ; `ControlledRadioGroup` rendrait la chaîne `'true'` |
+| 2026-10-25 | Implémentation : nouvelle option « nouveau choix N » / « new choice N » (N = son id) ; colonne « nouvelle », ligne « Nouveau » | Libellés de l'ancienne app ; numérotés pour que deux ajouts ne soient pas d'emblée des doublons |
+| 2026-10-25 | Implémentation : section non supprimable si elle-même est `isSystem`, en plus d'un champ système | Les sections système du seed portent des champs système ; garde de plus, sans cas connu où elle diffère |
+| 2026-10-25 | Implémentation : icônes de la palette en lucide-react (pas d'icônes MUI) | Seule bibliothèque d'icônes du projet |
+| 2026-10-25 | Implémentation : champ glissé par toute sa surface ; section par sa poignée ; « Monter / Descendre » du menu dans la section seulement | Un champ inerte n'a rien d'autre à faire au glisser ; la section contient des champs eux-mêmes glissables ; « Déplacer vers la section » couvre le reste |
+| 2026-10-25 | Implémentation : défilement automatique du canevas seulement s'il défile (≥ `md`), de la fenêtre sinon | La bibliothèque avertit en console quand l'élément ne défile pas (volets empilés) |
