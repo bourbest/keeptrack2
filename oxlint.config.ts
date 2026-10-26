@@ -6,7 +6,9 @@ import { defineConfig } from 'oxlint'
 const features = readdirSync(join(import.meta.dirname, 'src/containers'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
-const pathBuilders = ['**/*-paths.ts']
+// Matched against the absolute import path, without minimatch's `dot`: a leading `**` would not cross a dot folder
+// above the project (a worktree under `.claude/worktrees/`). Forward slashes: `is-glob` reads `\*` as an escape.
+const pathBuilders = [`${import.meta.dirname.replaceAll('\\', '/')}/src/containers/*/*-paths.ts`]
 const domainComponents = 'src/components/!(Form|Dialog|Error|Layout|Auth|Table)/**'
 const boundaryZones = [
   ...features.map((feature) => ({
