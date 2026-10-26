@@ -4,10 +4,10 @@ import { useGetFormTemplate } from '@src/api/form-template-api'
 import { usePermissions } from '@src/components/Auth/usePermissions'
 import ErrorAlert from '@src/components/Error/ErrorAlert'
 import PageContainer from '@src/components/Layout/PageContainer'
-import { useBackPath } from '@src/hooks/useBackPath'
+import { useBackPath, useFromHere } from '@src/hooks/useBackPath'
 import { useRouteParam } from '@src/hooks/useRouteParam'
 import { CLIENT_FORM_ID } from '@src/types/form-template'
-import { ArrowLeft, Pencil } from 'lucide-react'
+import { ArrowLeft, Pencil, Printer } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router'
 import { clientPaths } from './client-paths'
@@ -26,6 +26,7 @@ const ClientPage = () => {
   const { data: client, isPending, error, refetch } = useGetClient(clientId)
   const { data: template } = useGetFormTemplate(CLIENT_FORM_ID)
   const { hasPermission } = usePermissions()
+  const fromHere = useFromHere()
 
   const backButton = (
     <Button variant="outlined" startIcon={<ArrowLeft size={18} />} href={backPath} state={backState}>
@@ -52,7 +53,19 @@ const ClientPage = () => {
       actions={
         <>
           {backButton}
-          {hasPermission('clientFiles.readContent') && <FollowButton clientId={clientId} />}
+          {hasPermission('clientFiles.readContent') && (
+            <>
+              <FollowButton clientId={clientId} />
+              <Button
+                variant="outlined"
+                startIcon={<Printer size={18} />}
+                href={clientPaths.print(clientId)}
+                state={fromHere}
+              >
+                {t('clients.print.action')}
+              </Button>
+            </>
+          )}
           {/* The file's own `from` goes along: after the save, its back button still returns there. */}
           <Button
             variant="contained"

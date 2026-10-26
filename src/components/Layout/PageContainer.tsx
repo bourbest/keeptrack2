@@ -22,7 +22,7 @@ const PageContainer = ({ title, subtitle, actions, children }: PageContainerProp
         {!!subtitle && <Typography color="text.secondary">{subtitle}</Typography>}
       </Stack>
       {!!actions && (
-        <Stack direction="row" spacing={1} sx={{ displayPrint: 'none' }}>
+        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', displayPrint: 'none' }}>
           {actions}
         </Stack>
       )}
