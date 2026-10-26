@@ -2,7 +2,7 @@
 
 [← plan](../../plan.md)
 
-(brainstorm le 2026-10-25). Tableau de bord (mes dossiers suivis avec leurs notifications, mes documents à compléter), bouton Suivre de la fiche, pastilles de notifications (onglets, notes, documents, fichiers, liens) et marquage « lu ». Couche API déjà complète (étape 2 : `useGetMyClients`, `useGetMyIncompleteDocuments`, `useGetClientSubscription`, `useSubscribeToClient` / `useUnsubscribeFromClient`, `useGetUnreadNotifications` / `useGetNotificationCounts`, `useMarkNotificationsAsRead`) ; onglets en routes filles depuis l'étape 5. Règle de l'étape : comme l'ancienne app sauf bris majeur ou contradiction avec une décision antérieure. Un commit par sous-étape ; `pnpm check`, `pnpm lint`, `pnpm build`, vitest ; test manuel contre le mock (`admin` abonné avec notifications, `intervenant` avec dossiers bloqués, `saisie` sans `readContent` : documents à compléter seulement).
+(brainstorm et implémentation le 2026-10-25). Tableau de bord (mes dossiers suivis avec leurs notifications, mes documents à compléter), bouton Suivre de la fiche, pastilles de notifications (onglets, notes, documents, fichiers, liens) et marquage « lu ». Couche API déjà complète (étape 2 : `useGetMyClients`, `useGetMyIncompleteDocuments`, `useGetClientSubscription`, `useSubscribeToClient` / `useUnsubscribeFromClient`, `useGetUnreadNotifications` / `useGetNotificationCounts`, `useMarkNotificationsAsRead`) ; onglets en routes filles depuis l'étape 5. Règle de l'étape : comme l'ancienne app sauf bris majeur ou contradiction avec une décision antérieure. Un commit par sous-étape ; `pnpm check`, `pnpm lint`, `pnpm build`, vitest ; test manuel contre le mock (`admin` abonné avec notifications, `intervenant` avec dossiers bloqués, `saisie` sans `readContent` : documents à compléter seulement).
 
 ## Périmètre (ancienne app, à reproduire)
 
@@ -40,6 +40,21 @@ Bogues et défauts de l'ancienne app corrigés : document ouvert avant l'arrivé
    - squelettes, `ErrorAlert` par section.
 6. **Mock, doc et i18n** : seed — notifications orphelines (document archivé, fichier supprimé) et cible créée + modifiée pour le comptage, base mock en version suivante ; clés fr / en (`dashboard.*`, `notifications.*`, `subscriptions.*`) ; `data-fetching.md` si la règle d'invalidation sur polling devient un motif.
 
+Réalisé (2026-10-25, branche de worktree, un commit par sous-étape, plus un correctif de lint préalable) :
+
+- 0. `oxlint.config.ts` : l'exception `**/*-paths.ts` de `no-restricted-paths` ne passait pas un dossier caché au-dessus du projet (worktree sous `.claude/worktrees/`, `minimatch` sans `dot`) → glob absolu `<projet>/src/containers/*/*-paths.ts` ; règle revérifiée sur une importation interdite.
+- 1. `countNotifications` réécrit (types `NotificationCategory`, `TargetNotifications`) : par client (6 catégories), par client et sujet, par cible (`status`, `notificationIds`) ; une cible de lien compte pour ses deux bouts. `findOrphans`. Tests dans `conversions.test.ts`.
+- 2. `queryFn` des notifications : toute notification absente de la réponse précédente invalide la liste de son client (documents, fichiers ou liens), marque le document `item` périmé sans le recharger, et `client.mine` pour un client jamais vu ; rien au premier chargement. `staleTime` = intervalle de polling. `useMarkTargetAsRead`, `useMarkAsReadWhileShown`, `useClearOrphanNotifications` (dans `notification-api.ts`) branché sur les onglets Notes / Documents (liste des documents), Fichiers, et la carte des liens (liens sans autre bout comptés absents).
+- 3. `FollowButton` dans l'en-tête de `ClientPage` (sous `clientFiles.readContent`) : « Suivre » (contour) / « Suivi » (plein, infobulle « Ne plus suivre »), `aria-pressed`, désactivé pendant le chargement et les mutations.
+- 4. `ClientTabs` : compte (`Chip`) dans le libellé des onglets Notes, Documents, Fichiers. `NotificationChip` (`containers/Clients/components/`, seul consommateur) sur `NoteCard`, lignes de documents et de fichiers, liens. Marquage : pastille, ouverture ou téléchargement d'un fichier (date et nom cliquables), nom d'un dossier lié, `DocumentPage` (lecture seule comprise).
+- 5. `DashboardPage` : `FollowedClients` (tri prénom puis nom par `Intl.Collator` de la langue courante, type masqué sous `sm`, lignes liées à leur onglet) et `IncompleteDocuments` (tri `createdOn`, modèles archivés compris, date de création masquée sous `sm`), squelette et `ErrorAlert` par section.
+- 6. Seed : note créée puis modifiée, document archivé notifié, fichier supprimé notifié, deux brouillons de `saisie` (sans client, sur un dossier) ; base `keeptrack.mock-db.v5` ; test du seed. Clés `dashboard.*`, `notifications.*`, `subscriptions.*`. `data-fetching.md` : invalidation depuis une requête de polling.
+
+Écarts et reports :
+
+- Pas de test automatisé des hooks (nettoyage, marquage, invalidation) : aucune bibliothèque de rendu de hooks dans le projet ; logique pure testée, le reste au test manuel.
+- Polling seulement quand une page abonnée est affichée (tableau de bord, fiche, document) : pas d'indicateur global, donc rien à rafraîchir ailleurs ; `staleTime` de 5 min rattrape au retour.
+
 Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[7]`).
 
 ## Journal des décisions
@@ -55,3 +70,11 @@ Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[7]`
 | 2026-10-25 | Pas d'indicateur global de notifications dans la barre du haut | Absent de l'ancienne app |
 | 2026-10-25 | Bouton Suivre avec libellé et état, pas une icône seule | Accessibilité ; même fonction |
 | 2026-10-25 | Noms des modèles archivés résolus dans « Documents à compléter » | Brouillon d'un modèle archivé depuis : nom vide dans l'ancienne app |
+| 2026-10-25 | Implémentation : invalidation sur toute **notification** nouvelle (pas seulement une cible inconnue) ; document `item` marqué périmé sans rechargement ; rien au premier chargement | Une cible déjà notifiée puis modifiée à nouveau a aussi changé (texte d'une note) ; recharger le document affiché réinitialiserait son formulaire ; au premier chargement les listes arrivent en même temps |
+| 2026-10-25 | Implémentation : nettoyage des orphelines avec une liste plus ancienne que les notifications → la liste est rechargée une fois, puis nettoyage ; chaque id n'est marqué qu'une fois | Au premier affichage, les notifications arrivent souvent après la liste : sans cela la garde `dataUpdatedAt` ne nettoyait jamais ; un échec du `DELETE` remet les ids dans le cache, sans boucle |
+| 2026-10-25 | Implémentation : `staleTime` des notifications = 5 min | Sans observateur le polling s'arrête ; avec `Infinity`, revenir sur le tableau de bord après une heure montrait l'état d'avant |
+| 2026-10-25 | Implémentation : date et nom d'un fichier cliquables, téléchargement aussi marqué lu | Ancienne app (date et nom) ; télécharger, c'est ouvrir le fichier |
+| 2026-10-25 | Implémentation : bouton Suivre `Eye` dans les deux états, contour / plein (`secondary`) | Un `EyeOff` sur « Suivi » se lit comme « non suivi » |
+| 2026-10-25 | Implémentation : `NotificationChip` dans `containers/Clients/components/` | Seul consommateur (le tableau de bord n'a pas de pastille) |
+| 2026-10-25 | Implémentation : notes au vocabulaire actuel (« note d'évolution », « progress note ») et fichiers sur leur ligne au tableau de bord | Clés de l'étape 5 ; l'ancien « note évolutive » n'apparaît plus ailleurs |
+| 2026-10-25 | Implémentation : exception `*-paths.ts` du lint en glob absolu | Lint cassé dans un worktree sous `.claude/` ; nécessaire pour vérifier les commits de l'étape |

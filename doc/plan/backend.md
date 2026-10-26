@@ -65,6 +65,8 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [7] Désabonnement et archivage d'un client : les notifications non lues du dossier restent (pastilles de la fiche) → les supprimer avec l'abonnement.
 - [7] Une notification par enregistrement, brouillons compris : un brouillon enregistré dix fois notifie dix fois (le front compte par cible) → à revoir (notifier à la complétion, ou ne pas dupliquer une notification non lue de la même cible).
 - [7] `fromDate` de l'abonnement requis dans le body mais jamais utilisé → le fixer côté serveur ou l'abandonner.
+- [7] Lire, c'est supprimer par ids (`DELETE /notifications`) : le front doit détenir la liste pour marquer une cible lue, et un `DELETE` qui échoue laisse le cache et le serveur divergents → `DELETE /notifications?targetId=` côté serveur (ou marquage à la lecture du document par `GET /client-documents/:id`).
+- [7] Une notification de lien porte le même `targetId` (l'id du lien) pour ses deux bouts : un abonné aux deux dossiers lit les deux d'un clic → acceptable ; à garder en tête si la lecture passe par `targetId`.
 - [7] `/my-clients` et `/client-documents/my-incomplete/list` joignent le dossier complet alors que le tableau de bord n'affiche que nom et type → ne joindre que `id`, prénom, nom, `clientTypeId`.
 - [3] Un brouillon est validé comme un document complété (`required` appliqué quel que soit le statut) : impossible d'enregistrer un brouillon incomplet → ignorer `required` pour un brouillon ; le front (et le mock) suivront.
 - [3] `checkbox-list` requise : `arrayOf(string(required))` valide chaque élément, une liste vide passe → `min(1)` (le front l'exige déjà).

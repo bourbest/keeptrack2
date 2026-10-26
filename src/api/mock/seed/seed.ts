@@ -317,6 +317,27 @@ export const createSeed = (now = new Date()): MockDatabase => {
     modifiedOn: shortcutOn,
   }))
 
+  // Notification cases (step 7), last so that the data above keeps its ids. A note created then modified counts once,
+  // as new; orphans: an archived document, a deleted file (their badges clear when the client's lists load).
+  const firstCreated = notifications.find((n) => n.type === 'CLIENT_DOCUMENT_CREATED')!
+  notifications.push(
+    notification('CLIENT_DOCUMENT_MODIFIED', firstCreated.clientId, firstCreated.targetId, firstCreated.formId),
+  )
+  const notified = new Set(notifications.map((n) => n.targetId))
+  const archived = documents.find((d) => d.clientId && followed.has(d.clientId) && !notified.has(d.id))!
+  archived.isArchived = true
+  notifications.push(notification('CLIENT_DOCUMENT_MODIFIED', archived.clientId!, archived.id, archived.formId))
+  notifications.push(notification('CLIENT_FILE_CREATED', firstCreated.clientId, faker.database.mongodbObjectId(), null))
+  // Drafts of the account without client files: one quick entry, one on a client file.
+  const saisie = seedAccounts.find((account) => account.id === SAISIE_ID)!
+  for (const [template, clientId] of [
+    [registrationTemplate, null],
+    [meetingTemplate, activeClients[4].id],
+  ] as const) {
+    addDocument(template, clientId, daysBefore(now, 30), 'DRAFT')
+    Object.assign(documents.at(-1)!, authorOf(saisie))
+  }
+
   return {
     formTemplates: structuredClone(seedFormTemplates),
     clients,

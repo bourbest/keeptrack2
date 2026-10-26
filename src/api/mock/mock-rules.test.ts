@@ -84,4 +84,17 @@ describe('mock server effects', () => {
     }
     expect(db.links.some((link) => link.clientId1 === clientId || link.clientId2 === clientId)).toBe(false)
   })
+
+  it('seeds the notification cases: created then modified, archived and deleted targets', () => {
+    const db = createSeed()
+    const types = new Map<string, Set<string>>()
+    for (const n of db.notifications) types.set(n.targetId, (types.get(n.targetId) ?? new Set()).add(n.type))
+    expect(
+      [...types.values()].some((set) => set.has('CLIENT_DOCUMENT_CREATED') && set.has('CLIENT_DOCUMENT_MODIFIED')),
+    ).toBe(true)
+    const archivedIds = new Set(db.documents.filter((d) => d.isArchived).map((d) => d.id))
+    expect(db.notifications.some((n) => archivedIds.has(n.targetId))).toBe(true)
+    const fileIds = new Set(db.files.map((f) => f.id))
+    expect(db.notifications.some((n) => n.type === 'CLIENT_FILE_CREATED' && !fileIds.has(n.targetId))).toBe(true)
+  })
 })

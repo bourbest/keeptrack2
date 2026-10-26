@@ -18,6 +18,7 @@
 - Get the client with `useQueryClient()` inside the hook.
 - Non-critical follow-ups in `onSuccess` go in `try/catch` so the cache update still happens; await every async call.
 - Global defaults (`main.tsx`): `staleTime` / `gcTime: Infinity`, no refetch on focus, no retry. Override per query only with a reason (e.g. `refetchInterval` for polling).
+- A polled query that reveals changes made by others (the unread notifications) invalidates the lists they touch from its `queryFn` (`client` from the query context), comparing with the previous cached answer: with `staleTime: Infinity`, nothing else would refresh them.
 - The default error type is `HttpError` (`src/@types/react-query.d.ts`): no per-hook `TError`.
 
 ### DTOs and the old server
