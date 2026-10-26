@@ -613,6 +613,14 @@
     "resetMessage": "La saisie en cours sera perdue."
   },
   "reports": {
+    "title": "Rapports",
+    "intro": "Un fichier Excel des documents du modèle datés dans la période, bornes comprises : une ligne par document, une colonne par champ.",
+    "template": "Modèle",
+    "fromDate": "Du",
+    "toDate": "Au",
+    "excludeDrafts": "Exclure les brouillons",
+    "excludeDraftsHelp": "Sinon, les documents en brouillon sont comptés avec les documents complétés.",
+    "generate": "Générer",
     "errors": {
       "toBeforeFrom": "Doit être égale ou postérieure à la date de début",
       "invalidParameters": "Paramètres du rapport invalides"

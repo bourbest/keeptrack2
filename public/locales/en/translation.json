@@ -613,6 +613,14 @@
     "resetMessage": "The current entry will be lost."
   },
   "reports": {
+    "title": "Reports",
+    "intro": "An Excel file of the template's documents dated in the period, both days included: one row per document, one column per field.",
+    "template": "Template",
+    "fromDate": "From",
+    "toDate": "To",
+    "excludeDrafts": "Exclude drafts",
+    "excludeDraftsHelp": "Otherwise, draft documents are counted with the completed ones.",
+    "generate": "Generate",
     "errors": {
       "toBeforeFrom": "Must be on or after the start date",
       "invalidParameters": "Invalid report parameters"

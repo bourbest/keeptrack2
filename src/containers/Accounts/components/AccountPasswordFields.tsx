@@ -3,7 +3,7 @@ import ControlledTextField from '@src/components/Form/ControlledTextField'
 import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { AccountSchemaType } from './account-schema'
-import { useConfirmationRevalidation } from './AccountForm-hooks'
+import { useDependentValidation } from '@src/components/Form/useDependentValidation'
 
 interface AccountPasswordFieldsProps {
   form: UseFormReturn<AccountSchemaType>
@@ -13,7 +13,8 @@ interface AccountPasswordFieldsProps {
 /** The password and its confirmation; the confirmation's rule follows the password as it is typed or emptied. */
 const AccountPasswordFields = ({ form, isNew }: AccountPasswordFieldsProps) => {
   const { t } = useTranslation()
-  useConfirmationRevalidation(form)
+  // Emptying the password clears "required", typing it again shows "do not match".
+  useDependentValidation(form, 'password', 'confirmPassword')
 
   return (
     <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
