@@ -274,14 +274,38 @@
     "modified": { "note": "Updated", "document": "Updated", "file": "Updated", "link": "Updated" }
   },
   "formTemplates": {
-    "archived": "Forms archived",
-    "restored": "Forms restored",
     "errors": {
       "minChoices": "At least 2 options",
       "duplicateFr": "Duplicate French label",
       "duplicateEn": "Duplicate English label",
       "duplicateId": "Duplicate value",
       "maxBeforeMin": "Must be on or after the minimum date"
+    },
+    "archived_one": "{{count}} template archived",
+    "archived_other": "{{count}} templates archived",
+    "restored_one": "{{count}} template restored",
+    "restored_other": "{{count}} templates restored",
+    "system": "System",
+    "list": {
+      "create": "New template",
+      "search": "Search by name",
+      "clearSearch": "Clear search",
+      "view": "Templates shown",
+      "active": "Active",
+      "archivedView": "Archived",
+      "name": "Name",
+      "selectAll": "Select all on this page",
+      "select": "Select {{name}}",
+      "systemNotArchivable": "A system template cannot be archived",
+      "archive": "Archive",
+      "restore": "Restore",
+      "archiveTitle_one": "Archive this template?",
+      "archiveTitle_other": "Archive these {{count}} templates?",
+      "archiveMessage_one": "The template is no longer offered for new documents; its documents can still be read and edited. It can be restored.",
+      "archiveMessage_other": "The templates are no longer offered for new documents; their documents can still be read and edited. They can be restored.",
+      "noTemplate": "No template yet.",
+      "noArchived": "No archived template.",
+      "noResult": "No template starts with “{{search}}”."
     }
   },
   "formShortcuts": {

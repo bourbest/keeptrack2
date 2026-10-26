@@ -274,14 +274,38 @@
     "modified": { "note": "Modifiée", "document": "Modifié", "file": "Modifié", "link": "Modifié" }
   },
   "formTemplates": {
-    "archived": "Formulaires archivés",
-    "restored": "Formulaires restaurés",
     "errors": {
       "minChoices": "Au moins 2 options",
       "duplicateFr": "Libellé français en double",
       "duplicateEn": "Libellé anglais en double",
       "duplicateId": "Valeur en double",
       "maxBeforeMin": "Doit suivre la date minimum"
+    },
+    "archived_one": "{{count}} modèle archivé",
+    "archived_other": "{{count}} modèles archivés",
+    "restored_one": "{{count}} modèle restauré",
+    "restored_other": "{{count}} modèles restaurés",
+    "system": "Système",
+    "list": {
+      "create": "Nouveau modèle",
+      "search": "Rechercher par nom",
+      "clearSearch": "Effacer la recherche",
+      "view": "Modèles affichés",
+      "active": "Actifs",
+      "archivedView": "Archivés",
+      "name": "Nom",
+      "selectAll": "Tout sélectionner sur la page",
+      "select": "Sélectionner {{name}}",
+      "systemNotArchivable": "Un modèle système ne s’archive pas",
+      "archive": "Archiver",
+      "restore": "Restaurer",
+      "archiveTitle_one": "Archiver ce modèle ?",
+      "archiveTitle_other": "Archiver ces {{count}} modèles ?",
+      "archiveMessage_one": "Le modèle ne sert plus aux nouveaux documents ; ses documents restent consultables et modifiables. Il peut être restauré.",
+      "archiveMessage_other": "Les modèles ne servent plus aux nouveaux documents ; leurs documents restent consultables et modifiables. Ils peuvent être restaurés.",
+      "noTemplate": "Aucun modèle pour l’instant.",
+      "noArchived": "Aucun modèle archivé.",
+      "noResult": "Aucun modèle ne commence par « {{search}} »."
     }
   },
   "formShortcuts": {
