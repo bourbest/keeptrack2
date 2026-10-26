@@ -15,5 +15,4 @@ Read this index before writing code, then every convention whose "when to read" 
 | [Errors](conventions/errors.md)                       | Handling a failed query or mutation, showing an error, or throwing one                                  |
 | [Permissions and session](conventions/permissions.md) | Guarding a route, showing something by permission, or touching sign-in, sign-out or the session         |
 | [Toasts and dialogs](conventions/feedback.md)         | Confirming an action, opening a dialog, or telling the user that something succeeded or failed          |
-
-Each convention is adapted from the team catalog (continuousai); the reasons behind each deviation are in the step journals (`doc/plan/step-0.6.md`).
+| [E2E tests](conventions/playwright.md)                | Writing an end to end test with playwright                                                              |

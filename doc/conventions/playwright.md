@@ -1,0 +1,193 @@
+# Convention Playwright pour Claude
+
+Cette convention s’applique chaque fois que tu crées, modifies ou débogues un test d’interface dans ce projet. Tu vérifies l’interface en écrivant et en lançant des tests Playwright, pas en inspectant le navigateur à la main.
+
+## 1. Principes
+
+1. **Le test est le livrable.** Tout parcours vérifié une fois devient un test rejouable dans le repo.
+2. **Le texte avant l’image.** Lis la sortie du terminal, les messages d’erreur et l’arbre d’accessibilité avant toute capture d’écran. Une capture coûte plus de 1 000 tokens et reste dans le contexte.
+3. **Un test, un comportement.** Chaque test vérifie une seule chose qu’un utilisateur ferait ou verrait.
+4. **Déterministe ou rien.** Un test qui passe « parfois » est un bug à corriger, pas à relancer.
+
+## 2. Organisation et nommage
+
+- Les tests vivent dans `tests/e2e/`, un fichier par fonctionnalité : `connexion.spec.ts`, `panier.spec.ts`.
+- Regroupe avec `test.describe('<fonctionnalité>')`.
+- Le titre du test décrit le comportement attendu du point de vue de l’utilisateur : `'affiche une erreur si le courriel est invalide'`, jamais `'test 1'` ou `'vérifie le formulaire'`.
+- Structure chaque test en trois blocs séparés par une ligne vide : préparation, action, vérification.
+- L’exemple ci-dessous montre la structure d’un test isolé ; dès qu’une page est réutilisée, passe par un Page Object (section 3).
+- Les parcours répétés (connexion, navigation vers une page) vont dans des Page Objects (section 3), pas copiés d’un test à l’autre.
+
+```ts
+test.describe('Connexion', () => {
+  test('affiche une erreur si le mot de passe est vide', async ({ page }) => {
+    await page.goto('/connexion');
+
+    await page.getByLabel('Courriel').fill('test@exemple.com');
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+
+    await expect(page.getByRole('alert')).toHaveText('Le mot de passe est requis');
+  });
+});
+```
+
+## 3. Page Objects
+
+Toute page ou tout composant utilisé par deux tests ou plus a un Page Object. Quand l’interface change, seul le Page Object est modifié, pas les tests.
+
+**Emplacement et nommage.** Un fichier par page ou composant majeur dans `tests/e2e/pages/`, nommé `Page<Nom>.ts` (`PageConnexion.ts`, `PagePanier.ts`). Un composant partagé entre plusieurs pages (menu, modale) a sa propre classe, réutilisée par composition.
+
+**Ce qu’un Page Object contient :**
+
+- Les locators de la page, déclarés comme propriétés `readonly`, en suivant l’ordre de priorité des sélecteurs (section 4). C’est le seul endroit où ces sélecteurs sont écrits.
+- Des méthodes d’action nommées selon l’intention de l’utilisateur : `seConnecter()`, `ajouterAuPanier(produit)`, pas `cliquerBouton()` ni `remplirChamp1()`.
+- Une méthode `ouvrir()` qui navigue vers la page.
+
+**Ce qu’un Page Object ne contient pas :**
+
+- Aucune assertion `expect()`. Les vérifications restent dans les tests, pour qu’on sache ce que chaque test prouve en le lisant.
+- Aucune donnée de test en dur : les valeurs sont passées en paramètres.
+- Aucune logique conditionnelle complexe ni attente fixe.
+
+**Injection par fixture.** Les Page Objects sont fournis aux tests par une fixture Playwright, jamais instanciés avec `new` dans les tests. Les tests importent `test` et `expect` depuis `tests/e2e/fixtures.ts`, pas depuis `@playwright/test`.
+
+```ts
+// tests/e2e/pages/PageConnexion.ts
+import type { Page } from '@playwright/test';
+
+export class PageConnexion {
+  readonly courriel;
+  readonly motDePasse;
+  readonly boutonConnexion;
+  readonly erreur;
+
+  constructor(private readonly page: Page) {
+    this.courriel = page.getByLabel('Courriel');
+    this.motDePasse = page.getByLabel('Mot de passe');
+    this.boutonConnexion = page.getByRole('button', { name: 'Se connecter' });
+    this.erreur = page.getByRole('alert');
+  }
+
+  async ouvrir() {
+    await this.page.goto('/connexion');
+  }
+
+  async seConnecter(courriel: string, motDePasse: string) {
+    await this.courriel.fill(courriel);
+    await this.motDePasse.fill(motDePasse);
+    await this.boutonConnexion.click();
+  }
+}
+```
+
+```ts
+// tests/e2e/fixtures.ts
+import { test as base } from '@playwright/test';
+import { PageConnexion } from './pages/PageConnexion';
+
+type Pages = { pageConnexion: PageConnexion };
+
+export const test = base.extend<Pages>({
+  pageConnexion: async ({ page }, use) => {
+    await use(new PageConnexion(page));
+  },
+});
+
+export { expect } from '@playwright/test';
+```
+
+```ts
+// tests/e2e/connexion.spec.ts
+import { test, expect } from './fixtures';
+
+test('affiche une erreur si le mot de passe est vide', async ({ pageConnexion }) => {
+  await pageConnexion.ouvrir();
+
+  await pageConnexion.seConnecter('test@exemple.com', '');
+
+  await expect(pageConnexion.erreur).toHaveText('Le mot de passe est requis');
+});
+```
+
+**Quand l’interface change.** Commence par modifier le Page Object concerné et relance tous les tests qui l’utilisent. Ne modifie un test que si le comportement attendu a changé, pas seulement l’interface. Si une modification t’oblige à toucher plusieurs tests pour un simple changement d’interface, c’est le signe qu’un sélecteur ou un parcours manque dans un Page Object : ajoute-le.
+
+**Pas d’abstraction prématurée.** Une page utilisée par un seul test peut rester sans Page Object. Crée-le dès qu’un deuxième test en a besoin, et migre le premier test au passage.
+
+## 4. Sélecteurs
+
+Les sélecteurs sont écrits dans les Page Objects quand ils existent, jamais répétés dans les tests. Utilise-les dans cet ordre de priorité :
+
+1. `getByRole()` avec le nom accessible : `getByRole('button', { name: 'Enregistrer' })`.
+2. `getByLabel()` pour les champs de formulaire.
+3. `getByText()` pour du contenu non interactif.
+4. `getByTestId()` quand aucun des précédents n’est stable ou unique.
+
+Interdits : sélecteurs CSS basés sur des classes de style (`.btn-primary`), sélecteurs XPath, sélecteurs positionnels (`nth-child`, `.first()` sans raison). Si un élément n’a pas de rôle ou de libellé accessible, ajoute un `data-testid` dans le code source plutôt que de contourner avec un sélecteur fragile, et signale-le.
+
+## 5. Assertions et attentes
+
+- Utilise uniquement les assertions « web-first » qui attendent automatiquement : `await expect(locator).toBeVisible()`, `toHaveText()`, `toHaveURL()`, `toHaveValue()`, `toHaveCount()`.
+- N’utilise jamais `page.waitForTimeout()`. Pour attendre une requête, utilise `page.waitForResponse()` ; pour attendre un état, une assertion.
+- N’écris pas `expect(await locator.isVisible()).toBe(true)` : ça n’attend pas et rend le test instable.
+- Chaque test contient au moins une assertion sur un résultat visible par l’utilisateur. Un test qui ne fait que cliquer ne prouve rien.
+- Préfère des assertions précises (`toHaveText('3 articles')`) à des assertions vagues (`toBeVisible()` sur un conteneur).
+
+## 6. Données, état et isolation
+
+- Chaque test est indépendant : il ne dépend ni de l’ordre d’exécution, ni de l’état laissé par un autre test.
+- Crée les données nécessaires dans le test ou dans une fixture, via l’API si possible plutôt que par l’interface.
+- Pour l’authentification, utilise `storageState` généré dans un projet `setup`, au lieu de te reconnecter dans chaque test.
+- Utilise uniquement des données fictives (`test@exemple.com`, « Client Test »). N’utilise jamais de données réelles de clients, d’employés, d’identifiants ou de secrets, ni dans les tests, ni dans les fixtures, ni dans les captures de référence.
+- Les secrets nécessaires (comptes de test) viennent de variables d’environnement, jamais écrits en dur.
+- Pour isoler l’interface d’un backend instable, simule les réponses avec `page.route()`.
+
+## 7. Tests visuels
+
+- Pour vérifier l’apparence, utilise `await expect(page).toHaveScreenshot('nom.png')` ou sur un locator précis. La comparaison se fait côté machine : tu n’as pas besoin de regarder l’image.
+- Cible le plus petit élément pertinent plutôt que la page entière.
+- Masque les zones variables (dates, avatars, animations) avec l’option `mask` et désactive les animations (`animations: 'disabled'`).
+- Ne mets à jour les captures de référence (`--update-snapshots`) que si le changement visuel est voulu, et dis-le explicitement dans ton résumé.
+
+## 8. Exécution et lecture des résultats
+
+- Lance les tests ciblés, pas toute la suite : `npx playwright test tests/e2e/panier.spec.ts` ou `-g "<titre>"`.
+- Utilise un reporter compact : `--reporter=line`. Ne lance pas le rapport HTML (`show-report`).
+- Lance d’abord sur un seul navigateur (`--project=chromium`), puis sur tous seulement quand le test passe.
+- Pour vérifier la stabilité d’un nouveau test : `--repeat-each=5`. Il doit passer 5 fois sur 5.
+- Ne colle pas la sortie complète dans ton raisonnement : garde le nombre de tests passés, échoués, et les messages d’erreur.
+
+## 9. Débogage quand un test échoue
+
+Suis cet ordre, et ne passe à l’étape suivante que si la précédente n’a pas suffi :
+
+1. Lis le message d’erreur et la ligne qui échoue dans la sortie du terminal.
+2. Vérifie le code source du composant concerné (libellé, rôle, logique).
+3. Ajoute temporairement `console.log(await locator.textContent())` ou inspecte l’arbre d’accessibilité avec `page.accessibility.snapshot()` sur l’élément ciblé.
+4. Ouvre la trace (`--trace on`) et lis-en les étapes et les erreurs réseau.
+5. En dernier recours seulement, regarde une capture d’écran, ciblée sur la zone en cause.
+
+Quand tu trouves la cause, corrige le code ou le test, puis relance. Ne contourne jamais un échec en ajoutant une attente, un `test.skip()`, un `retry` ou en affaiblissant une assertion sans me le signaler.
+
+## 10. Anti-patterns interdits
+
+- `page.waitForTimeout()` et toute attente à durée fixe.
+- Sélecteurs CSS de style, XPath ou positionnels.
+- Tests qui dépendent d’un autre test ou de l’ordre d’exécution.
+- `test.only` laissé dans le code.
+- Assertions dans un Page Object, ou sélecteurs dupliqués dans les tests alors qu’un Page Object existe.
+- Instancier un Page Object avec `new` dans un test au lieu de passer par la fixture.
+- Assertions supprimées ou affaiblies pour faire passer un test.
+- Captures d’écran prises pour « voir ce qui se passe » avant d’avoir lu l’erreur.
+- Données réelles ou secrets écrits dans les tests.
+- Code commenté ou `console.log` de débogage laissés après correction.
+
+## 11. Checklist avant de considérer un test terminé
+
+- [ ] Le titre décrit le comportement attendu.
+- [ ] Les sélecteurs suivent l’ordre de priorité de la section 4.
+- [ ] Les pages réutilisées passent par un Page Object injecté par fixture, sans assertion dedans.
+- [ ] Il y a au moins une assertion précise sur un résultat visible.
+- [ ] Aucun `waitForTimeout`, `test.only` ni log de débogage.
+- [ ] Le test passe seul et avec `--repeat-each=5`.
+- [ ] Les données sont fictives et les secrets viennent de l’environnement.
+- [ ] Toute capture de référence mise à jour est signalée dans le résumé.
