@@ -1,4 +1,6 @@
 import type { RouteObject } from 'react-router'
-import ChangePasswordPage from './ChangePasswordPage'
 
-export const profileRoutes: RouteObject[] = [{ path: 'profile/password', element: <ChangePasswordPage /> }]
+const lazyChangePasswordPage = async () => ({ Component: (await import('./ChangePasswordPage')).default })
+
+// Every signed-in account: no permission guard.
+export const profileRoutes: RouteObject[] = [{ path: 'profile/password', lazy: lazyChangePasswordPage }]

@@ -3,10 +3,12 @@ import { useExpireMockSession, useResetMockData } from '@src/api/auth-api'
 import { isMockApi } from '@src/api/mock-mode'
 import { profilePaths } from '@src/containers/Profile/profile-paths'
 import { useAuth } from '@src/contexts/auth-context'
+import { useFromHere } from '@src/hooks/useBackPath'
 import LinkComponent from '@src/theme/LinkComponent'
 import { DatabaseBackup, KeyRound, LogOut, TimerOff } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router'
 
 const initials = (name: string) =>
   name
@@ -22,6 +24,8 @@ const ProfileMenu = () => {
   const { mutate: expireMockSession } = useExpireMockSession()
   const { mutate: resetMockData } = useResetMockData()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const location = useLocation()
+  const fromHere = useFromHere()
 
   if (!user) return null
 
@@ -49,7 +53,13 @@ const ProfileMenu = () => {
         </Stack>
         <Divider />
         {/* MenuItem renders an <li>: MUI only swaps in the theme's LinkComponent for a <button>. */}
-        <MenuItem component={LinkComponent} href={profilePaths.password()} onClick={close}>
+        {/* Back to this page after the change; from the password page itself, keep where it goes back to. */}
+        <MenuItem
+          component={LinkComponent}
+          href={profilePaths.password()}
+          state={location.pathname === profilePaths.password() ? location.state : fromHere}
+          onClick={close}
+        >
           <ListItemIcon>
             <KeyRound size={16} />
           </ListItemIcon>

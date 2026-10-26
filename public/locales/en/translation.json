@@ -628,6 +628,10 @@
   },
   "profile": {
     "password": {
+      "title": "Change my password",
+      "oldPassword": "Current password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm the new password",
       "invalidOldPassword": "Invalid current password"
     }
   }
