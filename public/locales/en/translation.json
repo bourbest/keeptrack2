@@ -436,6 +436,7 @@
       "select": "Select {{name}}",
       "selfNotSelectable": "You cannot archive your own account",
       "actions": "Actions",
+      "name": "Name",
       "blockedFilesOf": "Blocked files of {{name}}",
       "archive": "Archive",
       "restore": "Restore",

@@ -34,6 +34,10 @@ import { accountPaths } from './account-paths'
 import { getSelectableAccountIds } from './account-rules'
 import { PAGE_SIZE, useAccountList, useAccountListActions } from './AccountListPage-hooks'
 
+// On a phone, one "Name" column (first and last name, wrapping) replaces the two, and the organism role is hidden.
+const PHONE_ONLY = { display: { xs: 'table-cell', sm: 'none' } }
+const FROM_SM = { display: { xs: 'none', sm: 'table-cell' } }
+
 /** Accounts by full name, active or archived; the signed-in user's own row cannot be checked. */
 const AccountListPage = () => {
   const { t } = useTranslation()
@@ -152,9 +156,10 @@ const AccountListPage = () => {
                   />
                 </TableCell>
                 <TableCell>{t('accounts.username')}</TableCell>
-                <TableCell>{t('accounts.lastName')}</TableCell>
-                <TableCell>{t('accounts.firstName')}</TableCell>
-                <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{t('accounts.organismRole')}</TableCell>
+                <TableCell sx={PHONE_ONLY}>{t('accounts.list.name')}</TableCell>
+                <TableCell sx={FROM_SM}>{t('accounts.lastName')}</TableCell>
+                <TableCell sx={FROM_SM}>{t('accounts.firstName')}</TableCell>
+                <TableCell sx={FROM_SM}>{t('accounts.organismRole')}</TableCell>
                 <TableCell padding="checkbox" aria-label={t('accounts.list.actions')} />
               </TableRow>
             </TableHead>
@@ -182,16 +187,15 @@ const AccountListPage = () => {
                         checkbox
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell sx={{ overflowWrap: 'anywhere' }}>
                       <Link href={accountPaths.edit(account.id)} state={fromHere}>
                         {account.username}
                       </Link>
                     </TableCell>
-                    <TableCell>{account.lastName}</TableCell>
-                    <TableCell>{account.firstName}</TableCell>
-                    <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
-                      {organismRoleLabel(account.organismRole)}
-                    </TableCell>
+                    <TableCell sx={[PHONE_ONLY, { overflowWrap: 'anywhere' }]}>{name}</TableCell>
+                    <TableCell sx={FROM_SM}>{account.lastName}</TableCell>
+                    <TableCell sx={FROM_SM}>{account.firstName}</TableCell>
+                    <TableCell sx={FROM_SM}>{organismRoleLabel(account.organismRole)}</TableCell>
                     <TableCell padding="checkbox">
                       <Tooltip title={t('blockedFiles.title')}>
                         <IconButton

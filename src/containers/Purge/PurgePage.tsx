@@ -20,7 +20,9 @@ import { useFromHere } from '@src/hooks/useBackPath'
 import { useFormatDay } from '@src/hooks/useFormatDay'
 import { toDateOnly } from '@src/types/date-only'
 import { Trash2 } from 'lucide-react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { sortPurgeCandidates } from './purge-candidates'
 import { usePurge } from './PurgePage-hooks'
 
 /**
@@ -32,7 +34,8 @@ const PurgePage = () => {
   const fromHere = useFromHere()
   const formatDay = useFormatDay()
   const choiceLabel = useClientChoiceLabel()
-  const { data: candidates, isPending, error, refetch } = useGetPurgeCandidates()
+  const { data: unsorted, isPending, error, refetch } = useGetPurgeCandidates()
+  const candidates = useMemo(() => unsorted && sortPurgeCandidates(unsorted), [unsorted])
   const count = candidates?.length ?? 0
   const purge = usePurge(count)
 
@@ -71,8 +74,8 @@ const PurgePage = () => {
               <Table size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell>{t('clients.lastName')}</TableCell>
                     <TableCell>{t('clients.firstName')}</TableCell>
+                    <TableCell>{t('clients.lastName')}</TableCell>
                     <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{t('clients.type')}</TableCell>
                     <TableCell>{t('purge.lastModified')}</TableCell>
                   </TableRow>
@@ -82,12 +85,12 @@ const PurgePage = () => {
                     <TableRow key={candidate.id} hover>
                       <TableCell>
                         <Link href={clientPaths.detail(candidate.id)} state={fromHere}>
-                          {candidate.lastName}
+                          {candidate.firstName}
                         </Link>
                       </TableCell>
                       <TableCell>
                         <Link href={clientPaths.detail(candidate.id)} state={fromHere}>
-                          {candidate.firstName}
+                          {candidate.lastName}
                         </Link>
                       </TableCell>
                       <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>

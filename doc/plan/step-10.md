@@ -63,6 +63,8 @@ Réalisé (2026-10-25, branche de worktree, un commit par sous-étape) :
 - Pas de lien vers la fiche depuis les dossiers bloqués (ancienne app non plus ; `coordo` n'a pas `clientFiles.access`).
 - Recherche du dossier à bloquer : les dossiers bloqués pour le gestionnaire lui-même restent invisibles (le serveur les exclut de toute recherche).
 - Rien vérifié dans le navigateur par l'agent de codage (consigne : un agent de test s'en charge).
+- Correctifs du test : liste des comptes trop large à 390 px (colonne « Nom » combinée en mobile) ; confirmation du mot de passe non revérifiée quand le mot de passe change (`useConfirmationRevalidation`) ; candidats à la purge non triés.
+- Édition d'un compte bloquée (Enregistrer sans effet, sans PUT ni erreur, jusqu'au rechargement), vue une fois au test, non reproduite : relecture du chemin de soumission (`FormContainer`, schéma, `useSubmitAccount`) sans cause trouvée — aucune soumission laissée en cours, aucun champ du schéma sans contrôle visible. À surveiller.
 
 ## Backend
 
@@ -93,3 +95,6 @@ Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[10]
 | 2026-10-25 | Implémentation : erreur de la purge dans la page (`inlineError` + `ErrorAlert`) | Plan : « erreur dans la page » ; irréversible, l'erreur doit rester visible |
 | 2026-10-25 | Implémentation : descriptions des droits et case verrouillée portées par `ControlledCheckboxList` (`description`, `disabledReason`) | Plutôt qu'un nouveau contrôle : la liste de cases existante couvre déjà la valeur `string[]` |
 | 2026-10-25 | Implémentation : rôle d'organisme affiché dans la liste des comptes (masqué en mobile), pas de colonne « test » | Plan ; colonne de l'ancienne app sans contenu |
+| 2026-10-25 | Correctif du test : en mobile, liste des comptes avec une colonne « Nom » (prénom nom, à la ligne) au lieu de nom et prénom ; code coupé au besoin | Le tableau débordait à 390 px (« Administrateur ») ; la liste des clients tient avec trois colonnes |
+| 2026-10-25 | Correctif du test : confirmation revérifiée à chaque changement du mot de passe, une fois touchée ou le formulaire soumis (`watch` + `trigger`) | `onTouched` ne revérifie que le champ saisi : « requis » restait affiché après avoir vidé le mot de passe |
+| 2026-10-25 | Correctif du test : candidats à la purge triés par prénom puis nom (`sortPurgeCandidates`, vitest) ; colonnes prénom puis nom | L'ancienne app ne triait pas (agrégation Mongo sans `$sort`, `SmartTable` sans tri) ; même ordre que les autres listes de dossiers |

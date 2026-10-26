@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router'
 import { EDITABLE_PERMISSIONS } from '../account-rules'
 import { getAccountSchema, type AccountSchemaType } from './account-schema'
 import { useOrganismRoleOptions, usePermissionOptions, useSubmitAccount } from './AccountForm-hooks'
+import AccountPasswordFields from './AccountPasswordFields'
 
 interface AccountFormProps {
   /** Omitted to create one. */
@@ -67,7 +68,7 @@ const AccountForm = ({ account, backPath, backState }: AccountFormProps) => {
         goBack()
       }}
     >
-      {({ control }) => (
+      {(form) => (
         <Stack spacing={3}>
           <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
             <Typography variant="h2" sx={{ mb: 2 }}>
@@ -76,7 +77,7 @@ const AccountForm = ({ account, backPath, backState }: AccountFormProps) => {
             <Grid container spacing={2}>
               <Grid size={{ xs: 12, sm: 6 }}>
                 <ControlledTextField
-                  control={control}
+                  control={form.control}
                   name="username"
                   label={t('accounts.username')}
                   required={isNew}
@@ -88,7 +89,7 @@ const AccountForm = ({ account, backPath, backState }: AccountFormProps) => {
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
                 <ControlledSelect
-                  control={control}
+                  control={form.control}
                   name="organismRole"
                   label={t('accounts.organismRole')}
                   options={roleOptions}
@@ -98,7 +99,7 @@ const AccountForm = ({ account, backPath, backState }: AccountFormProps) => {
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
                 <ControlledTextField
-                  control={control}
+                  control={form.control}
                   name="firstName"
                   label={t('accounts.firstName')}
                   required
@@ -107,7 +108,7 @@ const AccountForm = ({ account, backPath, backState }: AccountFormProps) => {
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
                 <ControlledTextField
-                  control={control}
+                  control={form.control}
                   name="lastName"
                   label={t('accounts.lastName')}
                   required
@@ -117,40 +118,11 @@ const AccountForm = ({ account, backPath, backState }: AccountFormProps) => {
             </Grid>
           </Paper>
 
-          <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
-            <Typography variant="h2" sx={{ mb: 2 }}>
-              {t('accounts.edit.passwordSection')}
-            </Typography>
-            <Grid container spacing={2}>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <ControlledTextField
-                  control={control}
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                  label={t('accounts.password')}
-                  required={isNew}
-                  helperText={isNew ? undefined : t('accounts.passwordHelp')}
-                  fullWidth
-                />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <ControlledTextField
-                  control={control}
-                  name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  label={t('accounts.confirmPassword')}
-                  required={isNew}
-                  fullWidth
-                />
-              </Grid>
-            </Grid>
-          </Paper>
+          <AccountPasswordFields form={form} isNew={isNew} />
 
           <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
             <ControlledCheckboxList
-              control={control}
+              control={form.control}
               name="permissions"
               label={<Typography variant="h2">{t('accounts.permissions')}</Typography>}
               options={permissionOptions}
