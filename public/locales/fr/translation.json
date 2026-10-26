@@ -330,6 +330,7 @@
       "sectionDown": "Descendre la section {{number}}",
       "deleteSection": "Supprimer la section {{number}}",
       "sectionHasSystemField": "Contient un champ système",
+      "systemSection": "Section système : non supprimable",
       "emptySection": "Section vide : glissez-y un contrôle.",
       "addSection": "Ajouter une section",
       "fieldActions": "Actions du champ {{name}}",

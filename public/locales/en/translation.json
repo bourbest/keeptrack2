@@ -330,6 +330,7 @@
       "sectionDown": "Move section {{number}} down",
       "deleteSection": "Delete section {{number}}",
       "sectionHasSystemField": "Holds a system field",
+      "systemSection": "System section: cannot be deleted",
       "emptySection": "Empty section: drag a control here.",
       "addSection": "Add a section",
       "fieldActions": "Actions of the field {{name}}",

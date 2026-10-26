@@ -88,7 +88,15 @@ const CanvasSection = ({ grid, index, count, selected, inError, actions, childre
             <ArrowDown size={18} />
           </IconButton>
         )}
-        <Tooltip title={removable ? '' : t('formTemplates.canvas.sectionHasSystemField')}>
+        <Tooltip
+          title={
+            removable
+              ? ''
+              : grid.isSystem
+                ? t('formTemplates.canvas.systemSection')
+                : t('formTemplates.canvas.sectionHasSystemField')
+          }
+        >
           <span>
             <IconButton
               size="small"

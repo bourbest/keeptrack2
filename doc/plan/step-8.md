@@ -76,6 +76,7 @@ Réalisé (2026-10-25, branche de worktree, un commit par sous-étape) :
 
 - Glisser-déposer non vérifié dans un navigateur par l'agent de codage (consigne : un agent de test s'en charge) ; résolution des dépôts testée par vitest (`applyDrop`), rendu et interactions sans glisser vérifiés par un test jsdom jetable (sélection, ajout par la palette, attributs, erreurs, onglets, menus, sections ; aucune erreur console), non conservé (pas de Testing Library).
 - La page de l'éditeur n'a pas de `h1` : le titre est le champ « Nom du modèle » (décision du brainstorm). À revoir si l'audit d'accessibilité l'exige.
+- Non vérifié au test : indicateurs de dépôt et auto-scroll pendant le glisser (Chrome rend ~1 image/s dans l'environnement de test ; les dépôts eux-mêmes marchent) ; verrous `lockChoiceValues` / `lockMaxLength` / `lockMinValue` / `lockMaxValue` non couverts par le seed ; erreur « moins de 2 options » inatteignable par l'UI (aucune suppression d'option ; reste pour un modèle stocké ainsi).
 - Pas d'avertissement en supprimant un champ dont des documents ont des valeurs, ni en rendant un champ requis (comportement conservé, périmètre).
 
 Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[8]`).
@@ -107,7 +108,7 @@ Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[8]`
 | 2026-10-25 | Implémentation : l'aperçu est rendu hors du `<form>` de l'éditeur (onglets tenus par `FormTemplateEditor`) | Un `<form>` dans un `<form>` est invalide et sa soumission remonte au formulaire parent (React propage `submit`) : « Valider » aurait enregistré le modèle |
 | 2026-10-25 | Implémentation : brouillons en case à cocher (`ControlledCheckbox`) plutôt qu'en boutons radio | Booléen ; `ControlledRadioGroup` rendrait la chaîne `'true'` |
 | 2026-10-25 | Implémentation : nouvelle option « nouveau choix N » / « new choice N » (N = son id) ; colonne « nouvelle », ligne « Nouveau » | Libellés de l'ancienne app ; numérotés pour que deux ajouts ne soient pas d'emblée des doublons |
-| 2026-10-25 | Implémentation : section non supprimable si elle-même est `isSystem`, en plus d'un champ système | Les sections système du seed portent des champs système ; garde de plus, sans cas connu où elle diffère |
+| 2026-10-25 | Implémentation : section non supprimable si elle-même est `isSystem`, en plus d'un champ système | Garde de plus ; cas réel : la section 1 du modèle client (`c7`, système) ne contient que le titre « Identification », non système. Infobulle propre à chaque raison (section système / contient un champ système) |
 | 2026-10-25 | Implémentation : icônes de la palette en lucide-react (pas d'icônes MUI) | Seule bibliothèque d'icônes du projet |
 | 2026-10-25 | Implémentation : champ glissé par toute sa surface ; section par sa poignée ; « Monter / Descendre » du menu dans la section seulement | Un champ inerte n'a rien d'autre à faire au glisser ; la section contient des champs eux-mêmes glissables ; « Déplacer vers la section » couvre le reste |
 | 2026-10-25 | Implémentation : défilement automatique du canevas seulement s'il défile (≥ `md`), de la fenêtre sinon | La bibliothèque avertit en console quand l'élément ne défile pas (volets empilés) |
