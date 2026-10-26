@@ -92,7 +92,7 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [10] Mot de passe : aucune règle (longueur minimale…) → règle serveur, reprise ensuite dans le front.
 - [10] `GET /accounts/:userId/blocked-files` joint le dossier complet → ne joindre que `id`, prénom, nom, `clientTypeId`, adresse, `isArchived`.
 - [10] Aperçu de la purge : `isArchived` absent de la projection (`findUpdatedBefore`) ; la date des liens n'entre pas dans la dernière modification → ajouter `isArchived` ; décider si un lien récent retient un dossier.
-- [9] Impression d'un dossier : le front charge **tous** les modèles, archivés compris et arbres complets, pour rendre les documents de quelques-uns (5 requêtes en tout) → `GET /form-templates?ids=…` ou une route agrégée du dossier à imprimer.
+- [9] Impression d'un dossier : le front charge **tous** les modèles, archivés compris et arbres complets, pour rendre les documents de quelques-uns (6 requêtes en tout : client, modèle client, liens, documents, modèles, rôles d'organisme) → `GET /form-templates?ids=…` ou une route agrégée du dossier à imprimer.
 - [11] Changement de mot de passe : l'ancien mot de passe refusé ne se distingue que par son message français (« Mot de passe invalide ») → code d'erreur (`invalidPassword`).
 - [11] Rapport : ni date du document, ni statut, ni auteur dans les colonnes (le mock ajoute la date) ; brouillons comptés par défaut → ajouter au moins `documentDate` et le statut.
 

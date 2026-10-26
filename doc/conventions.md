@@ -9,7 +9,7 @@ Read this index before writing code, then every convention whose "when to read" 
 | [Hooks](conventions/hooks.md)                         | Writing a component with state, effects or derived logic; writing or placing a custom hook or a context |
 | [Forms](conventions/forms.md)                         | Writing a form, a form dialog, a yup schema or a `Controlled*` field                                    |
 | [Routing and URL](conventions/routing.md)             | Adding a route or a page, navigating, reading route parameters, keeping list state in the URL           |
-| [MUI components](conventions/mui-components.md)       | Rendering a link with an MUI component, or wrapping an MUI button                                       |
+| [MUI components](conventions/mui-components.md)       | Rendering a link with an MUI component, wrapping an MUI button, or styling a page for print             |
 | [Internationalization](conventions/i18n.md)           | Adding user-facing text, translation keys, plurals, enum labels, or translating outside a component     |
 | [Environment variables](conventions/env.md)           | Adding or reading a build-time setting (`import.meta.env`, `.env.*`)                                    |
 | [Errors](conventions/errors.md)                       | Handling a failed query or mutation, showing an error, or throwing one                                  |

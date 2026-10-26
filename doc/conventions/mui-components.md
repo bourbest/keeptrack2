@@ -1,6 +1,6 @@
 # MUI components
 
-**When to read:** rendering a link with an MUI component, or writing a component that wraps an MUI button.
+**When to read:** rendering a link with an MUI component, writing a component that wraps an MUI button, or styling a page for print.
 
 ## Rules
 
@@ -15,6 +15,14 @@
   - `displayName`, then the export cast `as unknown as ExtendButtonBase<XTypeMap>`.
 - Router state rides on the link: `<Button href={…} state={fromHere}>` (`state` is declared on `ButtonBase` and `Link` in `LinkComponent.tsx`, dropped for external URLs).
 - One component per file, imported directly. No barrel `index.ts`.
+
+### Print
+
+- The browser prints the page (its menu, or a button calling `window.print()` once the data is loaded); no PDF library.
+- Already global, nothing to repeat in a page: the shell (`AppBar`, `Drawer`, the `main`'s `Toolbar` spacer) and `PageContainer`'s actions are hidden (`displayPrint: 'none'`), `PageContainer` drops its padding and width cap; the light scheme is forced (`src/theme/print-color-scheme.ts`: its CSS variables re-applied to `:root.dark` under `@media print`, the chosen mode is untouched); the engine's grids (`TemplateGrids`) keep their columns.
+- A Letter page (≈ 720 px) is below `md`: a grid that must stay in columns on paper sets its width under `'@media print'`, computed like the grid's (`calc((100% - spacing) / columns)`).
+- A block that must not be split (a note, a document): `breakInside: 'avoid'` on a **block** box. A forced page break: `breakBefore: 'page'`. Neither works between flex or grid items (`Stack`, `Grid`): wrap the list in plain `Box`es with a margin.
+- Anything interactive that has no meaning on paper (buttons, notification chips, links' actions) is left out by a `readOnly` / `print` prop on the component, not hidden with CSS alone, when the same component also renders on screen.
 
 ## Example
 

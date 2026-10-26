@@ -4,7 +4,7 @@ React + TypeScript SPA (Vite, TanStack Query, MUI 9), structured like `Loan/fron
 
 ## Source layout
 
-- `src/theme/` — MUI theme ("Fresh": cyan primary, teal secondary, Inter): `palette.ts`, `typography.ts`, `components.ts` (overrides), `theme.ts` (assembly + type augmentation), `ThemeProvider.tsx`
+- `src/theme/` — MUI theme ("Fresh": cyan primary, teal secondary, Inter): `palette.ts`, `typography.ts`, `components.ts` (overrides), `theme.ts` (assembly + type augmentation), `print-color-scheme.ts` (light scheme forced on paper), `ThemeProvider.tsx`
 - `src/i18n/` — i18next init (`index.ts`) and the yup locale (`yup-locale.ts`, imported first in `main.tsx`)
 - `src/api/` — API modules + TanStack Query hooks, `queryClient` (`query-client.ts`), `http` (`http.ts`), 401 replay (`session.ts`). Wire format = the old Express API; in dev, an MSW mock answers it (`src/api/mock/`, `VITE_API_MOCK`)
 - `src/components/` — shared UI: `Form/` (`FormContainer`, `Controlled*`, Tiptap rich text editor), `Dialog/` (`useConfirmDialog`, `useFormDialog`), `Auth/` (`usePermissions`, `RequirePermission`, `ProtectedRoute`, reconnection dialog), `Error/` (`ErrorAlert`, `ErrorPage`, `RouteErrorPage`, `AppErrorBoundary`), `Layout/` (app shell, `PageContainer`, pickers, `Wordmark`), `Table/` (`useSelection`, `SelectionToolbar`); domain UI shared by several containers in `<Domain>/`

@@ -39,6 +39,21 @@ Bogues et défauts de l'ancienne app corrigés : route sans garde ; barre de nav
 4. **Bouton de la fiche** : « Imprimer » (icône `Printer`) dans les actions de `ClientPage`, avec `clientFiles.readContent`, lien vers `clientPaths.print` avec `from`.
 5. **Doc et i18n** : clés fr / en (`clients.print.*`) ; `mui-components.md` : règles d'impression (`displayPrint`, `breakInside`, grilles du moteur, schéma clair) ; poids du chunk noté ici.
 
+Réalisé (2026-10-25, branche de worktree, un commit par sous-étape) :
+
+- 1. `TemplateGlobal` : `AppBar`, `Drawer` et espaceur `Toolbar` en `displayPrint: 'none'` ; `PageContainer` : actions masquées, sans marge ni largeur maximale à l'impression ; `src/theme/print-color-scheme.ts` (`GlobalStyles` de `ThemeProvider`, vitest) : variables du schéma clair, tirées de `theme.generateStyleSheets()`, réappliquées à `:root.dark` sous `@media print` (piste validée : le mode choisi ne change pas) ; `TemplateGrids` : largeur `calc((100% - espacement) / colonnes)` sous `@media print`.
+- 2. `client-print.ts` : `getPrintSections(documents, templates)` → `{ notes, groups }`, groupe `{ formId, template | undefined, documents }` ; vitest (tri, ordre des groupes, modèle introuvable).
+- 3. `ClientPrintPage` + `-hooks` (`useClientPrintData` : 6 requêtes, `isReady`, première erreur et son `retry`), `PrintDocumentCard` ; synthèse extraite de `ClientPage` dans `ClientSummary` (pastilles, contacts, liens, notes, autres renseignements ; trois cartes en colonnes à l'impression), partagée par la fiche et l'impression ; `ClientLinksCard` `readOnly` ; `NoteCard` `print` (props en union discriminée : sans `canEdit` / `onDelete` / `notifications`).
+- 4. Bouton « Imprimer » (contour, icône `Printer`) de la fiche avec `clientFiles.readContent`, `state={fromHere}` ; actions de `PageContainer` qui passent à la ligne (4 boutons sur la fiche en mobile).
+- 5. i18n `clients.print.{action, unknownTemplate, templateNotFound}` (titres de section : `clients.tabs.*`, message vide : `clients.notes.empty`) ; `mui-components.md` : section « Print » ; index des conventions.
+- Poids (build) : chunk `ClientPrintPage` 3,4 kB (1,6 kB gzip) ; `ClientSummary` (13 kB, 5 kB gzip) devient un chunk partagé avec la fiche ; moteur et DOMPurify dans les chunks déjà partagés.
+
+Écarts et reports :
+
+- Aperçu d'impression (clair et sombre), sauts de page et colonnes non vérifiés à l'œil par l'agent de codage (consigne : un agent de test s'en charge).
+- Un document plus haut qu'une page se coupe malgré `breakInside: 'avoid'` (le navigateur n'a pas le choix) ; une note très longue aussi.
+- `<html>` sans `lang` (report de l'étape 7) : sans effet sur l'impression, non traité.
+
 ## Journal des décisions
 
 | Date | Décision | Raison |
@@ -52,6 +67,15 @@ Bogues et défauts de l'ancienne app corrigés : route sans garde ; barre de nav
 | 2026-10-25 | Coquille masquée et colonnes conservées par le CSS d'impression global, pas par une mise en page propre à la page | Profite aussi à la page du document en lecture seule ; `md` (900 px) n'est jamais atteint sur une page Letter |
 | 2026-10-25 | Schéma clair forcé à l'impression, sans changer le mode choisi | Texte clair sur fond blanc (fonds non imprimés) illisible en thème sombre |
 | 2026-10-25 | Composants de la fiche réutilisés (contacts, liens en lecture seule, `NoteCard` en mode impression) | Une seule présentation à maintenir ; l'ancienne app réutilisait aussi `ClientView` et `EvolutionNoteTile` |
+| 2026-10-25 | Implémentation : synthèse de la fiche (pastilles, trois cartes, autres renseignements) extraite dans `ClientSummary`, partagée par la fiche et l'impression | Le code inline de `ClientPage` aurait été copié tel quel ; la fiche imprimée par le menu du navigateur garde aussi ses colonnes |
+| 2026-10-25 | Implémentation : schéma clair forcé en réappliquant à `:root.dark`, sous `@media print`, la feuille du schéma clair que MUI génère (`theme.generateStyleSheets()`) | Aucune variable recopiée à la main ; `:root.dark` l'emporte sur `.dark` quel que soit l'ordre des feuilles ; la barre (classe `dark` propre) est de toute façon masquée |
+| 2026-10-25 | Implémentation : largeur des colonnes à l'impression calculée avec l'espacement du thème, pas avec les variables internes de `Grid` (`--Grid-parent-*`) | Même résultat, sans dépendre d'un détail d'implémentation de MUI |
+| 2026-10-25 | Implémentation : notes et documents dans des `Box` blocs (marge), pas un `Stack` | `break-inside` / `break-before` ne s'appliquent pas entre éléments flex |
+| 2026-10-25 | Implémentation : « prêt » = client, modèle client, liens, documents, modèles et rôles d'organisme chargés | Sans les rôles, l'auteur s'imprime avec le code du rôle ; sans les liens, la carte s'imprime en squelette |
+| 2026-10-25 | Implémentation : pas de titre par groupe de modèles ; chaque document porte « Modèle — jour » | Ancienne app ; le titre de chaque carte suffit, un titre de groupe répéterait le nom |
+| 2026-10-25 | Implémentation : modèle introuvable → titre « Modèle introuvable — jour », auteur, message à la place des valeurs | Le document existe ; le cacher ferait croire à un dossier complet ; ses valeurs ne se rendent pas sans grille |
+| 2026-10-25 | Implémentation : liens en lecture seule sans pastille de notification ni lien vers l'autre dossier ; notes imprimées sans pastille de notification | Rien à cliquer sur papier ; une pastille « Nouveau » imprimée n'a pas de sens |
+| 2026-10-25 | Implémentation : actions de `PageContainer` qui passent à la ligne (`flexWrap`, `useFlexGap`) | La fiche a désormais 4 boutons (Retour, Suivre, Imprimer, Modifier), trop larges pour un téléphone |
 
 ## Backend
 
