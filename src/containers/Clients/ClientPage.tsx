@@ -21,6 +21,7 @@ import { getAddedFieldsTemplate } from './client-view'
 import ClientContactCard from './components/ClientContactCard'
 import ClientLinksCard from './components/ClientLinksCard'
 import ClientTabs from './components/ClientTabs'
+import FollowButton from './components/FollowButton'
 import { useClientChoiceLabel } from '@src/components/Client/useClientChoiceLabel'
 
 /**
@@ -66,6 +67,7 @@ const ClientPage = () => {
       actions={
         <>
           {backButton}
+          {hasPermission('clientFiles.readContent') && <FollowButton clientId={clientId} />}
           {/* The file's own `from` goes along: after the save, its back button still returns there. */}
           <Button
             variant="contained"

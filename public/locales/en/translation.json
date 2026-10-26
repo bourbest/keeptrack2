@@ -233,7 +233,10 @@
   },
   "subscriptions": {
     "subscribed": "You follow this file",
-    "unsubscribed": "You no longer follow this file"
+    "unsubscribed": "You no longer follow this file",
+    "follow": "Follow",
+    "following": "Following",
+    "unfollow": "Unfollow"
   },
   "formTemplates": {
     "archived": "Forms archived",

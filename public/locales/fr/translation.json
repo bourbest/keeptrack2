@@ -233,7 +233,10 @@
   },
   "subscriptions": {
     "subscribed": "Vous suivez ce dossier",
-    "unsubscribed": "Vous ne suivez plus ce dossier"
+    "unsubscribed": "Vous ne suivez plus ce dossier",
+    "follow": "Suivre",
+    "following": "Suivi",
+    "unfollow": "Ne plus suivre"
   },
   "formTemplates": {
     "archived": "Formulaires archivés",
