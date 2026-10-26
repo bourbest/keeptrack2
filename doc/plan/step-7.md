@@ -55,6 +55,8 @@ Réalisé (2026-10-25, branche de worktree, un commit par sous-étape, plus un c
 - Pas de test automatisé des hooks (nettoyage, marquage, invalidation) : aucune bibliothèque de rendu de hooks dans le projet ; logique pure testée, le reste au test manuel.
 - Test manuel : le service worker MSW a cessé trois fois d'intercepter (requêtes servies par Vite jusqu'au rechargement), comme à l'étape 6 ; aucune cause dans le code de l'étape (pas de changement à `src/api/mock/server.ts` ni à l'amorçage). Cause à chercher hors étape.
 - Correctifs du test (2026-10-25) : pastille d'un fichier sous son nom (la colonne d'actions débordait à 390 px) ; infobulle de la pastille en `describeChild` (le libellé visible reste le nom accessible) ; seed : l'auteur n'est plus notifié de ses fichiers ni du document archivé, base `v6`.
+- Retest : onglet Fichiers à 390 px avec une barre de défilement classique (15 px, bureau Windows), le tableau défile encore de 12 px (scrollWidth 353 / clientWidth 341) ; il tient sur téléphone (barres superposées). Non corrigé.
+- Hors étape : `<html>` sans attribut `lang`, jamais mis à jour au changement de langue (accessibilité) → étape ultérieure.
 - Polling seulement quand une page abonnée est affichée (tableau de bord, fiche, document) : pas d'indicateur global, donc rien à rafraîchir ailleurs ; `staleTime` de 5 min rattrape au retour.
 
 Points relevés à cette étape : voir [`backend.md`](backend.md) (repère `[7]`).
