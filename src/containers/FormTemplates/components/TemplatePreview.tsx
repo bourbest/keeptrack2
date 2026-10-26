@@ -36,7 +36,7 @@ const TemplatePreview = ({ template }: { template: FormTemplate }) => {
                 <Typography variant="h3" gutterBottom>
                   {t('formTemplates.preview.view')}
                 </Typography>
-                <TemplateView template={template} values={submitted} />
+                <TemplateView template={template} values={submitted} headingOffset={2} />
               </CardContent>
             </Card>
             <Card variant="outlined">

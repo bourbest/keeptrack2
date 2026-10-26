@@ -23,7 +23,7 @@ const BenchResult = ({ template, submitted }: BenchResultProps) => {
           <Typography variant="h3" gutterBottom>
             {t('devFormEngine.view')} · {t(`enum.documentStatus.${submitted.status}`)}
           </Typography>
-          <TemplateView template={template} values={submitted.values} />
+          <TemplateView template={template} values={submitted.values} headingOffset={2} />
         </CardContent>
       </Card>
       <Card variant="outlined">

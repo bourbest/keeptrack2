@@ -32,7 +32,8 @@ const PrintDocumentCard = ({ document, template }: PrintDocumentCardProps) => {
           {role ? `${document.authorName} (${role})` : document.authorName}
         </Typography>
         {template ? (
-          <TemplateView template={template} values={document.values} />
+          // Under the card's `h3`: the template's titles from `h4`.
+          <TemplateView template={template} values={document.values} headingOffset={2} />
         ) : (
           <Typography color="text.secondary">{t('clients.print.templateNotFound')}</Typography>
         )}

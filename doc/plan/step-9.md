@@ -75,6 +75,7 @@ Réalisé (2026-10-25, branche de worktree, un commit par sous-étape) :
 | 2026-10-25 | Implémentation : pas de titre par groupe de modèles ; chaque document porte « Modèle — jour » | Ancienne app ; le titre de chaque carte suffit, un titre de groupe répéterait le nom |
 | 2026-10-25 | Implémentation : modèle introuvable → titre « Modèle introuvable — jour », auteur, message à la place des valeurs | Le document existe ; le cacher ferait croire à un dossier complet ; ses valeurs ne se rendent pas sans grille |
 | 2026-10-25 | Implémentation : liens en lecture seule sans pastille de notification ni lien vers l'autre dossier ; notes imprimées sans pastille de notification | Rien à cliquer sur papier ; une pastille « Nouveau » imprimée n'a pas de sens |
+| 2026-10-25 | Correctif du test : `headingOffset` sur `TemplateView` (→ `TemplateFieldView` → `TemplateTitle`) décale l'élément des titres du modèle (`component`), pas leur variante ; 2 sous l'`h3` d'une carte (impression, aperçu de l'éditeur, banc d'essai) | Un titre de section de niveau 1 sortait en `h2` sous l'`h3` « Modèle — jour » (plan du document inversé) ; rendu visuel inchangé ; page du document en lecture seule non touchée (titres directement sous le `h1`) |
 | 2026-10-25 | Implémentation : actions de `PageContainer` qui passent à la ligne (`flexWrap`, `useFlexGap`) | La fiche a désormais 4 boutons (Retour, Suivre, Imprimer, Modifier), trop larges pour un téléphone |
 
 ## Backend

@@ -57,8 +57,15 @@ const useChoiceLabels = () => {
   )
 }
 
+interface TemplateFieldViewProps {
+  field: FormField
+  values: FieldValues
+  /** See `TemplateTitle`. */
+  headingOffset?: number
+}
+
 /** One template field, read-only: its label and its value. */
-const TemplateFieldView = ({ field, values }: { field: FormField; values: FieldValues }) => {
+const TemplateFieldView = ({ field, values, headingOffset }: TemplateFieldViewProps) => {
   const { t } = useTranslation()
   const label = useLabel()
   const formatDay = useFormatDay()
@@ -67,7 +74,7 @@ const TemplateFieldView = ({ field, values }: { field: FormField; values: FieldV
 
   switch (field.controlType) {
     case 'title':
-      return <TemplateTitle field={field} />
+      return <TemplateTitle field={field} headingOffset={headingOffset} />
     case 'paragraph':
       return <TemplateParagraph field={field} />
     case 'table':
