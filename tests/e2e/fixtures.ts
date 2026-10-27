@@ -1,9 +1,12 @@
 import { test as base } from '@playwright/test'
 import { PageApplication } from './pages/PageApplication'
+import { PageClients } from './pages/PageClients'
 import { PageConnexion } from './pages/PageConnexion'
 import { PageDialogueConfirmation } from './pages/PageDialogueConfirmation'
 import { PageDialogueFormulaire } from './pages/PageDialogueFormulaire'
 import { PageDocument } from './pages/PageDocument'
+import { PageDossierClient } from './pages/PageDossierClient'
+import { PageFormulaireClient } from './pages/PageFormulaireClient'
 import { PageMotDePasse } from './pages/PageMotDePasse'
 import { PageNotification } from './pages/PageNotification'
 import { PageReconnexion } from './pages/PageReconnexion'
@@ -19,6 +22,9 @@ interface Pages {
   pageTableauDeBord: PageTableauDeBord
   pageDocument: PageDocument
   pageMotDePasse: PageMotDePasse
+  pageClients: PageClients
+  pageDossierClient: PageDossierClient
+  pageFormulaireClient: PageFormulaireClient
 }
 
 export const test = base.extend<Pages>({
@@ -55,6 +61,15 @@ export const test = base.extend<Pages>({
   },
   pageMotDePasse: async ({ page }, use) => {
     await use(new PageMotDePasse(page))
+  },
+  pageClients: async ({ page }, use) => {
+    await use(new PageClients(page))
+  },
+  pageDossierClient: async ({ page }, use) => {
+    await use(new PageDossierClient(page))
+  },
+  pageFormulaireClient: async ({ page }, use) => {
+    await use(new PageFormulaireClient(page))
   },
 })
 

@@ -202,7 +202,7 @@ Quand tu trouves la cause, corrige le code ou le test, puis relance. Ne contourn
 
 **Isolation du mock.** La base du mock vit dans le localStorage (`keeptrack.mock-db.v*`) ; le `setup` la retire avant d’écrire le `storageState`, qui ne garde que les sessions (`keeptrack.session`, `keeptrack.mock-session`, `keeptrack.csrf`) et la langue. Chaque test (nouveau contexte) repart donc du seed : il peut créer, archiver, supprimer sans gêner les autres, en parallèle comme en `--repeat-each`.
 
-**Fixtures** (`tests/e2e/fixtures.ts`) : `pageConnexion`, `pageApplication`, `dialogueConfirmation`, `dialogueFormulaire`, `notification`, `dialogueReconnexion`, `pageDocument` ; modules : `pageTableauDeBord`, `pageMotDePasse`. Un module ajoute sa page à `Pages` et à `base.extend`.
+**Fixtures** (`tests/e2e/fixtures.ts`) : `pageConnexion`, `pageApplication`, `dialogueConfirmation`, `dialogueFormulaire`, `notification`, `dialogueReconnexion`, `pageDocument` ; modules : `pageTableauDeBord`, `pageMotDePasse`, `pageClients`, `pageDossierClient`, `pageFormulaireClient`. Un module ajoute sa page à `Pages` et à `base.extend`.
 
 **Page Objects partagés** (`tests/e2e/pages/`), à composer dans ceux des modules :
 
@@ -216,5 +216,7 @@ Quand tu trouves la cause, corrige le code ou le test, puis relance. Ne contourn
 - `PageReconnexion` (dialogue « Session expirée » ouvert par un 401) : `dialogue`, `message`, `motDePasse`, `boutonReconnexion`, `boutonAnnuler`, `lienDeconnexion`, `erreur` ; `seReconnecter(motDePasse)`, `annuler()`, `seDeconnecter()`.
 - `PageListe` (`ListFilters` + `TableCard`, sans fixture : `new PageListe(page | racine, { recherche, vue })` dans le Page Object du module) : `recherche`, `boutonEffacerRecherche`, `vue`, `boutonActifs`, `boutonArchives`, `tableau`, `lignes` (corps seulement), `boutonPageSuivante`, `boutonPagePrecedente`, `ligne(texte)`, `caseACocher(libelle)` ; `rechercher(texte)`, `effacerRecherche()`, `afficherArchives()`, `afficherActifs()`, `cocher(libelle)`, `allerPageSuivante()`, `allerPagePrecedente()`.
 - `PageDocument` (`/documents/:id` en édition, `DocumentForm`) : `statut` (groupe « Statut »), `boutonEnregistrer`, `boutonAnnuler` ; `choisirStatut(libelle)`, `enregistrer()`, `annuler()`.
+
+**Module Clients** : `PageClients` (liste), `PageDossierClient` (dossier, liens, impression ; compose `notes` = `PageNotesClient`, `documents` = `PageDocumentsClient`, `fichiers` = `PageFichiersClient`, ce dernier choisit les fichiers par l’événement `filechooser`), `PageFormulaireClient` (création et modification). Les identifiants et noms du seed utilisés sont commentés en tête des specs `client*.spec.ts`. Éviter `page.goto` en cours de test quand un lien de l’application y mène : un rechargement redémarre l’application et, sous 12 workers, rapproche le test du délai de 30 s.
 
 Les devtools TanStack Query ne s’affichent pas sous Playwright (`navigator.webdriver`) : leur bouton flottant masquait la pagination.

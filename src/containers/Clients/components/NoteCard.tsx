@@ -48,13 +48,15 @@ const NoteCard = ({ note, print = false, canEdit = false, onDelete, notification
   const html = typeof note.values.note === 'string' ? note.values.note : ''
   const isFoldable = overflows && !print
   const isFolded = isFoldable && !expanded
+  const date = formatDay(note.documentDate)
 
   return (
-    <Card variant="outlined">
+    // An article: each note is a self-contained entry of the file's feed.
+    <Card variant="outlined" component="article">
       <CardContent sx={{ pb: 1 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
           <Stack sx={{ flexGrow: 1, minWidth: 0 }}>
-            <Typography variant="subtitle2">{formatDay(note.documentDate)}</Typography>
+            <Typography variant="subtitle2">{date}</Typography>
             <Typography variant="body2" color="text.secondary">
               {[
                 role ? `${note.authorName} (${role})` : note.authorName,
@@ -68,10 +70,19 @@ const NoteCard = ({ note, print = false, canEdit = false, onDelete, notification
           {note.status === 'draft' && <Chip size="small" color="warning" label={t('enum.documentStatus.draft')} />}
           {canEdit && (
             <>
-              <TooltipIconButton title={t('common.edit')} href={documentPaths.detail(note.id)} state={fromHere}>
+              <TooltipIconButton
+                title={t('common.edit')}
+                aria-label={t('clients.notes.editNamed', { date })}
+                href={documentPaths.detail(note.id)}
+                state={fromHere}
+              >
                 <Pencil />
               </TooltipIconButton>
-              <TooltipIconButton title={t('common.delete')} onClick={() => onDelete?.(note)}>
+              <TooltipIconButton
+                title={t('common.delete')}
+                aria-label={t('clients.notes.deleteNamed', { date })}
+                onClick={() => onDelete?.(note)}
+              >
                 <Trash2 />
               </TooltipIconButton>
             </>

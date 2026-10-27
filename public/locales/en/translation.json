@@ -156,6 +156,8 @@
       "minutes": "{{minutes}} minutes",
       "showMore": "Show more",
       "showLess": "Show less",
+      "editNamed": "Edit the note of {{date}}",
+      "deleteNamed": "Delete the note of {{date}}",
       "deleteTitle": "Delete the note of {{date}}?",
       "deleteMessage": "The note will no longer be visible in the file."
     },

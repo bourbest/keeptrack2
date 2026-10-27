@@ -156,6 +156,8 @@
       "minutes": "{{minutes}} minutes",
       "showMore": "Afficher plus",
       "showLess": "Afficher moins",
+      "editNamed": "Modifier la note du {{date}}",
+      "deleteNamed": "Supprimer la note du {{date}}",
       "deleteTitle": "Supprimer la note du {{date}} ?",
       "deleteMessage": "La note ne sera plus visible dans le dossier."
     },

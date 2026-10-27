@@ -55,6 +55,8 @@ export const useClientList = () => {
 /** Checked clients of the displayed page, emptied when `scope` changes. */
 export const useClientSelection = (clients: Client[], scope: string) => {
   const [selection, setSelection] = useState({ scope, ids: NO_IDS })
+  // Emptied, not just hidden: coming back to the previous page must not check its clients again.
+  if (selection.scope !== scope) setSelection({ scope, ids: NO_IDS })
   const selectedIds = selection.scope === scope ? selection.ids : NO_IDS
 
   const toggle = useCallback(
