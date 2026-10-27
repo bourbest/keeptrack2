@@ -16,6 +16,7 @@ import { PageModeles } from './pages/PageModeles'
 import { PageMotDePasse } from './pages/PageMotDePasse'
 import { PageNotification } from './pages/PageNotification'
 import { PageRaccourcis } from './pages/PageRaccourcis'
+import { PageRapports } from './pages/PageRapports'
 import { PageReconnexion } from './pages/PageReconnexion'
 import { PageTableauDeBord } from './pages/PageTableauDeBord'
 
@@ -39,6 +40,7 @@ interface Pages {
   pageEditeurModele: PageEditeurModele
   pageRaccourcis: PageRaccourcis
   pageFormulaireRaccourci: PageFormulaireRaccourci
+  pageRapports: PageRapports
 }
 
 export const test = base.extend<Pages>({
@@ -105,6 +107,9 @@ export const test = base.extend<Pages>({
   },
   pageFormulaireRaccourci: async ({ page }, use) => {
     await use(new PageFormulaireRaccourci(page))
+  },
+  pageRapports: async ({ page }, use) => {
+    await use(new PageRapports(page))
   },
 })
 

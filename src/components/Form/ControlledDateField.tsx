@@ -65,8 +65,9 @@ const ControlledDateField = <T extends FieldValues>({
         setPartial(false)
         field.onChange(date && isValid(date) ? toDateOnly(date) : date)
       }}
-      minDate={min ? toLocalDate(min) : undefined}
-      maxDate={max ? toLocalDate(max) : undefined}
+      // A bound watched from another date field may hold that field's invalid `Date` while it is being typed.
+      minDate={isDateOnly(min) ? toLocalDate(min) : undefined}
+      maxDate={isDateOnly(max) ? toLocalDate(max) : undefined}
       disabled={disabled ?? field.disabled}
       sx={sx}
       slotProps={{
