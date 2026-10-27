@@ -9,10 +9,12 @@
     "dev": "vite",
     "check": "tsc",
     "build": "vite build",
+    "build:e2e": "vite build --mode e2e --outDir dist-e2e",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "prettier": "pnpm exec prettier . --write",
     "preview": "vite preview",
+    "preview:e2e": "vite preview --outDir dist-e2e",
     "test": "vitest run",
     "test:e2e": "playwright test"
   },

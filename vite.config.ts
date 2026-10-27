@@ -18,9 +18,21 @@ const reloadOnLocaleChange = (): Plugin => ({
   },
 })
 
+// `vite preview` gzips every response on its single thread: under the E2E suite's parallel boots, that doubled the
+// startup. Localhost needs no compression.
+const uncompressedPreview = (): Plugin => ({
+  name: 'uncompressed-preview',
+  configurePreviewServer(server) {
+    server.middlewares.use((req, _res, next) => {
+      delete req.headers['accept-encoding']
+      next()
+    })
+  },
+})
+
 export default defineConfig({
   // msw serves the mock worker in dev; a build only gets it if `virtual:msw` survives the `DEV` guard in main.tsx.
-  plugins: [react(), msw(), reloadOnLocaleChange()],
+  plugins: [react(), msw(), reloadOnLocaleChange(), uncompressedPreview()],
   resolve: { tsconfigPaths: true },
   build: { sourcemap: true },
   define: {

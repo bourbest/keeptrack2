@@ -4,8 +4,8 @@
 
 ## Rules
 
-- Two committed files: `.env.development` (local values) and `.env.production` (variable names with non-secret values; production values are set by hand before the build). No `.env.local`.
-- Every variable is `VITE_`-prefixed, present in **both** files and declared `readonly` in `src/vite-env.d.ts` (strings, even for flags).
+- Three committed files: `.env.development` (local values), `.env.production` (variable names with non-secret values; production values are set by hand before the build) and `.env.e2e` (the E2E build, `vite build --mode e2e`: mock on; its `NODE_ENV=development` keeps `import.meta.env.DEV` true in that bundle, see `playwright.md` §12). No `.env.local`.
+- Every variable (but `.env.e2e`'s `NODE_ENV`) is `VITE_`-prefixed, present in **every** file and declared `readonly` in `src/vite-env.d.ts` (strings, even for flags).
 - No secrets: everything ends up in the bundle.
 - Each service reads its own variable where it uses it (`http.ts` reads `VITE_API_URL`); no central config object.
 - `VITE_API_MOCK`: `'true'` makes the MSW mock answer the API, in dev builds only (`isMockApi`, `src/api/mock-mode.ts`). To develop against the real backend, set it to `false` and point `VITE_API_URL` at the server. A condition that must drop code from the production build keeps `import.meta.env.DEV` inline (see `main.tsx`): the bundler does not fold a constant imported from another module.
