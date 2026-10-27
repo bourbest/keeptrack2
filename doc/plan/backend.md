@@ -50,7 +50,7 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [2] PUT = `replaceOne` : tout attribut non renvoyé est effacé (le front conserve les inconnus) → mise à jour partielle (`$set`).
 - [2] Textes en fr codés en dur : messages d'erreur (« Code utilisateur ou mot de passe invalide »…), libellé `clientType` ajouté aux clients, en-têtes des rapports Excel, `name` des `list-options` → codes d'erreur et paramètre de langue.
 - [2] Validation des modèles incomplète : `rich-text`, `address`, `table` absents de `VALIDATIONS_BY_CONTROL_TYPE` ; `columnCount`, `minHeight` parfois stockés en chaîne (`'2'`, `'600'`).
-- [2] Restes morts : contrôle `file`, `preventReport`, `email` du compte, rôles `AppRole` des `list-options`.
+- [2] Restes morts : contrôle `file`, `preventReport`, `email` du compte, rôles `AppRole` des `list-options`, `isArchived` des raccourcis (toujours `false` : ni route d'archivage, ni filtre, ni écran ; le front le conserve tel quel).
 - [2] Pas de route pour relire la session (`GET /authenticate`, appelée par l'ancien front, n'existe pas) : le front garde l'utilisateur du login en localStorage et n'apprend l'expiration que par un 401 → `GET /me` (profil, droits, blocages à jour).
 - [2] Login : les deux refus ne se distinguent que par leur message français → codes d'erreur (`invalidCredentials`, `accountDisabled`).
 - [2] `DELETE /client-documents` archive (`makeHandleArchive`) : aucun document n'est jamais supprimé, et rien ne permet de les revoir → nommer la route en conséquence ou supprimer vraiment.
