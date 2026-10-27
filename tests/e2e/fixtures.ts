@@ -15,6 +15,7 @@ import { PageFormulaireRaccourci } from './pages/PageFormulaireRaccourci'
 import { PageModeles } from './pages/PageModeles'
 import { PageMotDePasse } from './pages/PageMotDePasse'
 import { PageNotification } from './pages/PageNotification'
+import { PagePurge } from './pages/PagePurge'
 import { PageRaccourcis } from './pages/PageRaccourcis'
 import { PageRapports } from './pages/PageRapports'
 import { PageReconnexion } from './pages/PageReconnexion'
@@ -41,6 +42,7 @@ interface Pages {
   pageRaccourcis: PageRaccourcis
   pageFormulaireRaccourci: PageFormulaireRaccourci
   pageRapports: PageRapports
+  pagePurge: PagePurge
 }
 
 export const test = base.extend<Pages>({
@@ -110,6 +112,9 @@ export const test = base.extend<Pages>({
   },
   pageRapports: async ({ page }, use) => {
     await use(new PageRapports(page))
+  },
+  pagePurge: async ({ page }, use) => {
+    await use(new PagePurge(page))
   },
 })
 
