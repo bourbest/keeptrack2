@@ -18,7 +18,7 @@ const BenchResult = ({ template, submitted }: BenchResultProps) => {
 
   return (
     <Stack spacing={2}>
-      <Card variant="outlined">
+      <Card variant="outlined" component="section" aria-label={t('devFormEngine.view')}>
         <CardContent>
           <Typography variant="h3" gutterBottom>
             {t('devFormEngine.view')} · {t(`enum.documentStatus.${submitted.status}`)}

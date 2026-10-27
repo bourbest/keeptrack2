@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test'
+import { PageChampsModele } from './PageChampsModele'
 
 /**
  * A document's page: new (`/clients/:id/documents/new/:formId`), existing (`/documents/:id`, read-only when the user may
  * not change it) or quick entry (`/fill-form/:formId`). The template's fields are found by their label, whatever the
- * template: the same locators serve every form the engine generates.
+ * template (`PageChampsModele`).
  */
 export class PageDocument {
   /** The page's content: the read-only view's values are checked against it. */
@@ -21,9 +22,11 @@ export class PageDocument {
   readonly auteur
   /** Quick entry of a template linked to a client: the client search. */
   readonly client
+  private readonly champs
 
   constructor(private readonly page: Page) {
     this.principal = page.getByRole('main')
+    this.champs = new PageChampsModele(page, this.principal)
     this.statut = this.principal.getByRole('group', { name: 'Statut' })
     this.boutonEnregistrer = this.principal.getByRole('button', { name: 'Enregistrer' })
     this.boutonAnnuler = this.principal.getByRole('button', { name: 'Annuler' })
@@ -34,34 +37,29 @@ export class PageDocument {
     this.client = this.principal.getByRole('combobox', { name: 'Client', exact: true })
   }
 
-  /** A text field: short text, text area, rich text, address part or table cell ("<ligne> — <colonne>"). */
+  /** See `PageChampsModele`. */
   champ(libelle: string) {
-    return this.principal.getByRole('textbox', { name: libelle, exact: true })
+    return this.champs.champ(libelle)
   }
 
-  /** A drop-down list. */
   liste(libelle: string) {
-    return this.principal.getByRole('combobox', { name: libelle, exact: true })
+    return this.champs.liste(libelle)
   }
 
-  /** A field made of several controls, named by its label: radio buttons, checkboxes, address, date. */
   groupe(libelle: string) {
-    return this.principal.getByRole('group', { name: libelle, exact: true })
+    return this.champs.groupe(libelle)
   }
 
-  /** A single checkbox field, or one option of a checkbox list. */
   caseACocher(libelle: string) {
-    return this.principal.getByRole('checkbox', { name: libelle, exact: true })
+    return this.champs.caseACocher(libelle)
   }
 
-  /** A radio button of the `groupe` field. */
   boutonRadio(groupe: string, option: string) {
-    return this.groupe(groupe).getByRole('radio', { name: option, exact: true })
+    return this.champs.boutonRadio(groupe, option)
   }
 
-  /** An option of the open drop-down list. */
   option(libelle: string) {
-    return this.page.getByRole('option', { name: libelle, exact: true })
+    return this.champs.option(libelle)
   }
 
   /** The subtitle's link to the client file. */
@@ -74,32 +72,27 @@ export class PageDocument {
   }
 
   async remplir(libelle: string, valeur: string) {
-    await this.champ(libelle).fill(valeur)
+    await this.champs.remplir(libelle, valeur)
   }
 
   async choisirDansListe(libelle: string, option: string) {
-    await this.liste(libelle).click()
-    await this.option(option).click()
+    await this.champs.choisirDansListe(libelle, option)
   }
 
   async choisirOption(groupe: string, option: string) {
-    await this.boutonRadio(groupe, option).check()
+    await this.champs.choisirOption(groupe, option)
   }
 
   async cocher(libelle: string) {
-    await this.caseACocher(libelle).check()
+    await this.champs.cocher(libelle)
   }
 
-  /** `date`: "AAAA-MM-JJ", typed section by section. */
   async saisirDate(libelle: string, date: string) {
-    await this.groupe(libelle).getByRole('spinbutton', { name: 'Année' }).click()
-    await this.page.keyboard.type(date.replaceAll('-', ''))
+    await this.champs.saisirDate(libelle, date)
   }
 
   async effacerDate(libelle: string) {
-    await this.groupe(libelle).getByRole('spinbutton', { name: 'Année' }).click()
-    await this.page.keyboard.press('ControlOrMeta+A')
-    await this.page.keyboard.press('Backspace')
+    await this.champs.effacerDate(libelle)
   }
 
   async choisirStatut(statut: string) {

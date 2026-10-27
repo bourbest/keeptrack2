@@ -7,6 +7,8 @@ export class PageApplication {
   readonly navigation
   readonly menuProfil
   readonly lienAccueil
+  /** Switches between French and English; named in the current language. */
+  readonly boutonLangue
   /** The page's `h1` (`PageContainer`). */
   readonly titre
 
@@ -15,10 +17,15 @@ export class PageApplication {
     this.menuProfil = new PageMenuProfil(page)
     this.lienAccueil = page.getByRole('banner').getByRole('link', { name: 'KeepTrack' })
     this.titre = page.getByRole('main').getByRole('heading', { level: 1 })
+    this.boutonLangue = page.getByRole('banner').getByRole('button', { name: /^(Langue|Language)$/ })
   }
 
   async ouvrir() {
     await this.page.goto('/')
+  }
+
+  async changerDeLangue() {
+    await this.boutonLangue.click()
   }
 
   /** Through the app bar's logo, without reloading the app. */

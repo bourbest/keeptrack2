@@ -1,5 +1,6 @@
 import { test as base } from '@playwright/test'
 import { PageApplication } from './pages/PageApplication'
+import { PageBancMoteurFormulaire } from './pages/PageBancMoteurFormulaire'
 import { PageClients } from './pages/PageClients'
 import { PageComptes } from './pages/PageComptes'
 import { PageConnexion } from './pages/PageConnexion'
@@ -43,6 +44,7 @@ interface Pages {
   pageFormulaireRaccourci: PageFormulaireRaccourci
   pageRapports: PageRapports
   pagePurge: PagePurge
+  pageBancMoteurFormulaire: PageBancMoteurFormulaire
 }
 
 export const test = base.extend<Pages>({
@@ -115,6 +117,9 @@ export const test = base.extend<Pages>({
   },
   pagePurge: async ({ page }, use) => {
     await use(new PagePurge(page))
+  },
+  pageBancMoteurFormulaire: async ({ page }, use) => {
+    await use(new PageBancMoteurFormulaire(page))
   },
 })
 
