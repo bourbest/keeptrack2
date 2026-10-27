@@ -5,7 +5,7 @@ export class PageConnexion {
   readonly nomUtilisateur
   readonly motDePasse
   readonly boutonConnexion
-  /** The refused sign-in, above the button. */
+  /** The refused sign-in, above the button; not a toast left over from the previous page (a toast can be closed). */
   readonly erreur
 
   constructor(private readonly page: Page) {
@@ -13,7 +13,7 @@ export class PageConnexion {
     this.nomUtilisateur = page.getByLabel("Nom d'utilisateur")
     this.motDePasse = page.getByLabel('Mot de passe')
     this.boutonConnexion = page.getByRole('button', { name: 'Se connecter' })
-    this.erreur = page.getByRole('alert')
+    this.erreur = page.getByRole('alert').filter({ hasNot: page.getByRole('button', { name: 'Fermer' }) })
   }
 
   async ouvrir() {

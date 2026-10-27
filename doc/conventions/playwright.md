@@ -202,14 +202,14 @@ Quand tu trouves la cause, corrige le code ou le test, puis relance. Ne contourn
 
 **Isolation du mock.** La base du mock vit dans le localStorage (`keeptrack.mock-db.v*`) ; le `setup` la retire avant d’écrire le `storageState`, qui ne garde que les sessions (`keeptrack.session`, `keeptrack.mock-session`, `keeptrack.csrf`) et la langue. Chaque test (nouveau contexte) repart donc du seed : il peut créer, archiver, supprimer sans gêner les autres, en parallèle comme en `--repeat-each`.
 
-**Fixtures** (`tests/e2e/fixtures.ts`) : `pageConnexion`, `pageApplication`, `dialogueConfirmation`, `dialogueFormulaire`, `notification`, `dialogueReconnexion`, `pageDocument` ; modules : `pageTableauDeBord`. Un module ajoute sa page à `Pages` et à `base.extend`.
+**Fixtures** (`tests/e2e/fixtures.ts`) : `pageConnexion`, `pageApplication`, `dialogueConfirmation`, `dialogueFormulaire`, `notification`, `dialogueReconnexion`, `pageDocument` ; modules : `pageTableauDeBord`, `pageMotDePasse`. Un module ajoute sa page à `Pages` et à `base.extend`.
 
 **Page Objects partagés** (`tests/e2e/pages/`), à composer dans ceux des modules :
 
 - `PageApplication` : l’enveloppe connectée. `navigation`, `menuProfil`, `lienAccueil`, `titre` (le `h1` de la page) ; `ouvrir()` (`/`).
 - `PageNavigation` : le tiroir. `boutonMenu`, `tiroir`, `lien(libelle)` (porte `aria-current="page"` sur la page courante) ; `ouvrir()`, `allerA(libelle)`.
 - `PageMenuProfil` : `bouton`, `menu`, `changerMotDePasse`, `simulerExpirationSession`, `reinitialiserDonneesMock`, `deconnexion` ; `ouvrir()`, `seDeconnecter()`, `allerAuChangementDeMotDePasse()`, `simulerExpirationDeSession()`, `reinitialiserLesDonneesMock()`.
-- `PageConnexion` : `titre`, `nomUtilisateur`, `motDePasse`, `boutonConnexion`, `erreur` (connexion refusée) ; `ouvrir()`, `seConnecter(nom, motDePasse)`.
+- `PageConnexion` : `titre`, `nomUtilisateur`, `motDePasse`, `boutonConnexion`, `erreur` (connexion refusée, hors toast) ; `ouvrir()`, `seConnecter(nom, motDePasse)`.
 - `PageDialogueConfirmation` (`useConfirmDialog`) : `dialogue` (nommé par son titre), `boutonAnnuler`, `boutonConfirmer(libelle = 'Confirmer')` ; `confirmer(libelle?)`, `annuler()`.
 - `PageDialogueFormulaire` (`useFormDialog`) : `dialogue`, `boutonAnnuler`, `champ(libelle)`, `boutonSoumettre(libelle = 'Enregistrer')` ; `soumettre(libelle?)`, `annuler()`.
 - `PageNotification` (toast de `SnackbarHost`) : `message`, `boutonFermer` ; `fermer()`.
