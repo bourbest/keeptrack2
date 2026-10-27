@@ -16,6 +16,11 @@ export class PageNavigation {
     return this.tiroir.getByRole('link', { name: libelle, exact: true })
   }
 
+  /** A titled section ("Saisie rapide", "Administration"), a list named by its title; hidden when empty. */
+  section(titre: string) {
+    return this.tiroir.getByRole('list', { name: titre, exact: true })
+  }
+
   async ouvrir() {
     await this.boutonMenu.click()
   }

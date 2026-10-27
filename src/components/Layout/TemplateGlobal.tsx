@@ -41,7 +41,14 @@ const TemplateGlobal = () => {
           <List
             key={section.id}
             dense
-            subheader={section.title && <ListSubheader disableSticky>{section.title}</ListSubheader>}
+            aria-labelledby={section.title && `nav-section-${section.id}`}
+            subheader={
+              section.title && (
+                <ListSubheader id={`nav-section-${section.id}`} disableSticky>
+                  {section.title}
+                </ListSubheader>
+              )
+            }
           >
             {section.items.map(({ id, to, label, icon: Icon }) => {
               const selected = to === dashboardPaths.home() ? pathname === to : pathname.startsWith(to)

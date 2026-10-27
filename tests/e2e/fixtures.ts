@@ -11,9 +11,11 @@ import { PageDossiersBloques } from './pages/PageDossiersBloques'
 import { PageEditeurModele } from './pages/PageEditeurModele'
 import { PageFormulaireClient } from './pages/PageFormulaireClient'
 import { PageFormulaireCompte } from './pages/PageFormulaireCompte'
+import { PageFormulaireRaccourci } from './pages/PageFormulaireRaccourci'
 import { PageModeles } from './pages/PageModeles'
 import { PageMotDePasse } from './pages/PageMotDePasse'
 import { PageNotification } from './pages/PageNotification'
+import { PageRaccourcis } from './pages/PageRaccourcis'
 import { PageReconnexion } from './pages/PageReconnexion'
 import { PageTableauDeBord } from './pages/PageTableauDeBord'
 
@@ -35,6 +37,8 @@ interface Pages {
   pageDossiersBloques: PageDossiersBloques
   pageModeles: PageModeles
   pageEditeurModele: PageEditeurModele
+  pageRaccourcis: PageRaccourcis
+  pageFormulaireRaccourci: PageFormulaireRaccourci
 }
 
 export const test = base.extend<Pages>({
@@ -95,6 +99,12 @@ export const test = base.extend<Pages>({
   },
   pageEditeurModele: async ({ page }, use) => {
     await use(new PageEditeurModele(page))
+  },
+  pageRaccourcis: async ({ page }, use) => {
+    await use(new PageRaccourcis(page))
+  },
+  pageFormulaireRaccourci: async ({ page }, use) => {
+    await use(new PageFormulaireRaccourci(page))
   },
 })
 
