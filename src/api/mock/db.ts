@@ -3,7 +3,7 @@ import { createSeed } from './seed/seed'
 
 // The mock server's data: seeded once, then kept in localStorage so entries survive reloads and HMR. Bump the version
 // when the seed or the schema changes.
-const DB_STORAGE_KEY = 'keeptrack.mock-db.v7'
+const DB_STORAGE_KEY = 'keeptrack.mock-db.v8'
 
 const load = (): MockDatabase => {
   try {

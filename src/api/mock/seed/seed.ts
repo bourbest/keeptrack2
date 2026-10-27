@@ -61,13 +61,23 @@ const fakeHtml = () =>
     .multiple(() => `<p>${faker.lorem.sentences({ min: 1, max: 3 })}</p>`, { count: { min: 1, max: 3 } })
     .join('')
 
+/**
+ * A text input's value within its `maxLength`. The short inputs ("Durée (min)", "Nombre de personnes") hold a number of
+ * two draws, as many as the two words of the others: the rest of the seed (ids, names, counts) stays as it was.
+ */
+const fakeInput = (node: StoredNode) => {
+  if (node.id === 'minutes') return String(faker.number.int({ min: 10, max: 120 }))
+  if (Number(node.maxLength ?? Infinity) > 5) return faker.lorem.words(2)
+  return String(faker.number.int({ min: 0, max: 1 }) * 60 + faker.number.int({ min: 10, max: 59 }))
+}
+
 /** Values of a document for every modeled field of `template`, as stored (dates as UTC midnight timestamps). */
 const fakeValues = (template: StoredFormTemplate, now: Date): Record<string, unknown> => {
   const values: Record<string, unknown> = {}
   for (const node of template.fields) {
     switch (node.controlType) {
       case 'input':
-        values[node.id] = node.id === 'minutes' ? String(faker.number.int({ min: 10, max: 120 })) : faker.lorem.words(2)
+        values[node.id] = fakeInput(node)
         break
       case 'textarea':
         values[node.id] = faker.datatype.boolean(0.8) ? faker.lorem.sentence() : ''

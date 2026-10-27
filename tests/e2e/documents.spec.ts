@@ -1,9 +1,8 @@
 import { expect, test } from './fixtures'
 
 // Fictitious seed data (src/api/mock/seed/seed.ts, form-templates.ts). Maurice Aubert's file: notes by Alex Gagnon
-// (draft), Administrateur admin (draft), Camille Tremblay (completed), and one "Suivi de rencontre" by admin whose
-// "Durée (min)" exceeds the template's 5 characters. Saisie (no client files) has a "Suivi de rencontre" draft on
-// Irina Clement's file.
+// (draft), Administrateur admin (draft), Camille Tremblay (completed), and one "Suivi de rencontre" by admin. Saisie (no
+// client files) has a "Suivi de rencontre" draft on Irina Clement's file. Seeded documents can be saved as is.
 const MAURICE = 'f95d34b8eb792ef6ea6dead8'
 const SUIVI_DE_RENCONTRE_MAURICE = '134c45434cd97b2bc9e29b7d'
 const NOTE_CAMILLE_MAURICE = '8b39ee7f0505b6ad3f5ee008' // Completed, 113 minutes.
@@ -124,13 +123,6 @@ test.describe('Document existant', () => {
     await expect(pageDocument.champ('Ville')).toHaveValue('Lévis')
   })
 
-  test('signale une valeur plus longue que le modèle ne le permet', async ({ page, pageDocument }) => {
-    await pageDocument.enregistrer()
-
-    await expect(pageDocument.champ('Durée (min)')).toHaveAccessibleDescription('5 caractères maximum')
-    await expect(page).toHaveURL(`/documents/${SUIVI_DE_RENCONTRE_MAURICE}`)
-  })
-
   test('enregistre les modifications et revient aux documents du dossier', async ({
     page,
     pageDocument,
@@ -138,7 +130,6 @@ test.describe('Document existant', () => {
     pageApplication,
     notification,
   }) => {
-    await pageDocument.remplir('Durée (min)', '45')
     await pageDocument.remplir('Accompagnateur', 'Accompagnateur fictif')
 
     await pageDocument.enregistrer()
@@ -274,7 +265,6 @@ test.describe('Document selon le compte', () => {
     await pageConnexion.seConnecter('saisie', MOT_DE_PASSE)
     await pageTableauDeBord.ouvrirBrouillon('Irina Clement')
     await expect(pageApplication.titre).toHaveText('Suivi de rencontre')
-    await pageDocument.remplir('Durée (min)', '45')
 
     await pageDocument.enregistrer()
 

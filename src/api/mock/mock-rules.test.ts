@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CLIENT_FORM_ID } from '@src/types/form-template'
 import { deleteClients, purgeCandidates } from './effects'
 import { MockError } from './kit'
 import { meetingTemplate } from './seed/form-templates'
@@ -102,5 +103,25 @@ describe('mock server effects', () => {
     // As on the server, the author of a change is not notified.
     const owners = new Map([...db.documents, ...db.files].map((target) => [target.id, target.ownerId]))
     expect(db.notifications.some((n) => owners.get(n.targetId) === n.userId)).toBe(false)
+  })
+})
+
+describe('mock seed', () => {
+  it('stores values that their template accepts, so that a seeded entry can be saved as is', () => {
+    const db = createSeed()
+    const templates = new Map(db.formTemplates.map((template) => [template.id, template]))
+    for (const document of db.documents) {
+      expect(
+        errorsOf(() => validateValues(templates.get(document.formId)!, document.values)),
+        document.id,
+      ).toBeUndefined()
+    }
+    const clientTemplate = templates.get(CLIENT_FORM_ID)!
+    for (const client of db.clients) {
+      expect(
+        errorsOf(() => validateValues(clientTemplate, { ...client })),
+        client.id,
+      ).toBeUndefined()
+    }
   })
 })
