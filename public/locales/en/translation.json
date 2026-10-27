@@ -372,6 +372,7 @@
       "maxValue": "Maximum date",
       "headerLevel": "Title level",
       "choices": "Options",
+      "choice": "Option {{number}}",
       "columns": "Columns",
       "lines": "Lines",
       "firstColumnHint": "The first column holds the line labels.",

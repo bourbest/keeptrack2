@@ -34,7 +34,12 @@ const ChoicesEditor = ({ form, path, locked }: ChoicesEditorProps) => {
       {choices.map(
         (choice, index) =>
           (showArchived || !choice.isArchived) && (
-            <Box key={choice.id} sx={{ p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+            <Box
+              key={choice.id}
+              role="group"
+              aria-label={t('formTemplates.attributes.choice', { number: index + 1 })}
+              sx={{ p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1 }}
+            >
               <Stack spacing={1.5}>
                 <ControlledTextField
                   control={form.control}

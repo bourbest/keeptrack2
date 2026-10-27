@@ -372,6 +372,7 @@
       "maxValue": "Date maximum",
       "headerLevel": "Niveau du titre",
       "choices": "Options",
+      "choice": "Option {{number}}",
       "columns": "Colonnes",
       "lines": "Lignes",
       "firstColumnHint": "La première colonne porte les libellés des lignes.",

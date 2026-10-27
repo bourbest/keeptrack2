@@ -8,8 +8,10 @@ import { PageDialogueFormulaire } from './pages/PageDialogueFormulaire'
 import { PageDocument } from './pages/PageDocument'
 import { PageDossierClient } from './pages/PageDossierClient'
 import { PageDossiersBloques } from './pages/PageDossiersBloques'
+import { PageEditeurModele } from './pages/PageEditeurModele'
 import { PageFormulaireClient } from './pages/PageFormulaireClient'
 import { PageFormulaireCompte } from './pages/PageFormulaireCompte'
+import { PageModeles } from './pages/PageModeles'
 import { PageMotDePasse } from './pages/PageMotDePasse'
 import { PageNotification } from './pages/PageNotification'
 import { PageReconnexion } from './pages/PageReconnexion'
@@ -31,6 +33,8 @@ interface Pages {
   pageComptes: PageComptes
   pageFormulaireCompte: PageFormulaireCompte
   pageDossiersBloques: PageDossiersBloques
+  pageModeles: PageModeles
+  pageEditeurModele: PageEditeurModele
 }
 
 export const test = base.extend<Pages>({
@@ -85,6 +89,12 @@ export const test = base.extend<Pages>({
   },
   pageDossiersBloques: async ({ page }, use) => {
     await use(new PageDossiersBloques(page))
+  },
+  pageModeles: async ({ page }, use) => {
+    await use(new PageModeles(page))
+  },
+  pageEditeurModele: async ({ page }, use) => {
+    await use(new PageEditeurModele(page))
   },
 })
 

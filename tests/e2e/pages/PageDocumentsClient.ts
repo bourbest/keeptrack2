@@ -20,9 +20,19 @@ export class PageDocumentsClient {
     this.modele = this.dialogueNouveauDocument.getByRole('combobox', { name: 'Modèle' })
   }
 
-  async creerDocument(modele: string) {
+  /** A template offered by the new document's dialog. */
+  optionModele(modele: string) {
+    return this.page.getByRole('option', { name: modele, exact: true })
+  }
+
+  /** The dialog opens with its templates listed. */
+  async ouvrirChoixDuModele() {
     await this.boutonNouveauDocument.click()
-    await this.page.getByRole('option', { name: modele, exact: true }).click()
+  }
+
+  async creerDocument(modele: string) {
+    await this.ouvrirChoixDuModele()
+    await this.optionModele(modele).click()
   }
 
   /** By its template's name, which links to it. */

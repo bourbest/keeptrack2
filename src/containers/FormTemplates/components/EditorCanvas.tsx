@@ -45,7 +45,7 @@ const EditorCanvas = ({ grids, selectedId, idsInError, reveal, previewControl, a
           actions={actions}
         >
           {grid.fields.map((field, fieldIndex) => (
-            <Grid key={field.id} size={{ xs: 12, md: 12 / grid.columnCount }}>
+            <Grid key={field.id} role="listitem" size={{ xs: 12, md: 12 / grid.columnCount }}>
               <CanvasField
                 field={field}
                 gridId={grid.id}

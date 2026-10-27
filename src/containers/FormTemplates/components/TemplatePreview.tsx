@@ -31,7 +31,7 @@ const TemplatePreview = ({ template }: { template: FormTemplate }) => {
       <Grid size={{ xs: 12, lg: 5 }}>
         {submitted ? (
           <Stack spacing={2}>
-            <Card variant="outlined">
+            <Card variant="outlined" component="section" aria-label={t('formTemplates.preview.view')}>
               <CardContent>
                 <Typography variant="h3" gutterBottom>
                   {t('formTemplates.preview.view')}

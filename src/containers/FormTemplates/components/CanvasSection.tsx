@@ -2,7 +2,7 @@ import { Box, ButtonBase, Grid, IconButton, Paper, Stack, Typography } from '@mu
 import TooltipIconButton from '@src/components/Layout/TooltipIconButton'
 import type { FormGrid } from '@src/types/form-template'
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { canRemoveGrid } from '../template-editor'
 import { useSectionDnd } from './canvas-dnd'
@@ -20,11 +20,12 @@ interface CanvasSectionProps {
   children: ReactNode
 }
 
-/** A section: its header (select, drag handle, move, delete) and its fields on `columnCount` columns. */
+/** A section, a group named by its title: its header (select, drag handle, move, delete) and its fields on `columnCount` columns. */
 const CanvasSection = ({ grid, index, count, selected, inError, actions, children }: CanvasSectionProps) => {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
   const handleRef = useRef<HTMLDivElement>(null)
+  const titleId = useId()
   const { edge, isOverEnd, isDragging } = useSectionDnd(ref, handleRef, grid.id)
   const title = t('formTemplates.canvas.section', { number: index + 1, count: grid.columnCount })
   const removable = canRemoveGrid(grid)
@@ -33,6 +34,8 @@ const CanvasSection = ({ grid, index, count, selected, inError, actions, childre
     <Paper
       ref={ref}
       variant="outlined"
+      role="group"
+      aria-labelledby={titleId}
       data-node-id={grid.id}
       sx={{
         position: 'relative',
@@ -67,7 +70,7 @@ const CanvasSection = ({ grid, index, count, selected, inError, actions, childre
           aria-invalid={inError || undefined}
           sx={{ flexGrow: 1, justifyContent: 'flex-start', borderRadius: 1, px: 0.5, py: 0.5 }}
         >
-          <Typography variant="subtitle2" color={inError ? 'error' : undefined}>
+          <Typography id={titleId} variant="subtitle2" color={inError ? 'error' : undefined}>
             {title}
           </Typography>
         </ButtonBase>
@@ -115,7 +118,7 @@ const CanvasSection = ({ grid, index, count, selected, inError, actions, childre
         }}
       >
         {grid.fields.length > 0 ? (
-          <Grid container spacing={2}>
+          <Grid container spacing={2} role="list">
             {children}
           </Grid>
         ) : (
