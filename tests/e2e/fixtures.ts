@@ -1,12 +1,15 @@
 import { test as base } from '@playwright/test'
 import { PageApplication } from './pages/PageApplication'
 import { PageClients } from './pages/PageClients'
+import { PageComptes } from './pages/PageComptes'
 import { PageConnexion } from './pages/PageConnexion'
 import { PageDialogueConfirmation } from './pages/PageDialogueConfirmation'
 import { PageDialogueFormulaire } from './pages/PageDialogueFormulaire'
 import { PageDocument } from './pages/PageDocument'
 import { PageDossierClient } from './pages/PageDossierClient'
+import { PageDossiersBloques } from './pages/PageDossiersBloques'
 import { PageFormulaireClient } from './pages/PageFormulaireClient'
+import { PageFormulaireCompte } from './pages/PageFormulaireCompte'
 import { PageMotDePasse } from './pages/PageMotDePasse'
 import { PageNotification } from './pages/PageNotification'
 import { PageReconnexion } from './pages/PageReconnexion'
@@ -25,6 +28,9 @@ interface Pages {
   pageClients: PageClients
   pageDossierClient: PageDossierClient
   pageFormulaireClient: PageFormulaireClient
+  pageComptes: PageComptes
+  pageFormulaireCompte: PageFormulaireCompte
+  pageDossiersBloques: PageDossiersBloques
 }
 
 export const test = base.extend<Pages>({
@@ -70,6 +76,15 @@ export const test = base.extend<Pages>({
   },
   pageFormulaireClient: async ({ page }, use) => {
     await use(new PageFormulaireClient(page))
+  },
+  pageComptes: async ({ page }, use) => {
+    await use(new PageComptes(page))
+  },
+  pageFormulaireCompte: async ({ page }, use) => {
+    await use(new PageFormulaireCompte(page))
+  },
+  pageDossiersBloques: async ({ page }, use) => {
+    await use(new PageDossiersBloques(page))
   },
 })
 

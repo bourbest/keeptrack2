@@ -82,7 +82,8 @@ const ControlledCheckboxList = <T extends FieldValues>({
             />
           )
           return option.disabledReason ? (
-            <Tooltip key={option.value} title={option.disabledReason} placement="bottom-start">
+            // `describeChild`: the reason describes the option; as its label, it would replace the option's name.
+            <Tooltip key={option.value} title={option.disabledReason} placement="bottom-start" describeChild>
               {item}
             </Tooltip>
           ) : (

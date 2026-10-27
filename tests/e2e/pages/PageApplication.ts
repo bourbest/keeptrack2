@@ -20,4 +20,9 @@ export class PageApplication {
   async ouvrir() {
     await this.page.goto('/')
   }
+
+  /** Through the app bar's logo, without reloading the app. */
+  async allerALAccueil() {
+    await this.lienAccueil.click()
+  }
 }
