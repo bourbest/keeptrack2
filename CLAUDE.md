@@ -30,7 +30,7 @@ Always:
 - Formatting: no semicolons, single quotes, 120 char width
 - Server state goes through TanStack Query; HTTP calls go through `http` — never call fetch from components. No axios.
 - Forms: `FormContainer` + `Controlled*` fields + a yup schema
-- Typography: semantic variants — `h1` page title, `h2` section, `h3` card title, `body1` text, `body2` + `color="text.secondary"` secondary text, `subtitle2` labels
+- Typography: semantic variants — `h1` page title, `h2` section, `h3` card title, `body1` text, `body2` + `color="text.secondary"` secondary text, `subtitle2` labels (a `<p>` via the theme, never a heading: a title takes an `h*` variant or `component`)
 - Colors come from the theme palette; the logo colors (`palette.legacy`) are for the wordmark/splash only
 - MUI 9: `slotProps` instead of `InputProps`/`PaperProps`/…, no system props outside `sx`
 - All user-facing text needs `en` and `fr` keys

@@ -70,7 +70,7 @@ const CanvasSection = ({ grid, index, count, selected, inError, actions, childre
           aria-invalid={inError || undefined}
           sx={{ flexGrow: 1, justifyContent: 'flex-start', borderRadius: 1, px: 0.5, py: 0.5 }}
         >
-          <Typography id={titleId} variant="subtitle2" color={inError ? 'error' : undefined}>
+          <Typography id={titleId} variant="subtitle2" component="span" color={inError ? 'error' : undefined}>
             {title}
           </Typography>
         </ButtonBase>

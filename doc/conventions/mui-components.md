@@ -6,7 +6,7 @@
 
 ### Style in the theme, composition in a component
 
-- A style or prop that every instance repeats goes in the theme (`src/theme/components.ts`: `defaultProps`, `styleOverrides`), never in a wrapper. Already there: `size="small"` on `Table`, `TextField`, `FormControl`; `fullWidth` on the fields; outlined `Card`. Don't repeat them (`keeptrack/no-theme-default-prop`).
+- A style or prop that every instance repeats goes in the theme (`src/theme/components.ts`: `defaultProps`, `styleOverrides`), never in a wrapper. Already there: `size="small"` on `Table`, `TextField`, `FormControl`; `fullWidth` on the fields; outlined `Card`; `subtitle1`/`subtitle2` rendered as `<p>`. Don't repeat them (`keeptrack/no-theme-default-prop`).
 - Icons are 18 px through `LucideProvider` (`main.tsx`): no `size` except `16` in a `size="small"` button.
 - No wrapper around a single MUI component just to fix its style (`AppButton`, `AppTypography`): it duplicates the MUI API and breaks the `href` overloads. An app component exists only for an assembly repeated as is:
 

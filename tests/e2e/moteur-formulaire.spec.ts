@@ -71,6 +71,20 @@ test.describe('Banc d’essai du moteur de formulaires', () => {
     await expect(pageBancMoteurFormulaire.titreDuModele('Rencontre', 4)).toBeVisible()
   })
 
+  test('n’affiche comme titres que ceux du modèle, les libellés des valeurs n’en sont pas', async ({
+    pageBancMoteurFormulaire,
+  }) => {
+    await remplirLesChampsRequis(pageBancMoteurFormulaire)
+
+    await pageBancMoteurFormulaire.valider()
+
+    await expect(pageBancMoteurFormulaire.titresValeursSoumises).toHaveText([
+      'Valeurs soumises · Brouillon',
+      'Rencontre',
+    ])
+    await expect(pageBancMoteurFormulaire.tableauValeursSoumises('Présences')).toBeVisible()
+  })
+
   test('soumet en brouillon par défaut un modèle qui permet les brouillons', async ({ pageBancMoteurFormulaire }) => {
     await expect(pageBancMoteurFormulaire.statut).toHaveText('Brouillon')
     await remplirLesChampsRequis(pageBancMoteurFormulaire)

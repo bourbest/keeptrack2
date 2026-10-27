@@ -10,6 +10,10 @@ export const components: Components<Theme> = {
   MuiLink: {
     defaultProps: { component: LinkComponent },
   },
+  // subtitle* are labels, not headings (MUI maps them to <h6>): a heading takes an h* variant or `component`.
+  MuiTypography: {
+    defaultProps: { variantMapping: { subtitle1: 'p', subtitle2: 'p' } },
+  },
   MuiIconButton: {
     defaultProps: { LinkComponent },
   },

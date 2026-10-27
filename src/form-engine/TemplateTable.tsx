@@ -1,6 +1,6 @@
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material'
 import type { TableColumn, TableField, TableLine } from '@src/types/form-template'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { useLabel } from './useLabel'
 
 interface TemplateTableProps {
@@ -20,16 +20,18 @@ const TemplateTable = ({ field, renderCell }: TemplateTableProps) => {
   const columns = cellColumns.filter((column) => !column.isArchived)
   const lines = field.lines.filter((line) => !line.isArchived)
   const title = label(field.labels)
+  const titleId = useId()
 
   return (
     <>
       {title && (
-        <Typography variant="subtitle2" gutterBottom>
+        <Typography id={titleId} variant="subtitle2" gutterBottom>
           {title}
         </Typography>
       )}
       <TableContainer>
         <Table
+          aria-labelledby={title ? titleId : undefined}
           // In a collapsed table, the last row's (paler) cell border wins over the table's: removed so the frame closes.
           sx={{ border: 1, borderColor: 'divider', '& tbody tr:last-child > *': { borderBottom: 0 } }}
         >

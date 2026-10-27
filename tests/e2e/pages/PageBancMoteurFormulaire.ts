@@ -18,6 +18,8 @@ export class PageBancMoteurFormulaire {
   readonly valeursSoumises
   /** "Valeurs soumises · <statut>". */
   readonly titreValeursSoumises
+  /** Every heading of the submitted values, in order (field labels are not headings). */
+  readonly titresValeursSoumises
 
   constructor(private readonly page: Page) {
     const principal = page.getByRole('main')
@@ -28,11 +30,17 @@ export class PageBancMoteurFormulaire {
     this.aucuneSoumission = principal.getByText('Soumettez le formulaire pour voir ses valeurs.')
     this.valeursSoumises = principal.getByRole('region', { name: 'Valeurs soumises' })
     this.titreValeursSoumises = this.valeursSoumises.getByRole('heading', { level: 3 })
+    this.titresValeursSoumises = this.valeursSoumises.getByRole('heading')
   }
 
   /** A heading of the template in the submitted values, at its level in the page's outline. */
   titreDuModele(titre: string, niveau: number) {
     return this.valeursSoumises.getByRole('heading', { name: titre, exact: true, level: niveau })
+  }
+
+  /** A table field of the submitted values, named by its label. */
+  tableauValeursSoumises(libelle: string) {
+    return this.valeursSoumises.getByRole('table', { name: libelle, exact: true })
   }
 
   async ouvrir(modeleId: string) {
