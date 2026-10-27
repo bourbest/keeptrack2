@@ -115,9 +115,6 @@ test.describe('Dossiers bloqués d’un compte', () => {
     await pageDossiersBloques.bloquer('Berthe P', 'Berthe Perez')
     await expect(notification.message).toHaveText('Dossier bloqué')
 
-    // Signing in again returns to the page left by the sign-out: the dashboard, open to every account.
-    await pageApplication.allerALAccueil()
-    await expect(pageApplication.titre).toHaveText('Tableau de bord')
     await pageApplication.menuProfil.seDeconnecter()
     await pageConnexion.seConnecter('intervenant', MOT_DE_PASSE)
     await expect(pageApplication.titre).toHaveText('Tableau de bord')

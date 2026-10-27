@@ -13,6 +13,7 @@
 - Rights changed on an account (permissions, blocked files, archiving) reach its session at its next sign-in only: the signed-in session is not refreshed after editing one's own account (the old server's JWT keeps them).
 - Account forms offer 5 permissions, described (`permissions.<permission>.label` / `.description`); `clientFiles.purge` is derived from `clientFiles.access` and has no box.
 - Session expiry: every authenticated call goes through `withSession` (`http` does it, except sign-in: `withoutSession`, a refused password is not an expired session). A 401 opens the reconnection dialog, locked on the current user; concurrent calls wait for the same dialog and are replayed after sign-in. Cancel or "Sign out" signs out and goes to `/login`.
+- Only an unauthenticated access to a protected URL (`ProtectedRoute`, no session on arrival) remembers the page for after sign-in; a sign-out (profile menu, reconnection dialog) leads to `/login` without one, so the next sign-in, maybe another user's, opens the dashboard.
 - Never catch a 401 yourself.
 
 ## Example

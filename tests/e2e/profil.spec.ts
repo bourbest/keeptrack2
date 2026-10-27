@@ -37,9 +37,8 @@ test.describe('Changement du mot de passe', () => {
 
     await pageConnexion.seConnecter('admin', NOUVEAU)
 
-    // Back to the page left by the sign-out.
-    await expect(page).toHaveURL('/clients')
-    await expect(pageApplication.titre).toHaveText('Clients')
+    await expect(page).toHaveURL('/')
+    await expect(pageApplication.titre).toHaveText('Tableau de bord')
   })
 
   test('refuse l’ancien mot de passe à la connexion suivante', async ({

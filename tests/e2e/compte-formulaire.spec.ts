@@ -44,9 +44,6 @@ test.describe('Création d’un compte', () => {
     await pageFormulaireCompte.enregistrer()
     await expect(pageComptes.ligne('Compte Test')).toBeVisible()
 
-    // Signing in again returns to the page left by the sign-out: the dashboard, open to every account.
-    await pageApplication.allerALAccueil()
-    await expect(pageApplication.titre).toHaveText('Tableau de bord')
     await pageApplication.menuProfil.seDeconnecter()
     await pageConnexion.seConnecter(NOUVEAU_COMPTE.codeUtilisateur, NOUVEAU_COMPTE.motDePasse)
     await expect(pageApplication.titre).toHaveText('Tableau de bord')
@@ -158,9 +155,6 @@ test.describe('Modification d’un compte', () => {
     await pageFormulaireCompte.enregistrer()
     await expect(pageApplication.titre).toHaveText('Comptes')
 
-    // Signing in again returns to the page left by the sign-out: the dashboard, open to every account.
-    await pageApplication.allerALAccueil()
-    await expect(pageApplication.titre).toHaveText('Tableau de bord')
     await pageApplication.menuProfil.seDeconnecter()
     await pageConnexion.seConnecter('saisie', 'nouveau')
 

@@ -81,6 +81,22 @@ test.describe('Connexion avec une session', () => {
     await expect(page).toHaveURL('/login')
     await expect(pageConnexion.titre).toBeVisible()
   })
+
+  test('ouvre le tableau de bord à la connexion suivant une déconnexion', async ({
+    page,
+    pageApplication,
+    pageConnexion,
+  }) => {
+    await page.goto('/clients')
+    await expect(pageApplication.titre).toHaveText('Clients')
+    await pageApplication.menuProfil.seDeconnecter()
+    await expect(pageConnexion.titre).toBeVisible()
+
+    await pageConnexion.seConnecter('saisie', MOT_DE_PASSE)
+
+    await expect(page).toHaveURL('/')
+    await expect(pageApplication.titre).toHaveText('Tableau de bord')
+  })
 })
 
 test.describe('Expiration de la session', () => {
