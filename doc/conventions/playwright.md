@@ -21,14 +21,14 @@ Cette convention s’applique chaque fois que tu crées, modifies ou débogues u
 ```ts
 test.describe('Connexion', () => {
   test('affiche une erreur si le mot de passe est vide', async ({ page }) => {
-    await page.goto('/connexion');
+    await page.goto('/connexion')
 
-    await page.getByLabel('Courriel').fill('test@exemple.com');
-    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await page.getByLabel('Courriel').fill('test@exemple.com')
+    await page.getByRole('button', { name: 'Se connecter' }).click()
 
-    await expect(page.getByRole('alert')).toHaveText('Le mot de passe est requis');
-  });
-});
+    await expect(page.getByRole('alert')).toHaveText('Le mot de passe est requis')
+  })
+})
 ```
 
 ## 3. Page Objects
@@ -53,60 +53,60 @@ Toute page ou tout composant utilisé par deux tests ou plus a un Page Object. Q
 
 ```ts
 // tests/e2e/pages/PageConnexion.ts
-import type { Page } from '@playwright/test';
+import type { Page } from '@playwright/test'
 
 export class PageConnexion {
-  readonly courriel;
-  readonly motDePasse;
-  readonly boutonConnexion;
-  readonly erreur;
+  readonly courriel
+  readonly motDePasse
+  readonly boutonConnexion
+  readonly erreur
 
   constructor(private readonly page: Page) {
-    this.courriel = page.getByLabel('Courriel');
-    this.motDePasse = page.getByLabel('Mot de passe');
-    this.boutonConnexion = page.getByRole('button', { name: 'Se connecter' });
-    this.erreur = page.getByRole('alert');
+    this.courriel = page.getByLabel('Courriel')
+    this.motDePasse = page.getByLabel('Mot de passe')
+    this.boutonConnexion = page.getByRole('button', { name: 'Se connecter' })
+    this.erreur = page.getByRole('alert')
   }
 
   async ouvrir() {
-    await this.page.goto('/connexion');
+    await this.page.goto('/connexion')
   }
 
   async seConnecter(courriel: string, motDePasse: string) {
-    await this.courriel.fill(courriel);
-    await this.motDePasse.fill(motDePasse);
-    await this.boutonConnexion.click();
+    await this.courriel.fill(courriel)
+    await this.motDePasse.fill(motDePasse)
+    await this.boutonConnexion.click()
   }
 }
 ```
 
 ```ts
 // tests/e2e/fixtures.ts
-import { test as base } from '@playwright/test';
-import { PageConnexion } from './pages/PageConnexion';
+import { test as base } from '@playwright/test'
+import { PageConnexion } from './pages/PageConnexion'
 
-type Pages = { pageConnexion: PageConnexion };
+type Pages = { pageConnexion: PageConnexion }
 
 export const test = base.extend<Pages>({
   pageConnexion: async ({ page }, use) => {
-    await use(new PageConnexion(page));
+    await use(new PageConnexion(page))
   },
-});
+})
 
-export { expect } from '@playwright/test';
+export { expect } from '@playwright/test'
 ```
 
 ```ts
 // tests/e2e/connexion.spec.ts
-import { test, expect } from './fixtures';
+import { test, expect } from './fixtures'
 
 test('affiche une erreur si le mot de passe est vide', async ({ pageConnexion }) => {
-  await pageConnexion.ouvrir();
+  await pageConnexion.ouvrir()
 
-  await pageConnexion.seConnecter('test@exemple.com', '');
+  await pageConnexion.seConnecter('test@exemple.com', '')
 
-  await expect(pageConnexion.erreur).toHaveText('Le mot de passe est requis');
-});
+  await expect(pageConnexion.erreur).toHaveText('Le mot de passe est requis')
+})
 ```
 
 **Quand l’interface change.** Commence par modifier le Page Object concerné et relance tous les tests qui l’utilisent. Ne modifie un test que si le comportement attendu a changé, pas seulement l’interface. Si une modification t’oblige à toucher plusieurs tests pour un simple changement d’interface, c’est le signe qu’un sélecteur ou un parcours manque dans un Page Object : ajoute-le.

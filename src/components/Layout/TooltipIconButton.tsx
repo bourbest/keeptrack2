@@ -22,13 +22,7 @@ export type TooltipIconButtonProps = IconButtonProps & TooltipOwnProps & { ref?:
  * disabled button sits in a `<span>` so that its tooltip still shows.
  */
 const TooltipIconButton = ({ title, placement, ref, ...props }: TooltipIconButtonProps) => {
-  const button = (
-    <IconButton
-      ref={ref}
-      aria-label={typeof title === 'string' && title ? title : undefined}
-      {...props}
-    />
-  )
+  const button = <IconButton ref={ref} aria-label={typeof title === 'string' && title ? title : undefined} {...props} />
 
   return (
     <Tooltip title={title} placement={placement}>

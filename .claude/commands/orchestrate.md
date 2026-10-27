@@ -49,6 +49,7 @@ Quand plus rien n'est à lancer : résumé final dans `orchestration-log.md` : �
 > 5. Si l'orchestrateur te transmet des défauts trouvés au test : corrige-les (commit `Step <n>: fix …`), revérifie (`check`, `lint`, `test`, `build`), réponds.
 >
 > Rapport final (court) :
+>
 > - `BRANCHE` : nom ; `WORKTREE` : chemin absolu
 > - `COMMITS` : liste
 > - `VÉRIFS` : résultat de check / lint / test / build
