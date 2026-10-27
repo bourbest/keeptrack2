@@ -12,6 +12,8 @@ export interface RichTextEditorOptions {
   label: string
   disabled?: boolean
   invalid?: boolean
+  /** `id` of the error or helper text under the editor. */
+  describedBy?: string
 }
 
 /**
@@ -26,14 +28,21 @@ export const useRichTextEditor = ({
   label,
   disabled,
   invalid,
+  describedBy,
 }: RichTextEditorOptions) => {
   const emittedRef = useRef(value)
   // Stable: a new object would make Tiptap update the editor's options on every render.
   const editorProps = useMemo(
     () => ({
-      attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': label, 'aria-invalid': String(!!invalid) },
+      attributes: {
+        role: 'textbox',
+        'aria-multiline': 'true',
+        'aria-label': label,
+        'aria-invalid': String(!!invalid),
+        ...(describedBy && { 'aria-describedby': describedBy }),
+      },
     }),
-    [label, invalid],
+    [label, invalid, describedBy],
   )
   const editor = useEditor({
     extensions: richTextExtensions,

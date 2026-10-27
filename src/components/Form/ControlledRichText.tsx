@@ -1,5 +1,5 @@
 import { FormControl, FormHelperText, FormLabel, Skeleton } from '@mui/material'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useId, type ReactNode } from 'react'
 import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form'
 import { useFieldError } from './useFieldError'
 
@@ -32,6 +32,8 @@ const ControlledRichText = <T extends FieldValues>({
   const { field, fieldState } = useController({ control, name })
   const error = useFieldError(fieldState.error)
   const isDisabled = disabled ?? field.disabled
+  const helperId = useId()
+  const helper = error ?? helperText
 
   return (
     <FormControl error={!!error} required={required} disabled={isDisabled}>
@@ -45,10 +47,11 @@ const ControlledRichText = <T extends FieldValues>({
           label={label}
           disabled={isDisabled}
           invalid={!!error}
+          describedBy={helper ? helperId : undefined}
           minHeight={minHeight}
         />
       </Suspense>
-      {!!(error ?? helperText) && <FormHelperText>{error ?? helperText}</FormHelperText>}
+      {!!helper && <FormHelperText id={helperId}>{helper}</FormHelperText>}
     </FormControl>
   )
 }

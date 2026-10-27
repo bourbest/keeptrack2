@@ -25,6 +25,11 @@ export class PageDocumentsClient {
     await this.page.getByRole('option', { name: modele, exact: true }).click()
   }
 
+  /** By its template's name, which links to it. */
+  async ouvrirDocument(modele: string) {
+    await this.liste.lignes.getByRole('link', { name: modele, exact: true }).click()
+  }
+
   /** A document's checkbox is named after its template. */
   async cocher(modele: string) {
     await this.liste.cocher(`Sélectionner ${modele}`)
