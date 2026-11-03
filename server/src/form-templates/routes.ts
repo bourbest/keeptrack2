@@ -6,9 +6,9 @@ import { z } from 'zod'
 import { requirePermission } from '../auth/guards'
 import { codecs } from '../db/codecs'
 import type { FormTemplateDoc } from '../db/collections'
-import { zObjectId } from '../db/convert'
 import { badRequest, notFound } from '../errors'
-import { archivedFilter, findPage, idsFromBody, pageOptions, startsWith, zBooleanParam } from '../lists'
+import { archivedFilter, findPage, idsFromBody, pageOptions, setArchived, startsWith, zBooleanParam } from '../lists'
+import { idParams } from '../schemas'
 import { sanitizeHtml } from '../sanitize-html'
 
 // `fullname`: what the frontend sends (the old server accepted only that, on a field templates do not have); `name`
@@ -63,8 +63,6 @@ const writableFields = (body: TemplateBody) => {
   }
 }
 
-const idParams = z.object({ id: zObjectId })
-
 /** Form templates: read by every account, written under `formTemplates.manage`. */
 export const formTemplateRoutes = (scope: FastifyInstance, _options: unknown, done: () => void) => {
   const app = scope.withTypeProvider<ZodTypeProvider>()
@@ -96,12 +94,12 @@ export const formTemplateRoutes = (scope: FastifyInstance, _options: unknown, do
     if (await templates.findOne({ _id: { $in: ids }, isSystem: true }, { projection: { _id: 1 } })) {
       throw badRequest('A system form cannot be archived')
     }
-    await templates.updateMany({ _id: { $in: ids } }, { $set: { isArchived: true } })
+    await setArchived(templates, ids, true)
     return reply.status(204).send()
   })
 
   app.post('/form-templates/restore', async (request, reply) => {
-    await templates.updateMany({ _id: { $in: idsFromBody(request.body) } }, { $set: { isArchived: false } })
+    await setArchived(templates, idsFromBody(request.body), false)
     return reply.status(204).send()
   })
 

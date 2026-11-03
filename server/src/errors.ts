@@ -35,21 +35,28 @@ const DUPLICATE_KEY = 11000
 const VALIDATION_MESSAGES: Record<string, string> = {
   body: 'Given entity does not respect Schema',
   querystring: 'Invalid filters parameters',
-  params: 'Invalid route parameters',
   headers: 'Invalid headers',
 }
+
+/** Duplicate key on a unique index (`MongoServerError` 11000). */
+export const isDuplicateKey = (error: unknown) => error instanceof MongoServerError && error.code === DUPLICATE_KEY
 
 const toBody = (error: unknown): { status: number; body: ErrorBody } | null => {
   if (error instanceof HttpError) return { status: error.status, body: { message: error.message, ...error.details } }
   if (error instanceof ValidationError) return { status: 400, body: { message: error.message, errors: error.errors } }
   if (hasZodFastifySchemaValidationErrors(error)) {
     const context = (error as FastifyError).validationContext ?? 'body'
+    // A path parameter is an id (`zObjectId`): a malformed one names nothing, as the mock answers.
+    if (context === 'params') {
+      const { status, message } = notFound()
+      return { status, body: { message } }
+    }
     const errors = Object.fromEntries(
       error.validation.map((issue) => [issue.instancePath.slice(1).replaceAll('/', '.'), issue.keyword]),
     )
     return { status: 400, body: { message: VALIDATION_MESSAGES[context] ?? 'Invalid request', errors } }
   }
-  if (error instanceof MongoServerError && error.code === DUPLICATE_KEY) {
+  if (isDuplicateKey(error)) {
     return { status: 400, body: { message: 'Duplicate key', code: 'duplicateKey' } }
   }
   // Fastify's own refusals (invalid JSON, body too large, unsupported media type…).

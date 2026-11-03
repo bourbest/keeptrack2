@@ -6,22 +6,23 @@
 
 ### Layout
 
-| Path                   | Holds                                                                                                          |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `src/main.ts`          | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else                        |
-| `src/app.ts`           | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes           |
-| `src/api.ts`           | `apiRoutes(config, sessions)`: the `/api` scope, its session hook, every domain module registered in it        |
-| `src/auth/`            | `session.ts` (JWT cookie, recheck, `requireSession`), `guards.ts` (permissions, blocked files), `passwords.ts` |
-| `src/config.ts`        | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`              |
-| `src/errors.ts`        | `HttpError` and its helpers, the error handler, the JSON 404                                                   |
-| `src/lists.ts`         | Lists and batches: `pageOptions`, `findPage`, `archivedFilter`, `startsWith`, `zBooleanParam`, `idsFromBody`   |
-| `src/sanitize-html.ts` | `sanitizeHtml`: stored HTML (paragraph labels, rich text values) on write                                      |
-| `src/static.ts`        | `STATIC_DIR` and the SPA fallback                                                                              |
-| `src/db/`              | `collections.ts` (stored types, `collectionsOf`), `convert.ts`, `codecs.ts`, `mongo.ts`                        |
-| `src/<domain>/`        | One module per domain (`accounts/`, `blocked-files/`, `form-templates/`…): `routes.ts` and its test, rules     |
-| `src/testing/`         | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`, `testAccounts`, `signIn`), dev script too    |
-| `src/initdb/`          | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)          |
-| `scripts/dev.ts`       | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode                  |
+| Path                   | Holds                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`          | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else                                     |
+| `src/app.ts`           | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes                        |
+| `src/api.ts`           | `apiRoutes(config, sessions)`: the `/api` scope, its session hook, every domain module registered in it                     |
+| `src/auth/`            | `session.ts` (JWT cookie, recheck, `requireSession`), `guards.ts` (permissions, blocked files), `passwords.ts`              |
+| `src/config.ts`        | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`                           |
+| `src/errors.ts`        | `HttpError` and its helpers, the error handler, the JSON 404                                                                |
+| `src/lists.ts`         | Lists and batches: `pageOptions`, `findPage`, `archivedFilter`, `startsWith`, `zBooleanParam`, `idsFromBody`, `setArchived` |
+| `src/schemas.ts`       | Route schemas shared by the modules: `idParams`, `requiredText`                                                             |
+| `src/sanitize-html.ts` | `sanitizeHtml`: stored HTML (paragraph labels, rich text values) on write                                                   |
+| `src/static.ts`        | `STATIC_DIR` and the SPA fallback                                                                                           |
+| `src/db/`              | `collections.ts` (stored types, `collectionsOf`), `convert.ts`, `codecs.ts`, `mongo.ts`                                     |
+| `src/<domain>/`        | One module per domain (`accounts/`, `blocked-files/`, `form-templates/`…): `routes.ts` and its test, rules                  |
+| `src/testing/`         | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`, `testAccounts`, `signIn`), dev script too                 |
+| `src/initdb/`          | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)                       |
+| `scripts/dev.ts`       | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode                               |
 
 - Routes are registered under `API_PREFIX` (`/api`) by `apiRoutes` (`src/api.ts`): a module is a plugin factory taking what it needs (`authRoutes(sessions, { signInRateLimit })`), registered there with `await api.register(…)`. A handler gets the database from `app` (`app.collections`), never from a module-level singleton. A plugin with nothing to await takes the callback form `(scope, _options, done) => { …; done() }` (lint: `require-await`).
 - No `use` prefix on server functions: the frontend's React lint rules see the whole workspace.
@@ -30,10 +31,10 @@
 ### Routes
 
 - `async` handlers that return the body or throw; `reply` only for a status (`reply.status(204)`), headers or a stream.
-- Every input through a zod schema on the route (`schema: { params, querystring, body }`): the type provider types `request.*`. Ids with `zObjectId` (an `ObjectId` reaches the handler).
+- Every input through a zod schema on the route (`schema: { params, querystring, body }`): the type provider types `request.*`. Ids with `zObjectId` (an `ObjectId` reaches the handler); `/:id` with `idParams`, a non-blank text with `requiredText` (`src/schemas.ts`).
 - The contract is the mock's (`src/api/mock/handlers/`): same paths, verbs, bodies, statuses and messages.
 - A list answers `{ totalCount, entities }` (`findPage`): its querystring schema is a `z.looseObject` of its filters (`zBooleanParam` for `isArchived`, `includeArchived`: 400 `Invalid filters parameters`), the rest goes to `pageOptions(request.query, sorts)` (`page`, `limit` ≤ 1000, absent = all; `sortby` among the route's `sorts`, lowercase → stored field; else 400 `Invalid pagination parameters`). Archived ones excluded unless asked (`archivedFilter`); name searches with `startsWith(field, contains)`.
-- A batch (archive, restore, delete) takes the ids as the body's array (`idsFromBody`: 400 `no ids provided in the body`) and answers 204 without a body.
+- A batch (archive, restore, delete) takes the ids as the body's array (`idsFromBody`: 400 `no ids provided in the body`) and answers 204 without a body; archive / restore with `setArchived(collection, ids, value)`.
 - HTML a client stores (a paragraph's labels, rich text values) goes through `sanitizeHtml` on write.
 
 ### Session and rights
@@ -51,7 +52,7 @@
 ### Errors
 
 - One body: `{ message, code?, errors? }`, never a `stack`. `code` only for a refusal the frontend translates.
-- Throw `badRequest(message, { code, errors })`, `forbidden()`, `notFound()` or `new HttpError(status, …)`. `ValidationError` from `shared/` → 400 with its `errors`; a zod schema failure → 400, `errors` by path (`{ 'tags.0': 'invalid_type' }`); a duplicate key → 400 `duplicateKey`; anything else → 500 `Internal server error`, logged with its stack.
+- Throw `badRequest(message, { code, errors })`, `forbidden()`, `notFound()` or `new HttpError(status, …)`. `ValidationError` from `shared/` → 400 with its `errors`; a zod schema failure → 400, `errors` by path (`{ 'tags.0': 'invalid_type' }`), but for the path parameters (ids): a malformed one → 404 `entity not found`, as the mock; a duplicate key (`isDuplicateKey(error)`) → 400 `duplicateKey`; anything else → 500 `Internal server error`, logged with its stack.
 - Unknown route under `/api` (and any non-GET outside it): JSON 404 `{ message: 'Not found' }`.
 - Logs: `request.log` / `app.log` (pino), one line per request; never `console.*` in `src/`, but for the `console.error` of a startup failure in `main.ts` and `initdb/main.ts` (an invalid config is reported before the logger exists).
 
@@ -59,8 +60,8 @@
 
 - Driver `mongodb` pinned to **6.16.0**: the last version that supports MongoDB 4.0 (production: 4.0.4, standalone); 6.17 requires 4.2. Never upgrade it before production does. No transactions, nothing that needs 4.2+ (update pipelines, `$merge`…).
 - The schema is production's (`db/collections.ts`): same collections, fields and BSON types. Add a field, never retype one; a legacy field stays optional in the type.
-- **Reading**: `codecs.<collection>.fromDb(doc)`: `_id` → `id`, every ObjectId / Date → string, at any depth (as the old `res.json`); hidden fields (`passwordHash`, `fullName`) left out; unknown fields kept.
-- **Writing**: `codecs.<collection>.toDb(entity | patch)`: `id` → `_id`, the declared ObjectId / Date fields converted, anything else stored as is. Template values first through `valuesToDb(template.fields, values)` (`date` fields → `Date`). A document built from typed values only (ids from `zObjectId`, `new Date()`) is written as is, typed by its collection (`const blocked: BlockedFileDoc = { … }`). Updates are `$set` of the permitted fields only (`findOneAndUpdate(…, { returnDocument: 'after' })` when the route answers the entity), never a `replaceOne` of a body: a stored field the body leaves out stays.
+- **Reading**: `codecs.<collection>.fromDb(doc)`: `_id` → `id`, every ObjectId / Date → string, at any depth (as the old `res.json`); hidden fields (`passwordHash`, `passwordChangedOn`, `fullName`) left out; unknown fields kept.
+- **Writing**: `codecs.<collection>.toDb(entity | patch)`: `id` → `_id`, the declared ObjectId / Date fields converted (from a string, or already an `ObjectId` / `Date`: pass `new Date()`, never an ISO string made to be converted back), anything else stored as is. Template values first through `valuesToDb(template.fields, values)` (`date` fields → `Date`). A document built from typed values only (ids from `zObjectId`, `new Date()`) is written as is, typed by its collection (`const blocked: BlockedFileDoc = { … }`). Updates are `$set` of the permitted fields only (`findOneAndUpdate(…, { returnDocument: 'after' })` when the route answers the entity), never a `replaceOne` of a body: a stored field the body leaves out stays.
 - A unique index the client can hit (`UserAccount.username`) is checked before the write, and its `MongoServerError` 11000 mapped to the same refusal (a concurrent write).
 - `fullName` (`ClientFile`, `UserAccount`) is recomputed by `toDb` from both names: writing one name without the other throws (a stale `fullName` is a programming error). `toDb` never produces a hidden field that is not derived: the caller adds `passwordHash` itself.
 - `ClientDocument.clientId`: an ObjectId only for a `MANDATORY` template, as received (string, null, absent) otherwise, as the old server; `codecs.clientDocuments.toDb(entity, template)` takes the template's `clientLink`. A filter on it matches both forms (`$in: [objectId, hexString]`).

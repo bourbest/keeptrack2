@@ -10,6 +10,7 @@ describe('sanitizeHtml', () => {
     '<ul><li><p>Un</p><ul><li><p>Un.a</p></li></ul></li></ul><ol><li>Deux</li></ol>',
     '<p>Voir <a href="https://example.org/a?b=1&amp;c=2" rel="noopener noreferrer" target="_blank">le site</a>.</p>',
     '<p><a href="mailto:info@example.org">écrire</a></p>',
+    '<ol start="3" type="a"><li><p>Trois</p></li></ol>',
     'Texte « brut » &amp; l’été',
   ])('keeps %s', (html) => {
     expect(sanitizeHtml(html)).toBe(html)

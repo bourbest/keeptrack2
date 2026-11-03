@@ -121,14 +121,15 @@ describe('accounts', () => {
       expect(response.statusCode).toBe(200)
       expect(response.json()).toMatchObject({ id: accounts.saisie._id.toHexString(), username: 'saisie' })
       expect(response.json()).not.toHaveProperty('passwordHash')
+      expect(response.json()).not.toHaveProperty('passwordChangedOn')
       expect(response.json()).not.toHaveProperty('fullName')
     })
 
-    it('404 for an unknown id, 400 for an invalid one', async () => {
+    it('404 for an unknown id or a malformed one, as the mock', async () => {
       expect((await admin({ method: 'GET', url: `/api/accounts/${new ObjectId().toHexString()}` })).statusCode).toBe(
         404,
       )
-      expect((await admin({ method: 'GET', url: '/api/accounts/nope' })).statusCode).toBe(400)
+      expect((await admin({ method: 'GET', url: '/api/accounts/nope' })).statusCode).toBe(404)
     })
   })
 
@@ -151,7 +152,6 @@ describe('accounts', () => {
         isArchived: false,
         createdOn: expect.any(String) as string,
         modifiedOn: body.createdOn,
-        passwordChangedOn: expect.any(String) as string,
       })
 
       const doc = (await stored('nouveau'))!
@@ -278,6 +278,7 @@ describe('accounts', () => {
       })
       expect(response.statusCode).toBe(200)
       expect(response.json()).not.toHaveProperty('passwordHash')
+      expect(response.json()).not.toHaveProperty('passwordChangedOn')
       const doc = (await stored('camille'))!
       expect(getRounds(doc.passwordHash)).toBe(8)
       expect(await compare('nouveau', doc.passwordHash)).toBe(true)

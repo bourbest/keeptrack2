@@ -94,9 +94,10 @@ describe('form shortcuts', () => {
       expect(response.statusCode).toBe(403)
     })
 
-    it('404 for an unknown id', async () => {
+    it('404 for an unknown or malformed id', async () => {
       const response = await saisie({ method: 'GET', url: `/api/form-shortcuts/${new ObjectId().toHexString()}` })
       expect(response.statusCode).toBe(404)
+      expect((await saisie({ method: 'GET', url: '/api/form-shortcuts/nope' })).statusCode).toBe(404)
     })
   })
 

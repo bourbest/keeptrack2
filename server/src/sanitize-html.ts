@@ -7,7 +7,7 @@ import sanitize from 'sanitize-html'
 const OPTIONS: sanitize.IOptions = {
   // Formatting and structure only: no script, style, form, media, iframe…
   allowedTags: sanitize.defaults.allowedTags,
-  allowedAttributes: { a: ['href', 'name', 'target', 'rel'], '*': ['class'] },
+  allowedAttributes: { a: ['href', 'name', 'target', 'rel'], ol: ['start', 'type'], '*': ['class'] },
   // The rich text editor's link protocols.
   allowedSchemes: ['http', 'https', 'mailto'],
   allowProtocolRelative: false,

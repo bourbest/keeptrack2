@@ -157,9 +157,12 @@ describe('form templates', () => {
       })
     })
 
-    it('404 for an unknown id', async () => {
+    it('404 for an unknown or malformed id', async () => {
       const response = await saisie({ method: 'GET', url: `/api/form-templates/${new ObjectId().toHexString()}` })
       expect(response.statusCode).toBe(404)
+      const malformed = await admin({ method: 'PUT', url: '/api/form-templates/nope', payload: {} })
+      expect(malformed.statusCode).toBe(404)
+      expect(malformed.json()).toEqual({ message: 'entity not found' })
     })
   })
 

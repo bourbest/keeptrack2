@@ -98,9 +98,10 @@ describe('errors', () => {
       errors: { name: 'invalid_type', 'tags.0': 'invalid_type' },
     })
 
-    const params = await app.inject({ method: 'POST', url: '/api/items/nope', payload: { name: 'a', tags: [] } })
-    expect(params.statusCode).toBe(400)
-    expect(params.json()).toMatchObject({ message: 'Invalid route parameters', errors: { id: 'invalid_format' } })
+    // A malformed id in the path names nothing: 404, as the mock (and before the body is looked at).
+    const params = await app.inject({ method: 'POST', url: '/api/items/nope', payload: { tags: [1] } })
+    expect(params.statusCode).toBe(404)
+    expect(params.json()).toEqual({ message: 'entity not found' })
 
     const query = await app.inject({ method: 'GET', url: '/api/items?page=x' })
     expect(query.statusCode).toBe(400)

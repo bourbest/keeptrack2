@@ -8,16 +8,13 @@ import type { Collections, FormShortcutDoc } from '../db/collections'
 import { zObjectId } from '../db/convert'
 import { badRequest, notFound } from '../errors'
 import { findPage, idsFromBody, pageOptions } from '../lists'
-
-const requiredText = z.string().refine((value) => value.trim() !== '', 'required')
+import { idParams, requiredText } from '../schemas'
 
 // `isArchived` is dead data (always false: no route, filter nor screen): ignored, as the dates.
 const shortcutSchema = z.object({
   formTemplateId: zObjectId,
   labels: z.object({ fr: requiredText, en: requiredText }),
 })
-
-const idParams = z.object({ id: zObjectId })
 
 /**
  * The template a shortcut points to: it exists, is not archived (old server and mock), allows shortcuts and has no

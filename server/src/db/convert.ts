@@ -49,6 +49,11 @@ export type Entity<Doc, Hidden extends PropertyKey = never> = {
   [K in keyof Doc as K extends Hidden ? never : K extends '_id' ? 'id' : K]: Wire<Doc[K]>
 }
 
+/** What `toDb` takes: an entity whose fields are on the wire (strings) or already stored (`ObjectId`, `Date`). */
+export type Writable<Doc, Hidden extends PropertyKey = never> = {
+  [K in keyof Doc as K extends Hidden ? never : K extends '_id' ? 'id' : K]: Wire<Doc[K]> | Doc[K]
+}
+
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   if (typeof value !== 'object' || value === null) return false
   const prototype = Object.getPrototypeOf(value) as unknown

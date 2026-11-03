@@ -1,4 +1,4 @@
-import type { Collection, Document, Filter, FindOptions, ObjectId, WithId } from 'mongodb'
+import type { Collection, Document, Filter, FindOptions, ObjectId, UpdateFilter, WithId } from 'mongodb'
 import { z } from 'zod'
 import { toObjectId } from './db/convert'
 import { FR_COLLATION } from './db/mongo'
@@ -91,4 +91,13 @@ export const startsWith = (field: string, text: string | undefined): Record<stri
 export const idsFromBody = (body: unknown): ObjectId[] => {
   if (!Array.isArray(body) || body.length === 0) throw badRequest('no ids provided in the body')
   return body.map(toObjectId)
+}
+
+/** Archive / restore of a batch: `isArchived` only (the old server left `modifiedOn` alone). */
+export const setArchived = async <Doc extends { _id: ObjectId; isArchived: boolean }>(
+  collection: Collection<Doc>,
+  ids: readonly ObjectId[],
+  isArchived: boolean,
+) => {
+  await collection.updateMany({ _id: { $in: ids } } as Filter<Doc>, { $set: { isArchived } } as UpdateFilter<Doc>)
 }

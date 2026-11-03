@@ -12,7 +12,7 @@ import type {
   UploadedFileDoc,
   UserAccountDoc,
 } from './collections'
-import { type Entity, toDate, toObjectId, toWire } from './convert'
+import { type Entity, toDate, toObjectId, toWire, type Writable } from './convert'
 
 type Field<Doc> = Exclude<keyof Doc & string, '_id'>
 
@@ -44,8 +44,8 @@ export interface Codec<Doc, Hidden extends PropertyKey, Derived extends Property
   fromDb: (doc: Doc) => Entity<Doc, Hidden>
   /** A whole entity (insert) or some of its fields (`$set`) as stored; `id` becomes `_id`. */
   toDb: {
-    (entity: Entity<Doc, Hidden>): Stored<Doc, Hidden, Derived>
-    (patch: Partial<Entity<Doc, Hidden>>): Partial<Stored<Doc, Hidden, Derived>>
+    (entity: Writable<Doc, Hidden>): Stored<Doc, Hidden, Derived>
+    (patch: Partial<Writable<Doc, Hidden>>): Partial<Stored<Doc, Hidden, Derived>>
   }
 }
 
@@ -130,8 +130,9 @@ export const codecs = {
   }),
   clientDocuments,
   userAccounts: codecFor<UserAccountDoc>()({
-    dates: [...TIMESTAMPS, 'passwordChangedOn'],
-    hidden: ['passwordHash', 'fullName'],
+    dates: TIMESTAMPS,
+    // `passwordChangedOn`: the server's own bookkeeping (session recheck), not part of the contract.
+    hidden: ['passwordHash', 'passwordChangedOn', 'fullName'],
     derive: fullName,
   }),
   formTemplates: codecFor<FormTemplateDoc>()({ dates: TIMESTAMPS }),
