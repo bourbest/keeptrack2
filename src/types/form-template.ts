@@ -153,7 +153,8 @@ export interface FormTemplate {
   /** Cannot be the target of a form shortcut. */
   preventShortcut: boolean
   grids: FormGrid[]
-  createdOn: Date
-  modifiedOn: Date
+  /** Absent on the system forms created by initdb (client form). */
+  createdOn: Date | null
+  modifiedOn: Date | null
   passthrough?: Passthrough
 }

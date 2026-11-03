@@ -68,4 +68,22 @@ describe('form template conversion', () => {
     expect(dto).not.toHaveProperty('id')
     expect(dto).not.toHaveProperty('createdOn')
   })
+
+  // The client form created by initdb (and production's) has neither date.
+  it('keeps a stored template without timestamps without them', () => {
+    const { createdOn: _c, modifiedOn: _m, ...stored } = seedFormTemplates[0]
+    const template = toFormTemplate(stored)
+    expect(template.createdOn).toBeNull()
+    expect(template.modifiedOn).toBeNull()
+    const dto = toFormTemplateDto(template)
+    expect(dto.id).toBe(stored.id)
+    expect(dto).not.toHaveProperty('createdOn')
+    expect(dto).not.toHaveProperty('modifiedOn')
+  })
+
+  it('sends back the stored timestamps', () => {
+    const dto = toFormTemplateDto(toFormTemplate(evolutiveNoteTemplate))
+    expect(dto.createdOn).toBe(new Date(evolutiveNoteTemplate.createdOn).toISOString())
+    expect(dto.modifiedOn).toBe(new Date(evolutiveNoteTemplate.modifiedOn).toISOString())
+  })
 })

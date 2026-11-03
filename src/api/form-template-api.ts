@@ -17,8 +17,8 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   passthroughOf,
-  toDate,
   toItems,
+  toNullableDate,
   toNullableDateOnly,
   toNullableNumber,
   withoutReserved,
@@ -220,8 +220,8 @@ export const toFormTemplate = (dto: FormTemplateDto): FormTemplate => {
     documentDateLabels: toLabels(dto.documentDateLabels),
     preventShortcut: dto.preventShortcut === true,
     grids,
-    createdOn: toDate(String(dto.createdOn)),
-    modifiedOn: toDate(String(dto.modifiedOn)),
+    createdOn: toNullableDate(dto.createdOn),
+    modifiedOn: toNullableDate(dto.modifiedOn),
     passthrough: {
       ...passthroughOf(dto, TEMPLATE_KEYS),
       ...(unmodeled.length ? { [UNMODELED_NODES]: unmodeled } : {}),
@@ -275,10 +275,11 @@ export const toFormTemplateDto = (template: FormTemplate | Unsaved<FormTemplate>
 
   return {
     ...withoutReserved(passthrough),
+    // Sent back only when they existed: the client form created by initdb has neither.
     ...('id' in template && {
       id: template.id,
-      createdOn: template.createdOn.toISOString(),
-      modifiedOn: template.modifiedOn.toISOString(),
+      ...(template.createdOn && { createdOn: template.createdOn.toISOString() }),
+      ...(template.modifiedOn && { modifiedOn: template.modifiedOn.toISOString() }),
     }),
     name: template.name,
     isArchived: template.isArchived,
