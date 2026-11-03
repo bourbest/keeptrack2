@@ -12,6 +12,7 @@ import { formTemplateRoutes } from './form-templates/routes'
 import { listOptionRoutes } from './list-options/routes'
 import { notificationRoutes } from './notifications/routes'
 import { subscriptionRoutes } from './subscriptions/routes'
+import { uploadedFileRoutes } from './uploaded-files/routes'
 
 /**
  * The API's routes, registered under `API_PREFIX`: every one needs a session (401 otherwise) but those declared
@@ -30,4 +31,6 @@ export const apiRoutes = (config: Config, sessions: Sessions) => async (api: Fas
   await api.register(subscriptionRoutes)
   await api.register(documentRoutes)
   await api.register(notificationRoutes)
+  const maxUploadBytes = Math.floor(config.maxUploadMb * 1024 * 1024)
+  await api.register(uploadedFileRoutes({ uploadRoot: config.uploadRoot, maxUploadBytes }))
 }

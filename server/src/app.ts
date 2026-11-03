@@ -9,6 +9,7 @@ import type { Config } from './config'
 import { registerMongo } from './db/mongo'
 import { errorHandler, routeNotFound } from './errors'
 import { registerStatic } from './static'
+import { uploadedFileContentRoutes } from './uploaded-files/content'
 
 /** The API prefix: every route of the contract lives under it. */
 export const API_PREFIX = '/api'
@@ -73,7 +74,10 @@ export const buildApp = (config: Config) => {
   registerMongo(app, { url: config.mongoUrl, dbName: config.mongoDb })
 
   app.decorateRequest('user', null)
-  void app.register(apiRoutes(config, createSessions(config)), { prefix: API_PREFIX })
+  const sessions = createSessions(config)
+  void app.register(apiRoutes(config, sessions), { prefix: API_PREFIX })
+  // Outside `/api` (the stored `uri`s), with a session of its own; never the static files nor the SPA fallback.
+  void app.register(uploadedFileContentRoutes(sessions, { uploadRoot: config.uploadRoot }))
 
   if (config.staticDir) registerStatic(app, config.staticDir, API_PREFIX)
   else app.setNotFoundHandler((_request, reply) => routeNotFound(reply))

@@ -181,7 +181,8 @@ describe('STATIC_DIR', () => {
   it.each([
     ['GET', '/api/unknown'],
     ['GET', '/api'],
-    ['GET', '/public/uploaded-files/abc/def/x.pdf'],
+    // Under it, the contents' route (session first: 401, see uploaded-files/content.test.ts).
+    ['GET', '/public/uploaded-files'],
     ['GET', '/assets/index-stale99.js'],
     ['GET', '/assets/unknown'],
     ['GET', '/missing-icon.png'],

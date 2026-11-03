@@ -50,8 +50,8 @@ export const testAccounts = () => ({
 
 export type Inject = (options: InjectOptions) => Promise<LightMyRequestResponse>
 
-/** Signs `username` in (the app needs `signInRateLimit: 0`): `inject` with its session cookie. */
-export const signIn = async (app: App, username: string): Promise<Inject> => {
+/** Signs `username` in (the app needs `signInRateLimit: 0`): its session token (`KT-Auth`). */
+export const sessionToken = async (app: App, username: string) => {
   const response = await app.inject({
     method: 'POST',
     url: '/api/authenticate',
@@ -59,5 +59,11 @@ export const signIn = async (app: App, username: string): Promise<Inject> => {
   })
   const token = response.cookies.find(({ name }) => name === SESSION_COOKIE)?.value
   if (response.statusCode !== 200 || !token) throw new Error(`signIn ${username}: ${response.statusCode}`)
+  return token
+}
+
+/** Signs `username` in (the app needs `signInRateLimit: 0`): `inject` with its session cookie. */
+export const signIn = async (app: App, username: string): Promise<Inject> => {
+  const token = await sessionToken(app, username)
   return (options) => app.inject({ ...options, cookies: { [SESSION_COOKIE]: token } })
 }

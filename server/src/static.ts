@@ -2,9 +2,7 @@ import fastifyStatic from '@fastify/static'
 import type { FastifyInstance } from 'fastify'
 import { sep } from 'node:path'
 import { routeNotFound } from './errors'
-
-/** Stored file contents: an API route (authenticated, 12.8), never the SPA. */
-export const UPLOADED_FILES_PREFIX = '/public/uploaded-files'
+import { UPLOADED_FILES_PREFIX } from './uploaded-files/storage'
 
 const isUnder = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`)
 

@@ -2,7 +2,7 @@ import type { FastifyBaseLogger } from 'fastify'
 import type { ObjectId } from 'mongodb'
 import type { Collections } from '../db/collections'
 import { idForms } from '../db/convert'
-import { removeUploadedFile, uploadedFilePath } from '../uploaded-files/storage'
+import { removeUploadedFiles } from '../uploaded-files/storage'
 
 interface CascadeContext {
   collections: Collections
@@ -27,11 +27,7 @@ export const deleteClientFiles = async (
   if (clientIds.length === 0) return
   const ids = [...clientIds]
   const files = await collections.uploadedFiles.find({ clientId: { $in: ids } }, { projection: { uri: 1 } }).toArray()
-  for (const file of files) {
-    const filePath = uploadedFilePath(uploadRoot, file.uri)
-    if (filePath) await removeUploadedFile(filePath)
-    else log.warn({ fileId: file._id, uri: file.uri }, 'uploaded file outside UPLOAD_ROOT: content left in place')
-  }
+  await removeUploadedFiles({ uploadRoot, log }, files)
   await collections.uploadedFiles.deleteMany({ clientId: { $in: ids } })
   await collections.clientDocuments.deleteMany({ clientId: { $in: idForms(ids) } })
   const linkFilter = { $or: [{ clientId1: { $in: ids } }, { clientId2: { $in: ids } }] }

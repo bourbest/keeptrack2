@@ -1,8 +1,9 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { Readable } from 'node:stream'
 import { afterAll, describe, expect, it } from 'vitest'
-import { removeUploadedFile, uploadedFilePath } from './storage'
+import { removeUploadedFile, saveUploadedFile, uploadedFilePath } from './storage'
 
 const root = mkdtempSync(path.join(tmpdir(), 'kt-storage-'))
 
@@ -53,5 +54,41 @@ describe('removeUploadedFile', () => {
   it('throws anything else', async () => {
     // A directory cannot be unlinked (EPERM / EISDIR).
     await expect(removeUploadedFile(root)).rejects.toThrow()
+  })
+})
+
+describe('saveUploadedFile', () => {
+  const part = (chunks: (string | Error)[], truncated = false) =>
+    Object.assign(
+      Readable.from(
+        (function* () {
+          for (const chunk of chunks) {
+            if (chunk instanceof Error) throw chunk
+            yield Buffer.from(chunk)
+          }
+        })(),
+      ),
+      { truncated },
+    )
+
+  const folder = path.join(root, 'save', 'a', 'b')
+
+  it('writes the content, folders created', async () => {
+    const filePath = path.join(folder, 'f.txt')
+    expect(await saveUploadedFile(filePath, part(['con', 'tenu']))).toBe(true)
+    expect(readFileSync(filePath, 'utf8')).toBe('contenu')
+  })
+
+  it('a truncated part keeps nothing, the previous content stays', async () => {
+    const filePath = path.join(folder, 'f.txt')
+    expect(await saveUploadedFile(filePath, part(['tronqué'], true))).toBe(false)
+    expect(readdirSync(folder)).toEqual(['f.txt'])
+    expect(readFileSync(filePath, 'utf8')).toBe('contenu')
+  })
+
+  it('a failed stream leaves no partial file and throws', async () => {
+    const filePath = path.join(folder, 'g.txt')
+    await expect(saveUploadedFile(filePath, part(['début', new Error('aborted')]))).rejects.toThrow('aborted')
+    expect(readdirSync(folder)).toEqual(['f.txt'])
   })
 })
