@@ -19,8 +19,10 @@
 | `src/sanitize-html.ts` | `sanitizeHtml`: stored HTML (paragraph labels, rich text values) on write                                                   |
 | `src/static.ts`        | `STATIC_DIR` and the SPA fallback                                                                                           |
 | `src/db/`              | `collections.ts` (stored types, `collectionsOf`), `convert.ts`, `codecs.ts`, `mongo.ts`                                     |
-| `src/<domain>/`        | One module per domain (`accounts/`, `blocked-files/`, `form-templates/`…): `routes.ts` and its test, rules                  |
-| `src/testing/`         | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`, `testAccounts`, `signIn`), dev script too                 |
+| `src/<domain>/`        | One module per domain (`accounts/`, `blocked-files/`, `form-templates/`, `clients/`…): `routes.ts` and its test, rules      |
+| `src/notifications/`   | `notify.ts`: `notifyFollowers` (notifications created by a change), `deleteNotificationsOf` (with their target)             |
+| `src/uploaded-files/`  | `storage.ts`: `uploadedFilePath(uploadRoot, uri)` (`null` outside `UPLOAD_ROOT`), `removeUploadedFile` (`ENOENT` ignored)   |
+| `src/testing/`         | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`, `testAccounts`, `signIn`, `testClientForm`, `testClient`) |
 | `src/initdb/`          | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)                       |
 | `scripts/dev.ts`       | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode                               |
 
@@ -35,7 +37,9 @@
 - The contract is the mock's (`src/api/mock/handlers/`): same paths, verbs, bodies, statuses and messages.
 - A list answers `{ totalCount, entities }` (`findPage`): its querystring schema is a `z.looseObject` of its filters (`zBooleanParam` for `isArchived`, `includeArchived`: 400 `Invalid filters parameters`), the rest goes to `pageOptions(request.query, sorts)` (`page`, `limit` ≤ 1000, absent = all; `sortby` among the route's `sorts`, lowercase → stored field; else 400 `Invalid pagination parameters`). Archived ones excluded unless asked (`archivedFilter`); name searches with `startsWith(field, contains)`.
 - A batch (archive, restore, delete) takes the ids as the body's array (`idsFromBody`: 400 `no ids provided in the body`) and answers 204 without a body; archive / restore with `setArchived(collection, ids, value)`.
-- HTML a client stores (a paragraph's labels, rich text values) goes through `sanitizeHtml` on write.
+- HTML a client stores (a paragraph's labels, rich text values) goes through `sanitizeHtml` on write; a template's values with `sanitizeRichTextValues(fields, values)`.
+- Template values (a client file's, a document's): `validateValues` (`shared/`, 400 by field), then `valuesToDb`, then `sanitizeRichTextValues`. A client file's values are its root fields: a key starting with `$` or containing a dot is refused (400), the server's fields (`id`, dates, `isArchived`, `clientType`, `fullName`) are never taken from the body.
+- A change the followers of a client file must hear about (a link, a document, a file) calls `notifyFollowers(collections, user._id, { type, clientId, targetId, formId })` once the target is written (every follower but the author; `clientId` an `ObjectId`, as subscriptions store it). What deletes or archives a target deletes its notifications (`deleteNotificationsOf`); an unsubscription deletes the user's notifications about that client file.
 
 ### Session and rights
 
@@ -66,6 +70,8 @@
 - `fullName` (`ClientFile`, `UserAccount`) is recomputed by `toDb` from both names: writing one name without the other throws (a stale `fullName` is a programming error). `toDb` never produces a hidden field that is not derived: the caller adds `passwordHash` itself.
 - `ClientDocument.clientId`: an ObjectId only for a `MANDATORY` template, as received (string, null, absent) otherwise, as the old server; `codecs.clientDocuments.toDb(entity, template)` takes the template's `clientLink`. A filter on it matches both forms (`$in: [objectId, hexString]`).
 - Name searches and sorts with `FR_COLLATION` (`fr`, strength 2: case ignored, accents not).
+- No transaction (standalone): a write spanning several collections is **ordered and idempotent**, the owning document last, so running it again completes an interrupted one; errors are thrown, never swallowed. The deletion of client files is `deleteClientFiles` (`clients/cascade.ts`): contents on disk (`uploadedFilePath`, `ENOENT` ignored), file metadata, documents (`clientId` in both forms, `idForms`), notifications (the files' and their links'), links, blocked files, subscriptions, then the client files. Anything tied to a client file that a later step adds (a new collection) joins it before the client files.
+- A file's content is at `uploadedFilePath(UPLOAD_ROOT, uri)`: the `uri`'s `/public/` replaced by `UPLOAD_ROOT`, refused (`null`) when it resolves outside; never `path.join(root, uri)` on a stored `uri`.
 
 ### initdb
 
@@ -76,7 +82,7 @@
 ### Tests
 
 - Vitest, `*.test.ts` next to the code. One `mongod` **4.0.28** per run (`globalSetup`, `mongodb-memory-server-core`, binary cached in `~/.cache/mongodb-binaries`); each test file gets its own database, dropped afterwards.
-- Routes: `setupTestApp({ signInRateLimit: 0 })`, insert `testAccounts()` (the mock's profiles: `admin`, `intervenant`, `saisie`, `coordo`), then `const admin = await signIn(app(), 'admin')` and `admin({ method, url, payload })`; per route: the contract, the rights (403 for each profile without the permission), the refusals, the stored BSON types (read back from the collection). Mongo alone: `setupTestDb()`. Pure rules: plain unit tests.
+- Routes: `setupTestApp({ signInRateLimit: 0 })`, insert `testAccounts()` (the mock's profiles: `admin`, `intervenant`, `saisie`, `coordo`), then `const admin = await signIn(app(), 'admin')` and `admin({ method, url, payload })`; per route: the contract, the rights (403 for each profile without the permission), the refusals, the stored BSON types (read back from the collection). Client files: `testClientForm()` (the system id, the controls a client file stores) and `testClient(firstName, lastName, fields)`. Files on disk: a `mkdtempSync` folder passed as `uploadRoot`, removed in `afterAll`. An interrupted write: `vi.spyOn(app().collections.<c>, '<method>').mockRejectedValueOnce(…)`, then run it again. Mongo alone: `setupTestDb()`. Pure rules: plain unit tests.
 - Fictitious data only (the mock's seed): never production records.
 
 ## Example
@@ -100,4 +106,4 @@ app.get('/client-files/:id', { schema: { params: z.object({ id: zObjectId }) } }
 
 ## Source
 
-KeepTrack-specific (steps 12.2 to 12.5). Decisions: `doc/plan/step-12.md`.
+KeepTrack-specific (steps 12.2 to 12.6). Decisions: `doc/plan/step-12.md`.
