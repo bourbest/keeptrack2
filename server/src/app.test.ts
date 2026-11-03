@@ -132,7 +132,7 @@ describe('errors', () => {
 })
 
 describe('HTTPS_ONLY', () => {
-  const app = setupTestApp({ httpsOnly: true, trustProxy: true })
+  const app = setupTestApp({ httpsOnly: true, trustProxy: 1 })
 
   it('redirects HTTP to HTTPS (301 for GET, 308 otherwise)', async () => {
     const get = await app().inject({

@@ -6,22 +6,22 @@
 
 ### Layout
 
-| Path             | Holds                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------------ |
-| `src/main.ts`    | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else                |
-| `src/app.ts`     | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes   |
-| `src/api.ts`     | `apiRoutes(sessions)`: the `/api` scope, its session hook, every domain module registered in it        |
-| `src/auth/`      | `session.ts` (JWT cookie, recheck, `requireSession`), `guards.ts` (permissions, blocked files), routes |
-| `src/config.ts`  | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`      |
-| `src/errors.ts`  | `HttpError` and its helpers, the error handler, the JSON 404                                           |
-| `src/static.ts`  | `STATIC_DIR` and the SPA fallback                                                                      |
-| `src/db/`        | `collections.ts` (stored types, `collectionsOf`), `convert.ts`, `codecs.ts`, `mongo.ts`                |
-| `src/<domain>/`  | One module per domain: routes, Mongo access, rules                                                     |
-| `src/testing/`   | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`), also used by the dev script         |
-| `src/initdb/`    | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)  |
-| `scripts/dev.ts` | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode          |
+| Path             | Holds                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`    | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else                 |
+| `src/app.ts`     | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes    |
+| `src/api.ts`     | `apiRoutes(config, sessions)`: the `/api` scope, its session hook, every domain module registered in it |
+| `src/auth/`      | `session.ts` (JWT cookie, recheck, `requireSession`), `guards.ts` (permissions, blocked files), routes  |
+| `src/config.ts`  | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`       |
+| `src/errors.ts`  | `HttpError` and its helpers, the error handler, the JSON 404                                            |
+| `src/static.ts`  | `STATIC_DIR` and the SPA fallback                                                                       |
+| `src/db/`        | `collections.ts` (stored types, `collectionsOf`), `convert.ts`, `codecs.ts`, `mongo.ts`                 |
+| `src/<domain>/`  | One module per domain: routes, Mongo access, rules                                                      |
+| `src/testing/`   | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`), also used by the dev script          |
+| `src/initdb/`    | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)   |
+| `scripts/dev.ts` | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode           |
 
-- Routes are registered under `API_PREFIX` (`/api`) by `apiRoutes` (`src/api.ts`): a module is a plugin factory taking what it needs (`authRoutes(sessions)`), registered there with `await api.register(…)`. A handler gets the database from `app` (`app.collections`), never from a module-level singleton. A plugin with nothing to await takes the callback form `(scope, _options, done) => { …; done() }` (lint: `require-await`).
+- Routes are registered under `API_PREFIX` (`/api`) by `apiRoutes` (`src/api.ts`): a module is a plugin factory taking what it needs (`authRoutes(sessions, { signInRateLimit })`), registered there with `await api.register(…)`. A handler gets the database from `app` (`app.collections`), never from a module-level singleton. A plugin with nothing to await takes the callback form `(scope, _options, done) => { …; done() }` (lint: `require-await`).
 - No `use` prefix on server functions: the frontend's React lint rules see the whole workspace.
 - `@keeptrack/shared` is bundled into `dist/main.js` and `dist/initdb.js` (`tsdown.config.ts`, `deps.alwaysBundle`); every other dependency stays external.
 
@@ -35,11 +35,13 @@
 
 - Every `/api` route needs a session: the scope's `onRequest` hook (`sessions.requireSession`) answers 401 `{ message: 'Not authenticated' }` (cookie cleared) otherwise. Only the sign-in and the sign-out declare `config: { anonymous: true }`. A route outside `/api` that needs a session (the files' content, 12.8) adds the same hook to its own scope.
 - The session is a JWT (HS256, `jose`, `JWT_SECRET`) in the cookie `KT-Auth` (`httpOnly`, `SameSite=Strict`, `Path=/`, `Secure` with `HTTPS_ONLY`; no CSRF token: same origin + `SameSite=Strict`). It holds the account's id, username, names, organism role, roles and blocked files, the sign-in time (`authAt`, ms) and ends `SESSION_HOURS` after the sign-in.
-- No database read per request: a token older than `RECHECK_MINUTES` has its account read again; archived, missing, or `passwordChangedOn` after `authAt` → 401; otherwise the cookie is reissued (same `authAt` and end, current roles and blocked files). A password change moves the changing session's `authAt` to the change: the others end at their next recheck. A token over 3.5 KB is logged as a warning.
+- No database read per request: a token older than `RECHECK_MINUTES` has its account read again; archived, missing, or `passwordChangedOn` after `authAt` → 401; otherwise the cookie is reissued (same `authAt` and end, current roles and blocked files). A password change moves the changing session's `authAt` to the change: the others end at their next recheck. A token over 3.5 KB is logged as a warning. Token fields are read tolerantly (a missing or null name becomes `''`): a legacy account must not get a token every request refuses.
+- **Every write of a `passwordHash` also sets `passwordChangedOn`** (`new Date()`), whoever writes it: the user's own change (`/my-account/change-password`), a manager's `PUT /accounts/:id` with a password (12.5), any script. Without it, the account's other sessions survive the change.
 - In a handler: `currentUser(request)` (`auth/guards.ts`): `id` (hex), `_id` (ObjectId), names, `roles`, `permissions` (derived by `@keeptrack/shared/roles`), `blockedClientIds`. Rights are **permissions**, never role names.
 - Permission guard (matrix of `doc/plan/step-2.md`): on a route `{ preHandler: requirePermission('accounts.manage') }`; on a whole module `scope.addHook('preHandler', requirePermission({ read: …, write: … }))` (read = GET / HEAD, write = any other method; a missing side is open to every account). A contextual rule (a document's author, a non-empty search) calls `assertPermission(user, permission)` / `hasPermission` in the handler. Refusal: 403 `Access denied`.
 - Blocked client files (as of the token): `assertNotBlocked(user, clientId)` → 403 `access forbidden` on a resource tied to one; lists filter with `notBlocked(user, field = 'clientId')` (both stored forms of the id; `$and` it when the filter already has that field); batches drop them silently with `withoutBlocked(user, ids)`.
-- The sign-in is rate-limited (`@fastify/rate-limit`, `global: false`, 10 a minute per IP, 429): a route opts in with `config: { rateLimit }`.
+- The sign-in is rate-limited (`@fastify/rate-limit`, `global: false`, 429): `SIGN_IN_RATE_LIMIT` attempts a minute per IP (default 10, successful ones included; 0 = no limit, e.g. for an E2E run that signs in often); a route opts in with `config: { rateLimit }`.
+- The client's IP (`request.ip`, the rate limit's key) comes from `TRUST_PROXY`, a **number of trusted proxies** (default 0: the socket's address). With `n`, the socket's address and the `n - 1` rightmost `X-Forwarded-For` entries are proxies, the next entry is the client: what a client writes further left is ignored. Never trust everything (`true`: the leftmost entry is the client's own claim). Passed to Fastify as a trust function (`trustedHops`, `app.ts`): its own number option trusts nothing since 5.12. It assumes only the proxies reach the server; `HTTPS_ONLY` needs `TRUST_PROXY >= 1`.
 
 ### Errors
 

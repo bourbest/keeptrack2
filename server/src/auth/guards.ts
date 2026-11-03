@@ -45,7 +45,8 @@ export const requirePermission =
 
 type ClientId = string | ObjectId | null | undefined
 
-const hexOf = (clientId: ClientId) => (clientId instanceof ObjectId ? clientId.toHexString() : clientId)
+/** Lowercase hex, as `toHexString()` and the token: `5BF8…` names the same client file as `5bf8…`. */
+const hexOf = (clientId: ClientId) => (clientId instanceof ObjectId ? clientId.toHexString() : clientId?.toLowerCase())
 
 export const isBlocked = (user: SessionUser, clientId: ClientId) => {
   const hex = hexOf(clientId)

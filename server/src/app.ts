@@ -24,6 +24,13 @@ const redirectToHttps = (app: FastifyInstance) => {
   })
 }
 
+/**
+ * TRUST_PROXY: the last `hops` addresses (the socket's, then `X-Forwarded-For` from the right) are proxies; the client
+ * is the next one. Never `true` (the leftmost entry, written by the client: the sign-in's rate limit would be
+ * bypassed), and not Fastify's number, which since 5.12 trusts nothing. Assumes only the proxy reaches the server.
+ */
+const trustedHops = (hops: number) => (hops > 0 ? (_address: string, hop: number) => hop < hops : false)
+
 /** One log line per request, when it completes (Fastify logs two by default). */
 class RequestLog extends LogController {
   override incomingRequest() {}
@@ -45,7 +52,7 @@ export const buildApp = (config: Config) => {
   const app = Fastify({
     logger: { level: config.logLevel },
     logController: new RequestLog(),
-    trustProxy: config.trustProxy,
+    trustProxy: trustedHops(config.trustProxy),
     // Express ignored a trailing slash.
     routerOptions: { ignoreTrailingSlash: true },
   }).withTypeProvider<ZodTypeProvider>()
@@ -66,7 +73,7 @@ export const buildApp = (config: Config) => {
   registerMongo(app, { url: config.mongoUrl, dbName: config.mongoDb })
 
   app.decorateRequest('user', null)
-  void app.register(apiRoutes(createSessions(config)), { prefix: API_PREFIX })
+  void app.register(apiRoutes(config, createSessions(config)), { prefix: API_PREFIX })
 
   if (config.staticDir) registerStatic(app, config.staticDir, API_PREFIX)
   else app.setNotFoundHandler((_request, reply) => routeNotFound(reply))

@@ -20,7 +20,8 @@ describe('loadConfig', () => {
       sessionHours: 24,
       recheckMinutes: 5,
       httpsOnly: false,
-      trustProxy: false,
+      trustProxy: 0,
+      signInRateLimit: 10,
       uploadRoot: tmpdir(),
       staticDir: undefined,
       maxUploadMb: 25,
@@ -34,7 +35,8 @@ describe('loadConfig', () => {
       PORT: '8080',
       SESSION_HOURS: '12',
       HTTPS_ONLY: 'true',
-      TRUST_PROXY: 'true',
+      TRUST_PROXY: '2',
+      SIGN_IN_RATE_LIMIT: '0',
       MAX_UPLOAD_MB: '10',
       LOG_LEVEL: 'debug',
       STATIC_DIR: tmpdir(),
@@ -43,7 +45,8 @@ describe('loadConfig', () => {
       port: 8080,
       sessionHours: 12,
       httpsOnly: true,
-      trustProxy: true,
+      trustProxy: 2,
+      signInRateLimit: 0,
       maxUploadMb: 10,
       logLevel: 'debug',
       staticDir: tmpdir(),
@@ -64,8 +67,15 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...required, UPLOAD_ROOT: join(tmpdir(), 'no-such-dir-kt') })).toThrow(/UPLOAD_ROOT/)
   })
 
-  it('refuses HTTPS_ONLY without TRUST_PROXY', () => {
-    expect(() => loadConfig({ ...required, HTTPS_ONLY: 'true' })).toThrow(/HTTPS_ONLY needs TRUST_PROXY/)
+  it('refuses HTTPS_ONLY without a trusted proxy', () => {
+    expect(() => loadConfig({ ...required, HTTPS_ONLY: 'true' })).toThrow(/HTTPS_ONLY needs TRUST_PROXY >= 1/)
+    expect(() => loadConfig({ ...required, HTTPS_ONLY: 'true', TRUST_PROXY: '0' })).toThrow(/HTTPS_ONLY/)
+  })
+
+  it('takes TRUST_PROXY as a number of proxies, not a flag', () => {
+    expect(() => loadConfig({ ...required, TRUST_PROXY: 'true' })).toThrow(/TRUST_PROXY/)
+    expect(() => loadConfig({ ...required, TRUST_PROXY: '-1' })).toThrow(/TRUST_PROXY/)
+    expect(() => loadConfig({ ...required, SIGN_IN_RATE_LIMIT: '1.5' })).toThrow(/SIGN_IN_RATE_LIMIT/)
   })
 })
 

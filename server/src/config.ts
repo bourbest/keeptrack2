@@ -27,8 +27,14 @@ const schema = z
     RECHECK_MINUTES: z.coerce.number().positive().default(5),
     /** `Secure` cookie, HSTS, HTTP → HTTPS redirect. */
     HTTPS_ONLY: z.stringbool().default(false),
-    /** Read `X-Forwarded-*` (TLS terminated upstream). */
-    TRUST_PROXY: z.stringbool().default(false),
+    /**
+     * Number of reverse proxies in front of the server whose `X-Forwarded-*` are trusted (TLS terminated upstream). The
+     * client's IP is the entry that many hops from the right of `X-Forwarded-For`: what the client wrote itself further
+     * left is ignored (the sign-in's rate limit counts by IP). 0: no proxy, the socket's address.
+     */
+    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    /** Sign-in attempts per minute and per IP, successful ones included; 0: no limit. */
+    SIGN_IN_RATE_LIMIT: z.coerce.number().int().min(0).default(10),
     /** Replaces the `/public` prefix of the stored file `uri`s. */
     UPLOAD_ROOT: existingDirectory,
     /** Vite build to serve; absent: API only. */
@@ -37,8 +43,8 @@ const schema = z
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
   // The server speaks HTTP only: without a proxy telling it the original protocol, every request would be redirected.
-  .refine((env) => !env.HTTPS_ONLY || env.TRUST_PROXY, {
-    message: 'HTTPS_ONLY needs TRUST_PROXY (TLS is terminated upstream)',
+  .refine((env) => !env.HTTPS_ONLY || env.TRUST_PROXY >= 1, {
+    message: 'HTTPS_ONLY needs TRUST_PROXY >= 1 (TLS is terminated upstream)',
     path: ['HTTPS_ONLY'],
   })
   .transform((env) => ({
@@ -50,6 +56,7 @@ const schema = z
     recheckMinutes: env.RECHECK_MINUTES,
     httpsOnly: env.HTTPS_ONLY,
     trustProxy: env.TRUST_PROXY,
+    signInRateLimit: env.SIGN_IN_RATE_LIMIT,
     uploadRoot: env.UPLOAD_ROOT,
     staticDir: env.STATIC_DIR,
     maxUploadMb: env.MAX_UPLOAD_MB,

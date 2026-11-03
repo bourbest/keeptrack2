@@ -69,13 +69,17 @@ declare module 'fastify' {
   }
 }
 
+// Production accounts are not validated on read: a missing or null name must not make the token unreadable (every
+// request would answer 401 right after a successful sign-in).
+const textOf = (value: unknown) => (typeof value === 'string' ? value : '')
+
 const accountClaims = (account: UserAccountDoc, blockedFiles: readonly string[]): AccountClaims => ({
   sub: account._id.toHexString(),
-  username: account.username,
-  firstName: account.firstName,
-  lastName: account.lastName,
-  organismRole: account.organismRole ?? null,
-  roles: account.roles ?? [],
+  username: textOf(account.username),
+  firstName: textOf(account.firstName),
+  lastName: textOf(account.lastName),
+  organismRole: typeof account.organismRole === 'string' ? account.organismRole : null,
+  roles: Array.isArray(account.roles) ? account.roles.filter((role) => typeof role === 'string') : [],
   blockedFiles: [...blockedFiles],
 })
 
@@ -94,13 +98,6 @@ const userOf = (claims: AccountClaims): SessionUser => ({
 /** A password changed after the session's sign-in ends it (the changing session moves its `authAt`). */
 const isPasswordChangedSince = (account: UserAccountDoc, authAt: number) =>
   !!account.passwordChangedOn && account.passwordChangedOn.getTime() > authAt
-
-/** The account, its blocked files and the session user built from them. */
-export interface RefreshedSession {
-  account: UserAccountDoc
-  blockedFiles: string[]
-  user: SessionUser
-}
 
 export type Sessions = ReturnType<typeof createSessions>
 
@@ -163,14 +160,14 @@ export const createSessions = (config: Config) => {
    * Reads the account again and reissues the token (same sign-in, same end); a missing or archived account, or a
    * password changed since the sign-in, ends the session (401, cookie cleared).
    */
-  const refresh = async (request: FastifyRequest, reply: FastifyReply, claims: Claims): Promise<RefreshedSession> => {
+  const refresh = async (request: FastifyRequest, reply: FastifyReply, claims: Claims) => {
     const account = await request.server.collections.userAccounts.findOne({ _id: new ObjectId(claims.sub) })
     if (!account || account.isArchived || isPasswordChangedSince(account, claims.authAt)) {
       throw notAuthenticated(reply)
     }
     const blockedFiles = await blockedFilesOf(request, account._id)
     await issue(request, reply, accountClaims(account, blockedFiles), claims)
-    return { account, blockedFiles, user: request.user! }
+    return { account, blockedFiles }
   }
 
   /** The request's valid claims, or a 401 (cookie cleared). */

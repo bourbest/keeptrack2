@@ -14,8 +14,10 @@ const BCRYPT_COST = 8
 /** Compared when the username is unknown, so the answer takes as long as a wrong password. */
 const UNKNOWN_USER_HASH = hashSync('no such account', BCRYPT_COST)
 
-/** Sign-in attempts per IP. */
-export const SIGN_IN_RATE_LIMIT = { max: 10, timeWindow: '1 minute' }
+interface AuthOptions {
+  /** Sign-in attempts per minute and per IP (`SIGN_IN_RATE_LIMIT`), successful ones included; 0: no limit. */
+  signInRateLimit: number
+}
 
 // Same messages as the old server and the mock; `code` added for the frontend.
 const invalidCredentials = () =>
@@ -33,57 +35,60 @@ const credentialsSchema = z.object({ username: z.string(), password: z.string() 
 const changePasswordSchema = z.object({ oldPassword: z.string(), newPassword: z.string(), confirmPassword: z.string() })
 
 /** Sign-in, sign-out, the session's user, the user's own password. */
-export const authRoutes = (sessions: Sessions) => (scope: FastifyInstance, _options: unknown, done: () => void) => {
-  const app = scope.withTypeProvider<ZodTypeProvider>()
+export const authRoutes =
+  (sessions: Sessions, { signInRateLimit }: AuthOptions) =>
+  (scope: FastifyInstance, _options: unknown, done: () => void) => {
+    const app = scope.withTypeProvider<ZodTypeProvider>()
+    const rateLimit = signInRateLimit > 0 ? { max: signInRateLimit, timeWindow: '1 minute' } : false
 
-  app.post(
-    '/authenticate',
-    { schema: { body: credentialsSchema }, config: { anonymous: true, rateLimit: SIGN_IN_RATE_LIMIT } },
-    async (request, reply) => {
-      const { username, password } = request.body
-      const account = await app.collections.userAccounts.findOne({ username })
-      // Password first: the old server told a disabled account apart without it.
-      const isValid = await compare(password, account?.passwordHash ?? UNKNOWN_USER_HASH)
-      if (!account || !isValid) throw invalidCredentials()
-      if (account.isArchived) throw accountDisabled()
+    app.post(
+      '/authenticate',
+      { schema: { body: credentialsSchema }, config: { anonymous: true, rateLimit } },
+      async (request, reply) => {
+        const { username, password } = request.body
+        const account = await app.collections.userAccounts.findOne({ username })
+        // Password first: the old server told a disabled account apart without it.
+        const isValid = await compare(password, account?.passwordHash ?? UNKNOWN_USER_HASH)
+        if (!account || !isValid) throw invalidCredentials()
+        if (account.isArchived) throw accountDisabled()
 
-      const blockedFiles = await sessions.signIn(request, reply, account)
-      return { success: true, user: signedInUser(account, blockedFiles) }
-    },
-  )
+        const blockedFiles = await sessions.signIn(request, reply, account)
+        return { success: true, user: signedInUser(account, blockedFiles) }
+      },
+    )
 
-  app.delete('/authenticate', { config: { anonymous: true } }, (_request, reply) => {
-    sessions.signOut(reply)
-    return {}
-  })
-
-  // Added: the session checked against the account now, reissued; same body as the sign-in.
-  app.get('/me', async (request, reply) => {
-    const { account, blockedFiles } = await sessions.refresh(request, reply)
-    return { success: true, user: signedInUser(account, blockedFiles) }
-  })
-
-  app.post('/my-account/change-password', { schema: { body: changePasswordSchema } }, async (request, reply) => {
-    const { oldPassword, newPassword, confirmPassword } = request.body
-    if (!newPassword || newPassword !== confirmPassword) {
-      throw badRequest('Given entity does not respect Schema', { errors: { confirmPassword: 'isEqualToField' } })
-    }
-    const accounts = app.collections.userAccounts
-    const account = await accounts.findOne({ _id: currentUser(request)._id })
-    if (!account) {
+    app.delete('/authenticate', { config: { anonymous: true } }, (_request, reply) => {
       sessions.signOut(reply)
-      throw new HttpError(401, 'Not authenticated')
-    }
-    if (!(await compare(oldPassword, account.passwordHash))) {
-      throw badRequest('Mot de passe invalide', { code: 'invalidPassword' })
-    }
+      return {}
+    })
 
-    const passwordChangedOn = new Date()
-    const passwordHash = await hash(newPassword, BCRYPT_COST)
-    await accounts.updateOne({ _id: account._id }, { $set: { passwordHash, passwordChangedOn } })
-    await sessions.keepAfterPasswordChange(request, reply, account, passwordChangedOn)
-    return {}
-  })
+    // Added: the session checked against the account now, reissued; same body as the sign-in.
+    app.get('/me', async (request, reply) => {
+      const { account, blockedFiles } = await sessions.refresh(request, reply)
+      return { success: true, user: signedInUser(account, blockedFiles) }
+    })
 
-  done()
-}
+    app.post('/my-account/change-password', { schema: { body: changePasswordSchema } }, async (request, reply) => {
+      const { oldPassword, newPassword, confirmPassword } = request.body
+      if (!newPassword || newPassword !== confirmPassword) {
+        throw badRequest('Given entity does not respect Schema', { errors: { confirmPassword: 'isEqualToField' } })
+      }
+      const accounts = app.collections.userAccounts
+      const account = await accounts.findOne({ _id: currentUser(request)._id })
+      if (!account) {
+        sessions.signOut(reply)
+        throw new HttpError(401, 'Not authenticated')
+      }
+      if (!(await compare(oldPassword, account.passwordHash))) {
+        throw badRequest('Mot de passe invalide', { code: 'invalidPassword' })
+      }
+
+      const passwordChangedOn = new Date()
+      const passwordHash = await hash(newPassword, BCRYPT_COST)
+      await accounts.updateOne({ _id: account._id }, { $set: { passwordHash, passwordChangedOn } })
+      await sessions.keepAfterPasswordChange(request, reply, account, passwordChangedOn)
+      return {}
+    })
+
+    done()
+  }

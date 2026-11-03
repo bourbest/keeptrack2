@@ -7,7 +7,6 @@ import { type App, buildApp } from '../app'
 import type { UserAccountDoc } from '../db/collections'
 import { setupTestApp, testConfig } from '../testing/test-app'
 import { assertNotBlocked, currentUser, notBlocked, requirePermission, withoutBlocked } from './guards'
-import { SIGN_IN_RATE_LIMIT } from './routes'
 import { createSessions, SESSION_COOKIE } from './session'
 
 // Fictitious accounts, as the mock's seed (password `ok`).
@@ -198,7 +197,7 @@ describe('auth', () => {
       expect(response.statusCode).toBe(400)
     })
 
-    it(`limits the sign-in attempts to ${SIGN_IN_RATE_LIMIT.max} a minute per IP`, async () => {
+    it(`limits the sign-in attempts to SIGN_IN_RATE_LIMIT a minute per IP`, async () => {
       const attempt = () =>
         app.inject({
           method: 'POST',
@@ -206,7 +205,7 @@ describe('auth', () => {
           payload: { username: 'admin', password: 'wrong' },
           remoteAddress: '192.0.2.1',
         })
-      for (let i = 0; i < SIGN_IN_RATE_LIMIT.max; i++) expect((await attempt()).statusCode).toBe(401)
+      for (let i = 0; i < config.signInRateLimit; i++) expect((await attempt()).statusCode).toBe(401)
 
       const refused = await attempt()
       expect(refused.statusCode).toBe(429)
@@ -314,6 +313,28 @@ describe('auth', () => {
       expect(response.statusCode).toBe(401)
       expect(response.json()).toEqual({ message: 'Not authenticated' })
       expect(cookieOf(response)?.value).toBe('')
+    })
+  })
+
+  describe('legacy accounts', () => {
+    it('keeps the session of an account without names (null or missing) or organism role', async () => {
+      setClock(T0)
+      const user = account('sans-nom')
+      await app.collections.userAccounts.insertOne({
+        ...user,
+        firstName: null,
+        lastName: undefined,
+        organismRole: undefined,
+      } as unknown as UserAccountDoc)
+      const token = await sessionOf(app, user.username)
+
+      expect(decodeJwt(token)).toMatchObject({ firstName: '', lastName: '', organismRole: null })
+      expect((await app.inject(withSession(token, { method: 'GET', url: '/probe/whoami' }))).statusCode).toBe(200)
+      setClock(T0.getTime() + 6 * MINUTE)
+      const rechecked = await app.inject(withSession(token, { method: 'GET', url: '/probe/whoami' }))
+      expect(rechecked.statusCode).toBe(200)
+      const reissued = cookieOf(rechecked)!.value
+      expect((await app.inject(withSession(reissued, { method: 'GET', url: '/api/me' }))).statusCode).toBe(200)
     })
   })
 
@@ -447,6 +468,10 @@ describe('auth', () => {
       )
       expect(blocked.statusCode).toBe(403)
       expect(blocked.json()).toEqual({ message: 'access forbidden' })
+      const upperCase = await app.inject(
+        withSession(token, { method: 'GET', url: `/probe/clients/${BLOCKED[0].toHexString().toUpperCase()}` }),
+      )
+      expect(upperCase.statusCode).toBe(403)
       const other = await app.inject(
         withSession(token, { method: 'GET', url: `/probe/clients/${new ObjectId().toHexString()}` }),
       )
@@ -455,8 +480,64 @@ describe('auth', () => {
   })
 })
 
+describe('sign-in rate limit behind a proxy', () => {
+  const app = setupTestApp({ trustProxy: 1, signInRateLimit: 3 })
+  const PROXY = '10.1.0.1'
+
+  const attempt = (forwardedFor: string) =>
+    app().inject({
+      method: 'POST',
+      url: '/api/authenticate',
+      payload: { username: 'nobody', password: 'wrong' },
+      remoteAddress: PROXY,
+      headers: { 'x-forwarded-for': forwardedFor },
+    })
+
+  it('counts the address the proxy saw, whatever the client forged in X-Forwarded-For', async () => {
+    for (let i = 0; i < 3; i++) expect((await attempt(`203.0.113.${i}, 198.51.100.7`)).statusCode).toBe(401)
+
+    expect((await attempt('203.0.113.99, 198.51.100.7')).statusCode).toBe(429)
+    expect((await attempt('198.51.100.8')).statusCode).toBe(401)
+  })
+})
+
+describe('sign-in rate limit without a proxy', () => {
+  const app = setupTestApp({ signInRateLimit: 2 })
+
+  it('ignores X-Forwarded-For', async () => {
+    const attempt = (forwardedFor: string) =>
+      app().inject({
+        method: 'POST',
+        url: '/api/authenticate',
+        payload: { username: 'nobody', password: 'wrong' },
+        remoteAddress: '192.0.2.50',
+        headers: { 'x-forwarded-for': forwardedFor },
+      })
+
+    expect((await attempt('203.0.113.1')).statusCode).toBe(401)
+    expect((await attempt('203.0.113.2')).statusCode).toBe(401)
+    expect((await attempt('203.0.113.3')).statusCode).toBe(429)
+  })
+})
+
+describe('sign-in without rate limit', () => {
+  const app = setupTestApp({ signInRateLimit: 0 })
+
+  it('never answers 429 when SIGN_IN_RATE_LIMIT is 0', async () => {
+    for (let i = 0; i < 15; i++) {
+      const response = await app().inject({
+        method: 'POST',
+        url: '/api/authenticate',
+        payload: { username: 'nobody', password: 'wrong' },
+        remoteAddress: '192.0.2.60',
+      })
+      expect(response.statusCode).toBe(401)
+    }
+  })
+})
+
 describe('auth with HTTPS_ONLY', () => {
-  const app = setupTestApp({ httpsOnly: true, trustProxy: true })
+  const app = setupTestApp({ httpsOnly: true, trustProxy: 1 })
 
   it('marks the session cookie Secure', async () => {
     await app().collections.userAccounts.insertOne(ACCOUNTS.saisie)
