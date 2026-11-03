@@ -8,6 +8,7 @@
     "start": "vite",
     "dev": "vite",
     "dev:server": "pnpm --filter @keeptrack/server dev",
+    "initdb": "pnpm --filter @keeptrack/server initdb",
     "dev:backend": "vite --mode backend",
     "check": "tsc && pnpm -r run check",
     "build": "vite build && pnpm -r --if-present run build",

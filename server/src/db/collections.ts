@@ -86,9 +86,12 @@ export interface FormTemplateDoc {
   documentDateLabels: { fr: string; en: string }
   /** Stored as sent: no conversion (a `columnCount: '2'` stays a string). */
   fields: StoredNode[]
-  /** Absent on the system templates created by initdb. */
-  createdOn?: Date
-  modifiedOn?: Date
+  /**
+   * Initdb's system templates: absent on the client form, ISO strings on the evolution note (which also has a stray
+   * `id` field, its own id as a string).
+   */
+  createdOn?: Date | string
+  modifiedOn?: Date | string
 }
 
 export interface UploadedFileDoc extends Timestamps, Author {

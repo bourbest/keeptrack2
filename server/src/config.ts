@@ -10,11 +10,16 @@ const existingDirectory = z
   .transform((path) => resolve(path))
   .refine((path) => existsSync(path) && statSync(path).isDirectory(), 'must be an existing directory')
 
+/** The database: all initdb needs. */
+const mongoVariables = {
+  MONGO_URL: z.string().regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
+  MONGO_DB: z.string().min(1),
+}
+
 const schema = z
   .object({
     PORT: z.coerce.number().int().min(1).max(65535).default(5050),
-    MONGO_URL: z.string().regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
-    MONGO_DB: z.string().min(1),
+    ...mongoVariables,
     JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
     /** Session length, fixed from the sign-in. */
     SESSION_HOURS: z.coerce.number().positive().default(24),
@@ -56,11 +61,23 @@ export type Config = z.output<typeof schema>
 /** Thrown when the environment is invalid: one line per variable. */
 export class ConfigError extends Error {}
 
-/** Reads the configuration from `env`; an empty variable counts as unset. Throws a `ConfigError` when invalid. */
-export const loadConfig = (env: Record<string, string | undefined>): Config => {
+const mongoSchema = z.object(mongoVariables).transform((env) => ({ mongoUrl: env.MONGO_URL, mongoDb: env.MONGO_DB }))
+
+export type MongoConfig = z.output<typeof mongoSchema>
+
+type Env = Record<string, string | undefined>
+
+/** An empty variable counts as unset. */
+const parse = <T extends z.ZodType>(target: T, env: Env): z.output<T> => {
   const defined = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== undefined && value !== ''))
-  const result = schema.safeParse(defined)
+  const result = target.safeParse(defined)
   if (result.success) return result.data
   const lines = result.error.issues.map((issue) => `  ${issue.path.join('.')}: ${issue.message}`)
   throw new ConfigError(`Invalid configuration:\n${lines.join('\n')}`)
 }
+
+/** Reads the server's configuration from `env`. Throws a `ConfigError` when invalid. */
+export const loadConfig = (env: Env): Config => parse(schema, env)
+
+/** Reads `MONGO_URL` and `MONGO_DB` only: initdb needs nothing else. Throws a `ConfigError` when invalid. */
+export const loadMongoConfig = (env: Env): MongoConfig => parse(mongoSchema, env)

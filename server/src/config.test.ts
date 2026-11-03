@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ConfigError, loadConfig } from './config'
+import { ConfigError, loadConfig, loadMongoConfig } from './config'
 
 const required = {
   MONGO_URL: 'mongodb://localhost:27017',
@@ -66,5 +66,18 @@ describe('loadConfig', () => {
 
   it('refuses HTTPS_ONLY without TRUST_PROXY', () => {
     expect(() => loadConfig({ ...required, HTTPS_ONLY: 'true' })).toThrow(/HTTPS_ONLY needs TRUST_PROXY/)
+  })
+})
+
+describe('loadMongoConfig', () => {
+  it('needs the database variables only', () => {
+    expect(loadMongoConfig({ MONGO_URL: 'mongodb://localhost:27017', MONGO_DB: 'keeptrack' })).toEqual({
+      mongoUrl: 'mongodb://localhost:27017',
+      mongoDb: 'keeptrack',
+    })
+  })
+
+  it('lists every invalid variable', () => {
+    expect(() => loadMongoConfig({ MONGO_URL: 'http://x', MONGO_DB: '' })).toThrow(/MONGO_URL[\s\S]*MONGO_DB/)
   })
 })

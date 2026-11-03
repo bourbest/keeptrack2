@@ -8,13 +8,15 @@
     "test": "vitest run",
     "build": "tsdown",
     "dev": "tsx scripts/dev.ts",
-    "start": "node --env-file=.env dist/main.js"
+    "start": "node --env-file=.env dist/main.js",
+    "initdb": "tsx --env-file-if-exists=.env src/initdb/main.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
     "@fastify/helmet": "^13.2.0",
     "@fastify/static": "^10.1.8",
     "@keeptrack/shared": "workspace:*",
+    "bcryptjs": "^3.0.3",
     "fastify": "^5.12.7",
     "fastify-type-provider-zod": "^7.0.0",
     "mongodb": "6.16.0",

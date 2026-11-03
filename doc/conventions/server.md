@@ -6,21 +6,22 @@
 
 ### Layout
 
-| Path                        | Holds                                                                                                |
-| --------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `src/main.ts`               | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else              |
-| `src/app.ts`                | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes |
-| `src/config.ts`             | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`    |
-| `src/errors.ts`             | `HttpError` and its helpers, the error handler, the JSON 404                                         |
-| `src/static.ts`             | `STATIC_DIR` and the SPA fallback                                                                    |
-| `src/db/`                   | `collections.ts` (stored types, `collectionsOf`), `convert.ts`, `codecs.ts`, `mongo.ts`              |
-| `src/<domain>/` (from 12.4) | One module per domain: routes, Mongo access, rules                                                   |
-| `src/testing/`              | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`), also used by the dev script       |
-| `scripts/dev.ts`            | `pnpm dev:server`: local `mongod` with persistent data + the server in watch mode                    |
+| Path                        | Holds                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `src/main.ts`               | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else               |
+| `src/app.ts`                | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes  |
+| `src/config.ts`             | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`     |
+| `src/errors.ts`             | `HttpError` and its helpers, the error handler, the JSON 404                                          |
+| `src/static.ts`             | `STATIC_DIR` and the SPA fallback                                                                     |
+| `src/db/`                   | `collections.ts` (stored types, `collectionsOf`), `convert.ts`, `codecs.ts`, `mongo.ts`               |
+| `src/<domain>/` (from 12.4) | One module per domain: routes, Mongo access, rules                                                    |
+| `src/testing/`              | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`), also used by the dev script        |
+| `src/initdb/`               | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI) |
+| `scripts/dev.ts`            | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode         |
 
 - Routes are registered by `buildApp` under `API_PREFIX` (`/api`); a handler gets what it needs from `app` (`app.collections`, config passed to the module), not from module-level singletons.
 - No `use` prefix on server functions: the frontend's React lint rules see the whole workspace.
-- `@keeptrack/shared` is bundled into `dist/main.js` (`tsdown.config.ts`, `deps.alwaysBundle`); every other dependency stays external.
+- `@keeptrack/shared` is bundled into `dist/main.js` and `dist/initdb.js` (`tsdown.config.ts`, `deps.alwaysBundle`); every other dependency stays external.
 
 ### Routes
 
@@ -33,7 +34,7 @@
 - One body: `{ message, code?, errors? }`, never a `stack`. `code` only for a refusal the frontend translates.
 - Throw `badRequest(message, { code, errors })`, `forbidden()`, `notFound()` or `new HttpError(status, …)`. `ValidationError` from `shared/` → 400 with its `errors`; a zod schema failure → 400, `errors` by path (`{ 'tags.0': 'invalid_type' }`); a duplicate key → 400 `duplicateKey`; anything else → 500 `Internal server error`, logged with its stack.
 - Unknown route under `/api` (and any non-GET outside it): JSON 404 `{ message: 'Not found' }`.
-- Logs: `request.log` / `app.log` (pino), one line per request; never `console.*` in `src/`, but for `main.ts`'s `console.error` of a startup failure (an invalid config is reported before the logger exists).
+- Logs: `request.log` / `app.log` (pino), one line per request; never `console.*` in `src/`, but for the `console.error` of a startup failure in `main.ts` and `initdb/main.ts` (an invalid config is reported before the logger exists).
 
 ### Mongo
 
@@ -44,6 +45,12 @@
 - `fullName` (`ClientFile`, `UserAccount`) is recomputed by `toDb` from both names: writing one name without the other throws (a stale `fullName` is a programming error). `toDb` never produces a hidden field that is not derived: the caller adds `passwordHash` itself.
 - `ClientDocument.clientId`: an ObjectId only for a `MANDATORY` template, as received (string, null, absent) otherwise, as the old server; `codecs.clientDocuments.toDb(entity, template)` takes the template's `clientLink`. A filter on it matches both forms (`$in: [objectId, hexString]`).
 - Name searches and sorts with `FR_COLLATION` (`fr`, strength 2: case ignored, accents not).
+
+### initdb
+
+- Creates or upgrades a database: `pnpm initdb` (sources, `MONGO_URL` / `MONGO_DB` from the environment or `server/.env`), `node --env-file=.env server/dist/initdb.js` in production. Needs no other variable. `pnpm dev:server` runs it before the server.
+- The old mechanism: `DbRevision` (`_id` = revision number, `appliedOn` ISO string, `description`); the current revision is the highest `_id` (0 when empty), read once; each revision above it is applied in order, then recorded. Production (11) is left untouched.
+- A revision is history: never edit one that has run in production. A new index or data change is a new revision (`revisions/revision12.ts`, appended to `REVISIONS`), safe on a new database (revision 1 data) and on production's, writing the stored types of `db/collections.ts`.
 
 ### Tests
 
@@ -70,4 +77,4 @@ app.get('/client-files/:id', { schema: { params: z.object({ id: zObjectId }) } }
 
 ## Source
 
-KeepTrack-specific (step 12.2). Decisions: `doc/plan/step-12.md`.
+KeepTrack-specific (steps 12.2, 12.3). Decisions: `doc/plan/step-12.md`.
