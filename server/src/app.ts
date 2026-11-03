@@ -1,7 +1,10 @@
 import fastifyCookie from '@fastify/cookie'
 import fastifyHelmet from '@fastify/helmet'
+import fastifyRateLimit from '@fastify/rate-limit'
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest, LogController } from 'fastify'
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod'
+import { apiRoutes } from './api'
+import { createSessions } from './auth/session'
 import type { Config } from './config'
 import { registerMongo } from './db/mongo'
 import { errorHandler, routeNotFound } from './errors'
@@ -58,9 +61,12 @@ export const buildApp = (config: Config) => {
     hsts: config.httpsOnly ? { maxAge: ONE_YEAR, includeSubDomains: true } : false,
   })
   void app.register(fastifyCookie)
+  // Only the routes that ask for it (`config: { rateLimit }`): the sign-in.
+  void app.register(fastifyRateLimit, { global: false })
   registerMongo(app, { url: config.mongoUrl, dbName: config.mongoDb })
 
-  // Business routes come with their modules (12.4 to 12.9), registered under API_PREFIX.
+  app.decorateRequest('user', null)
+  void app.register(apiRoutes(createSessions(config)), { prefix: API_PREFIX })
 
   if (config.staticDir) registerStatic(app, config.staticDir, API_PREFIX)
   else app.setNotFoundHandler((_request, reply) => routeNotFound(reply))

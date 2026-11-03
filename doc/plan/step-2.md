@@ -95,7 +95,7 @@ Factories : `client` (lists, item, mine, purgeCandidates), `formTemplate` (lists
 | Modèle enregistré / archivé / restauré | `setQueryData(item)` ; `formTemplate.lists`, `formShortcut.list` |
 | Raccourci | `formShortcut.list` |
 | Compte | `setQueryData(item)` ; `account.lists` |
-| Dossier bloqué | `account.blockedFiles(userId)` (effectif pour l'utilisateur visé à sa reconnexion : JWT) |
+| Dossier bloqué | `account.blockedFiles(userId)` (effectif pour l'utilisateur visé à la revérification de sa session, `RECHECK_MINUTES` au plus, depuis 12.4) |
 
 Déconnexion / changement d'utilisateur : `queryClient.clear()` (déjà fait par `AuthProvider`).
 

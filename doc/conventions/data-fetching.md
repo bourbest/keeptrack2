@@ -7,7 +7,7 @@
 - HTTP goes through `http` (`src/api/http.ts`); it throws `HttpError`. Never `fetch` from a component. No axios.
   - `http.getBlob(path)` for a download (`{ blob, filename }` from `Content-Disposition`), saved with `downloadBlob` (`src/api/download-blob.ts`). Never a plain link to the API: errors and 401s would not be handled.
   - `http.upload(path, file, { onProgress, signal })` for a file: XHR, the only exception to `fetch` (no upload progress with `fetch`).
-  - Every write sends the CSRF token kept at sign-in (`src/api/csrf.ts`); cookies go with `credentials: 'include'`.
+  - The session is the `KT-Auth` cookie (`httpOnly`, `SameSite=Strict`), sent with `credentials: 'include'`; no other credential (no CSRF token, no `Authorization` header).
 - Components never call `useQuery` / `useMutation`: one named hook per operation in the domain's `src/api/<domain>-api.ts`, named `use[Action][Resource]` (`useGetClient`, `useArchiveClients`).
 - Hooks return the TanStack result as is. Callers destructure and rename, which keeps type narrowing (`data` is defined after an `isPending` check):
   `const { data: client, isPending: isClientPending, error: clientError } = useGetClient(clientId)`

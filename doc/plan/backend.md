@@ -15,11 +15,11 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [2] Aucun contrôle de propriété par id : `DELETE /notifications` et `/client-feed-subscriptions` suppriment ceux d'un autre utilisateur ; `DELETE /accounts/:userId/blocked-files` ignore `userId` ; `DELETE /client-files/:clientId/client-links` ignore `clientId`.
 - [2] Dossiers bloqués non appliqués aux fichiers, liens, document par id, notifications, rapports, export ; liste figée dans le JWT jusqu'à la reconnexion → relire à chaque requête.
 - [2] `/public/uploaded-files` servi en statique avant `loadUser` : fichiers téléchargeables sans authentification → route authentifiée + contrôle d'accès au client.
-- [2] Cookie d'auth sans `SameSite` → `SameSite=Lax`, en plus du CSRF.
-- [2] CSRF : jeton à renvoyer par le front (`x-csrf-token`) ; à réévaluer avec le mode d'authentification (cookie httpOnly + CSRF vs `Authorization: Bearer`).
+- ~~[2] Cookie d'auth sans `SameSite` → `SameSite=Lax`, en plus du CSRF.~~ — traité le 2026-11-03 (12.4 : cookie `SameSite=Strict`, `httpOnly`).
+- ~~[2] CSRF : jeton à renvoyer par le front (`x-csrf-token`) ; à réévaluer avec le mode d'authentification (cookie httpOnly + CSRF vs `Authorization: Bearer`).~~ — traité le 2026-11-03 (12.4 : CSRF retiré : `SameSite=Strict` + même origine).
 - [2] Erreurs 500 renvoyées avec `stack` au client.
-- [2] JWT de 24 h, sans renouvellement, contenant tout l'utilisateur (droits, blocages) : un changement de droits ne prend effet qu'à la reconnexion.
-- [2] Login : le compte désactivé est vérifié **avant** le mot de passe (« Le compte a été désactivé » sans connaître le mot de passe) → vérifier le mot de passe d'abord.
+- ~~[2] JWT de 24 h, sans renouvellement, contenant tout l'utilisateur (droits, blocages) : un changement de droits ne prend effet qu'à la reconnexion.~~ — traité le 2026-11-03 (12.4 : compte relu après `RECHECK_MINUTES`, cookie réémis avec droits et blocages à jour).
+- ~~[2] Login : le compte désactivé est vérifié **avant** le mot de passe (« Le compte a été désactivé » sans connaître le mot de passe) → vérifier le mot de passe d'abord.~~ — traité le 2026-11-03 (12.4 : mot de passe vérifié d’abord).
 - [2] `POST /client-feed-subscriptions` prend `userId` du body : abonner un autre utilisateur → forcer l'utilisateur connecté.
 - [2] PUT d'un document = `replaceOne` du body : auteur (`ownerId`, `authorName`, `authorRole`) et `createdOn` modifiables par le client → les figer côté serveur.
 - [2] `PUT /uploaded-files/:id` = `replaceOne` du body : `uri`, `clientId` et auteur modifiables (un `uri` pointé ailleurs sert un autre fichier) → n'accepter que `name` et `documentDate`.
@@ -33,12 +33,12 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [8] PUT d'un modèle système sans garde-fou : champs système supprimables, verrous (`lock*`) et attributs verrouillés modifiables, lien client / brouillon / date du document modifiables (note d'évolution sans client, modèle client « obligatoire ») → comparer au modèle stocké : champs système présents et inchangés sur leurs attributs verrouillés, propriétés figées.
 - [7] `/client-documents/my-incomplete/list` ignore les dossiers bloqués : un brouillon d'un dossier bloqué depuis reste listé, avec le dossier joint (et s'ouvre, voir `[5]`) → appliquer les blocages.
 - [10] Un gestionnaire peut archiver son propre compte ou se retirer `usersManager` (seul gestionnaire = réparation en base) → refuser (400) ; le front l'empêche déjà.
-- [10] Archiver un compte n'invalide pas son JWT : la personne garde l'accès jusqu'à 24 h (voir le JWT `[2]`) → relire l'état du compte à chaque requête.
+- ~~[10] Archiver un compte n'invalide pas son JWT : la personne garde l'accès jusqu'à 24 h (voir le JWT `[2]`) → relire l'état du compte à chaque requête.~~ — traité le 2026-11-03 (12.4 : 401 à la revérification suivante (`RECHECK_MINUTES`)).
 - [10] `POST /accounts/:userId/blocked-files` insère le `userId` du body et ignore celui de l'URL, sans vérifier que le compte existe → prendre `userId` de l'URL, 404 si le compte n'existe pas.
 - [10] Le PUT d'un compte ignore le code utilisateur sans le dire (le front le fige à l'édition) → refuser un code différent (400) ou le documenter.
 - [10] Mot de passe sans règle de force ni longueur minimale → règle serveur (et code d'erreur que le front traduira).
 - [10] Purge : le POST recalcule les candidats au lieu de supprimer ceux affichés (un dossier devenu purgeable entre l'aperçu et la confirmation part sans avoir été vu) et ignore les dossiers bloqués pour l'utilisateur (listés et purgés) → recevoir les ids confirmés, revérifier chacun (toujours candidat, non bloqué).
-- [11] Changer son mot de passe n'invalide ni les autres sessions ni le JWT en cours (voir le JWT `[2]`) : une session volée survit au changement → invalider les autres sessions.
+- ~~[11] Changer son mot de passe n'invalide ni les autres sessions ni le JWT en cours (voir le JWT `[2]`) : une session volée survit au changement → invalider les autres sessions.~~ — traité le 2026-11-03 (12.4 : `passwordChangedOn` : les autres sessions tombent à leur revérification).
 
 ## Contrat et comportement
 
@@ -51,8 +51,8 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [2] Textes en fr codés en dur : messages d'erreur (« Code utilisateur ou mot de passe invalide »…), libellé `clientType` ajouté aux clients, en-têtes des rapports Excel, `name` des `list-options` → codes d'erreur et paramètre de langue.
 - [2] Validation des modèles incomplète : `rich-text`, `address`, `table` absents de `VALIDATIONS_BY_CONTROL_TYPE` ; `columnCount`, `minHeight` parfois stockés en chaîne (`'2'`, `'600'`).
 - [2] Restes morts : contrôle `file`, `preventReport`, `email` du compte, rôles `AppRole` des `list-options`, `isArchived` des raccourcis (toujours `false` : ni route d'archivage, ni filtre, ni écran ; le front le conserve tel quel).
-- [2] Pas de route pour relire la session (`GET /authenticate`, appelée par l'ancien front, n'existe pas) : le front garde l'utilisateur du login en localStorage et n'apprend l'expiration que par un 401 → `GET /me` (profil, droits, blocages à jour).
-- [2] Login : les deux refus ne se distinguent que par leur message français → codes d'erreur (`invalidCredentials`, `accountDisabled`).
+- ~~[2] Pas de route pour relire la session (`GET /authenticate`, appelée par l'ancien front, n'existe pas) : le front garde l'utilisateur du login en localStorage et n'apprend l'expiration que par un 401 → `GET /me` (profil, droits, blocages à jour).~~ — traité le 2026-11-03 (12.4 : `GET /me`, appelé au démarrage par le front).
+- ~~[2] Login : les deux refus ne se distinguent que par leur message français → codes d'erreur (`invalidCredentials`, `accountDisabled`).~~ — traité le 2026-11-03 (12.4 : codes `invalidCredentials`, `accountDisabled` (le front traduit encore par message)).
 - [2] `DELETE /client-documents` archive (`makeHandleArchive`) : aucun document n'est jamais supprimé, et rien ne permet de les revoir → nommer la route en conséquence ou supprimer vraiment.
 - [2] Unicités assurées par des index Mongo (`username`, abonnement `userId` + `clientId`) : un doublon répond 500 → 400 avec code.
 - [2] Raccourcis : le PUT ne vérifie pas que le modèle existe et n'est pas archivé ; `GET /form-shortcuts` renvoie aussi les archivés (pas de `parseFilters`).
@@ -97,7 +97,7 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 - [10] `GET /accounts/:userId/blocked-files` joint le dossier complet → ne joindre que `id`, prénom, nom, `clientTypeId`, adresse, `isArchived`.
 - [10] Aperçu de la purge : `isArchived` absent de la projection (`findUpdatedBefore`) ; la date des liens n'entre pas dans la dernière modification → ajouter `isArchived` ; décider si un lien récent retient un dossier.
 - [9] Impression d'un dossier : le front charge **tous** les modèles, archivés compris et arbres complets, pour rendre les documents de quelques-uns (6 requêtes en tout : client, modèle client, liens, documents, modèles, rôles d'organisme) → `GET /form-templates?ids=…` ou une route agrégée du dossier à imprimer.
-- [11] Changement de mot de passe : l'ancien mot de passe refusé ne se distingue que par son message français (« Mot de passe invalide ») → code d'erreur (`invalidPassword`).
+- ~~[11] Changement de mot de passe : l'ancien mot de passe refusé ne se distingue que par son message français (« Mot de passe invalide ») → code d'erreur (`invalidPassword`).~~ — traité le 2026-11-03 (12.4 : code `invalidPassword` (le front traduit encore par message)).
 - [11] Rapport : ni date du document, ni statut, ni auteur dans les colonnes (le mock ajoute la date) ; brouillons comptés par défaut → ajouter au moins `documentDate` et le statut.
 - [11] Rapport : erreurs en anglais sans code (400 « Invalid filters parameters » de `parseFilters`, 404 « form template not found ») ; le front traduit tout 400 en « paramètres invalides » → codes d'erreur (`toDate` avant `fromDate`, modèle introuvable).
 - [11] Rapport : le modèle client (`CLIENT_FORM_ID`) est accepté et donne toujours un fichier vide (le front ne le propose plus) → 400 ; en-têtes et libellés de choix toujours en français (`'fr'` figé) → langue de l'utilisateur.

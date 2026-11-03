@@ -3,8 +3,8 @@ import { delay, http, HttpResponse, type DefaultBodyType, type HttpResponseResol
 import { getDb, persistDb } from './db'
 import type { MockDatabase, StoredAccount } from './schema'
 
-// What the old Express middlewares do around each route: CSRF, then authentication, then the handler; errors as
-// `{ message, errors }`. Rights follow the target rules of doc/plan/step-2.md (matrix), not the old gaps.
+// What the server does around each route: the session, then the handler; errors as `{ message, code?, errors? }`.
+// Rights follow the target rules of doc/plan/step-2.md (matrix), not the old gaps.
 
 export const API = import.meta.env.VITE_API_URL
 
@@ -13,8 +13,6 @@ const SESSION_STORAGE_KEY = 'keeptrack.mock-session'
 interface MockSession {
   /** The auth cookie: null once expired or signed out. */
   userId: string | null
-  /** The CSRF secret cookie outlives the auth cookie, as on the old server: an expired session answers 401, not 403. */
-  csrfToken: string | null
 }
 
 export const readSession = (): MockSession => {
@@ -25,22 +23,23 @@ export const readSession = (): MockSession => {
   }
 }
 
-const emptySession: MockSession = { userId: null, csrfToken: null }
+const emptySession: MockSession = { userId: null }
 
 export const writeSession = (session: MockSession) => localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session))
 
-/** A failed request: thrown by handlers, answered as the old server's error body. */
+/** A failed request: thrown by handlers, answered as the server's error body. */
 export class MockError extends Error {
   constructor(
     readonly status: number,
     message: string,
-    readonly errors?: Record<string, unknown>,
+    /** `code`: a refusal the frontend may translate (`invalidCredentials`…), as the server. */
+    readonly details: { errors?: Record<string, unknown>; code?: string } = {},
   ) {
     super(message)
   }
 }
 
-export const badRequest = (message: string, errors?: Record<string, unknown>) => new MockError(400, message, errors)
+export const badRequest = (message: string, errors?: Record<string, unknown>) => new MockError(400, message, { errors })
 export const forbidden = () => new MockError(403, 'Access denied')
 export const notFound = () => new MockError(404, 'entity not found')
 
@@ -96,7 +95,7 @@ const readBody = async (request: Request): Promise<unknown> => {
 
 const toResponse = (error: unknown) => {
   if (error instanceof MockError) {
-    return HttpResponse.json({ message: error.message, errors: error.errors }, { status: error.status })
+    return HttpResponse.json({ message: error.message, ...error.details }, { status: error.status })
   }
   if (error instanceof ValidationError) {
     return HttpResponse.json({ message: error.message, errors: error.errors }, { status: 400 })
@@ -111,12 +110,8 @@ const route =
     const resolver: HttpResponseResolver<Params, DefaultBodyType> = async ({ request, params }) => {
       await delay()
       try {
-        const session = readSession()
-        if (method !== 'get' && !options.anonymous && request.headers.get('x-csrf-token') !== session.csrfToken) {
-          throw new MockError(403, 'Bad CSRF Token')
-        }
         const db = getDb()
-        const user = userOf(db, session.userId)
+        const user = userOf(db, readSession().userId)
         if (!user && !options.anonymous) throw new MockError(401, 'Not authenticated')
 
         const response = await handler({

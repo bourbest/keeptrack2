@@ -4,7 +4,6 @@ import { TranslatedError } from '@src/errors/translated-error'
 import { TranslatedFieldError } from '@src/errors/translated-field-error'
 import type { User } from '@src/types/user'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { setCsrfToken } from './csrf'
 import type { DtoRecord } from './dto'
 import { http } from './http'
 
@@ -22,9 +21,9 @@ interface SignedInUserDto extends DtoRecord {
   roles: string[]
 }
 
+/** `POST /authenticate` and `GET /me`. */
 interface AuthenticationDto {
   user: SignedInUserDto
-  csrfToken: string
 }
 
 // The old server only tells these refusals apart by their French message (see doc/plan/backend.md).
@@ -43,13 +42,10 @@ const toUser = ({ id, username, firstName, lastName, organismRole, roles }: Sign
   permissions: permissionsFromRoles(roles),
 })
 
-/** Sets the auth cookie and keeps the CSRF token. Throws a `TranslatedError` when refused. */
+/** Sets the session cookie. Throws a `TranslatedError` when refused. */
 export const login = async (credentials: Credentials): Promise<User> => {
   try {
-    const { user, csrfToken } = await http.post<AuthenticationDto>('/authenticate', credentials, {
-      withoutSession: true,
-    })
-    setCsrfToken(csrfToken)
+    const { user } = await http.post<AuthenticationDto>('/authenticate', credentials, { withoutSession: true })
     return toUser(user)
   } catch (error) {
     if (!isHttpError(error) || error.status !== 401) throw error
@@ -59,9 +55,14 @@ export const login = async (credentials: Credentials): Promise<User> => {
   }
 }
 
-/** Clears the auth cookie. Best effort: the local session is dropped whatever happens. */
+/**
+ * The session's user as the server knows it now (rights, profile): the server reads the account again and renews the
+ * cookie. A 401 goes through the reconnection dialog, as any authenticated call.
+ */
+export const getCurrentUser = async (): Promise<User> => toUser((await http.get<AuthenticationDto>('/me')).user)
+
+/** Clears the session cookie. Best effort: the local session is dropped whatever happens. */
 export const logout = async () => {
-  setCsrfToken(null)
   try {
     await http.delete('/authenticate', undefined, { withoutSession: true })
   } catch {

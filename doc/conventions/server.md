@@ -6,20 +6,22 @@
 
 ### Layout
 
-| Path                        | Holds                                                                                                 |
-| --------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `src/main.ts`               | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else               |
-| `src/app.ts`                | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes  |
-| `src/config.ts`             | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`     |
-| `src/errors.ts`             | `HttpError` and its helpers, the error handler, the JSON 404                                          |
-| `src/static.ts`             | `STATIC_DIR` and the SPA fallback                                                                     |
-| `src/db/`                   | `collections.ts` (stored types, `collectionsOf`), `convert.ts`, `codecs.ts`, `mongo.ts`               |
-| `src/<domain>/` (from 12.4) | One module per domain: routes, Mongo access, rules                                                    |
-| `src/testing/`              | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`), also used by the dev script        |
-| `src/initdb/`               | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI) |
-| `scripts/dev.ts`            | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode         |
+| Path             | Holds                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| `src/main.ts`    | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else                |
+| `src/app.ts`     | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes   |
+| `src/api.ts`     | `apiRoutes(sessions)`: the `/api` scope, its session hook, every domain module registered in it        |
+| `src/auth/`      | `session.ts` (JWT cookie, recheck, `requireSession`), `guards.ts` (permissions, blocked files), routes |
+| `src/config.ts`  | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`      |
+| `src/errors.ts`  | `HttpError` and its helpers, the error handler, the JSON 404                                           |
+| `src/static.ts`  | `STATIC_DIR` and the SPA fallback                                                                      |
+| `src/db/`        | `collections.ts` (stored types, `collectionsOf`), `convert.ts`, `codecs.ts`, `mongo.ts`                |
+| `src/<domain>/`  | One module per domain: routes, Mongo access, rules                                                     |
+| `src/testing/`   | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`), also used by the dev script         |
+| `src/initdb/`    | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)  |
+| `scripts/dev.ts` | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode          |
 
-- Routes are registered by `buildApp` under `API_PREFIX` (`/api`); a handler gets what it needs from `app` (`app.collections`, config passed to the module), not from module-level singletons.
+- Routes are registered under `API_PREFIX` (`/api`) by `apiRoutes` (`src/api.ts`): a module is a plugin factory taking what it needs (`authRoutes(sessions)`), registered there with `await api.register(…)`. A handler gets the database from `app` (`app.collections`), never from a module-level singleton. A plugin with nothing to await takes the callback form `(scope, _options, done) => { …; done() }` (lint: `require-await`).
 - No `use` prefix on server functions: the frontend's React lint rules see the whole workspace.
 - `@keeptrack/shared` is bundled into `dist/main.js` and `dist/initdb.js` (`tsdown.config.ts`, `deps.alwaysBundle`); every other dependency stays external.
 
@@ -28,6 +30,16 @@
 - `async` handlers that return the body or throw; `reply` only for a status (`reply.status(204)`), headers or a stream.
 - Every input through a zod schema on the route (`schema: { params, querystring, body }`): the type provider types `request.*`. Ids with `zObjectId` (an `ObjectId` reaches the handler).
 - The contract is the mock's (`src/api/mock/handlers/`): same paths, verbs, bodies, statuses and messages.
+
+### Session and rights
+
+- Every `/api` route needs a session: the scope's `onRequest` hook (`sessions.requireSession`) answers 401 `{ message: 'Not authenticated' }` (cookie cleared) otherwise. Only the sign-in and the sign-out declare `config: { anonymous: true }`. A route outside `/api` that needs a session (the files' content, 12.8) adds the same hook to its own scope.
+- The session is a JWT (HS256, `jose`, `JWT_SECRET`) in the cookie `KT-Auth` (`httpOnly`, `SameSite=Strict`, `Path=/`, `Secure` with `HTTPS_ONLY`; no CSRF token: same origin + `SameSite=Strict`). It holds the account's id, username, names, organism role, roles and blocked files, the sign-in time (`authAt`, ms) and ends `SESSION_HOURS` after the sign-in.
+- No database read per request: a token older than `RECHECK_MINUTES` has its account read again; archived, missing, or `passwordChangedOn` after `authAt` → 401; otherwise the cookie is reissued (same `authAt` and end, current roles and blocked files). A password change moves the changing session's `authAt` to the change: the others end at their next recheck. A token over 3.5 KB is logged as a warning.
+- In a handler: `currentUser(request)` (`auth/guards.ts`): `id` (hex), `_id` (ObjectId), names, `roles`, `permissions` (derived by `@keeptrack/shared/roles`), `blockedClientIds`. Rights are **permissions**, never role names.
+- Permission guard (matrix of `doc/plan/step-2.md`): on a route `{ preHandler: requirePermission('accounts.manage') }`; on a whole module `scope.addHook('preHandler', requirePermission({ read: …, write: … }))` (read = GET / HEAD, write = any other method; a missing side is open to every account). A contextual rule (a document's author, a non-empty search) calls `assertPermission(user, permission)` / `hasPermission` in the handler. Refusal: 403 `Access denied`.
+- Blocked client files (as of the token): `assertNotBlocked(user, clientId)` → 403 `access forbidden` on a resource tied to one; lists filter with `notBlocked(user, field = 'clientId')` (both stored forms of the id; `$and` it when the filter already has that field); batches drop them silently with `withoutBlocked(user, ids)`.
+- The sign-in is rate-limited (`@fastify/rate-limit`, `global: false`, 10 a minute per IP, 429): a route opts in with `config: { rateLimit }`.
 
 ### Errors
 
@@ -74,7 +86,9 @@ app.get('/client-files/:id', { schema: { params: z.object({ id: zObjectId }) } }
 - `collection.replaceOne(filter, body)`, `insertOne(request.body)`: the body decides the stored types and fields.
 - `res.status(500).send({ message: error.message, stack })`, or catching an error to log and swallow it.
 - A `count()` / `find()` on names without `FR_COLLATION`.
+- `user.roles.includes('usersManager')`: check a permission (`requirePermission`, `hasPermission`).
+- Reading the account or its blocked files in a handler to check rights: the token holds them (rechecked every `RECHECK_MINUTES`).
 
 ## Source
 
-KeepTrack-specific (steps 12.2, 12.3). Decisions: `doc/plan/step-12.md`.
+KeepTrack-specific (steps 12.2 to 12.4). Decisions: `doc/plan/step-12.md`.

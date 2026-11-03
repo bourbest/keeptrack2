@@ -1,0 +1,514 @@
+import { compare, hashSync } from 'bcryptjs'
+import type { InjectOptions, LightMyRequestResponse } from 'fastify'
+import { decodeJwt } from 'jose'
+import { ObjectId } from 'mongodb'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { type App, buildApp } from '../app'
+import type { UserAccountDoc } from '../db/collections'
+import { setupTestApp, testConfig } from '../testing/test-app'
+import { assertNotBlocked, currentUser, notBlocked, requirePermission, withoutBlocked } from './guards'
+import { SIGN_IN_RATE_LIMIT } from './routes'
+import { createSessions, SESSION_COOKIE } from './session'
+
+// Fictitious accounts, as the mock's seed (password `ok`).
+const PASSWORD_HASH = hashSync('ok', 8)
+const BLOCKED = [new ObjectId(), new ObjectId()]
+const T0 = new Date('2026-03-02T14:00:00.000Z')
+const MINUTE = 60_000
+
+const account = (username: string, fields: Partial<UserAccountDoc> = {}): UserAccountDoc => ({
+  _id: new ObjectId(),
+  username,
+  passwordHash: PASSWORD_HASH,
+  firstName: 'Prénom',
+  lastName: username,
+  fullName: `Prénom ${username}`,
+  organismRole: 'INTERVENANT',
+  roles: [],
+  isArchived: false,
+  createdOn: T0,
+  modifiedOn: T0,
+  ...fields,
+})
+
+const ACCOUNTS = {
+  admin: account('admin', {
+    roles: ['canCreateClientFiles', 'canInteractWithClient', 'formsManager', 'statsProducer', 'usersManager'],
+  }),
+  intervenant: account('intervenant', { roles: ['canCreateClientFiles', 'canInteractWithClient'] }),
+  saisie: account('saisie', { organismRole: null }),
+  desactive: account('desactive', { isArchived: true }),
+}
+
+let ip = 0
+/** A distinct address per sign-in: the rate limit counts by IP. */
+const nextIp = () => `10.0.${Math.floor(++ip / 250)}.${(ip % 250) + 1}`
+
+const cookieOf = (response: LightMyRequestResponse) => response.cookies.find(({ name }) => name === SESSION_COOKIE)
+
+const seed = async (app: App) => {
+  await app.collections.userAccounts.insertMany(Object.values(ACCOUNTS))
+  await app.collections.blockedFiles.insertMany(
+    BLOCKED.map((clientId) => ({
+      _id: new ObjectId(),
+      userId: ACCOUNTS.intervenant._id,
+      clientId,
+      createdOn: T0,
+      modifiedOn: T0,
+    })),
+  )
+}
+
+const signIn = (app: App, username: string, password = 'ok') =>
+  app.inject({ method: 'POST', url: '/api/authenticate', payload: { username, password }, remoteAddress: nextIp() })
+
+/** Signs in and returns the session cookie's value. */
+const sessionOf = async (app: App, username: string) => {
+  const response = await signIn(app, username)
+  expect(response.statusCode).toBe(200)
+  return cookieOf(response)!.value
+}
+
+const withSession = (token: string, options: InjectOptions): InjectOptions => ({
+  ...options,
+  cookies: { [SESSION_COOKIE]: token },
+})
+
+/** Test routes behind the same session hook and guards as the API. */
+const addProbeRoutes = (app: App, config: ReturnType<typeof testConfig>) => {
+  const sessions = createSessions(config)
+  void app.register(
+    (scope, _options, done) => {
+      scope.addHook('onRequest', sessions.requireSession)
+      scope.get('/whoami', (request) => {
+        const { id, roles, permissions, blockedClientIds } = currentUser(request)
+        return { id, roles, permissions, blocked: [...blockedClientIds] }
+      })
+      scope.get('/accounts', { preHandler: requirePermission('accounts.manage') }, () => ({}))
+      void scope.register((module, _moduleOptions, moduleDone) => {
+        module.addHook(
+          'preHandler',
+          requirePermission({ read: 'clientFiles.readContent', write: 'clientFiles.access' }),
+        )
+        module.get('/files', () => ({}))
+        module.post('/files', () => ({}))
+        moduleDone()
+      })
+      scope.get<{ Params: { id: string } }>('/clients/:id', (request) => {
+        assertNotBlocked(currentUser(request), request.params.id)
+        return {}
+      })
+      done()
+    },
+    { prefix: '/probe' },
+  )
+}
+
+describe('auth', () => {
+  let app: App
+  const config = testConfig()
+
+  beforeAll(async () => {
+    app = buildApp(config)
+    addProbeRoutes(app, config)
+    await app.ready()
+    await seed(app)
+  })
+  afterAll(async () => {
+    await app.db.dropDatabase()
+    await app.close()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  /** Fakes `Date` only (jose, the recheck, the rate limit): Mongo's and Fastify's timers keep running. */
+  const setClock = (time: Date | number) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(time)
+  }
+
+  describe('POST /authenticate', () => {
+    it('signs in: session cookie, and the account without its hash, with its blocked files', async () => {
+      const response = await signIn(app, 'intervenant')
+
+      expect(response.statusCode).toBe(200)
+      const { intervenant } = ACCOUNTS
+      expect(response.json()).toEqual({
+        success: true,
+        user: {
+          id: intervenant._id.toHexString(),
+          username: 'intervenant',
+          firstName: 'Prénom',
+          lastName: 'intervenant',
+          organismRole: 'INTERVENANT',
+          roles: intervenant.roles,
+          isArchived: false,
+          createdOn: T0.toISOString(),
+          modifiedOn: T0.toISOString(),
+          blockedFiles: BLOCKED.map((id) => id.toHexString()),
+        },
+      })
+      expect(cookieOf(response)).toMatchObject({ httpOnly: true, sameSite: 'Strict', path: '/' })
+      expect(cookieOf(response)?.secure).toBeUndefined()
+    })
+
+    it('puts the account, its rights and blocked files in the token, ending SESSION_HOURS after the sign-in', async () => {
+      setClock(T0)
+      const claims = decodeJwt(await sessionOf(app, 'intervenant'))
+
+      expect(claims).toMatchObject({
+        sub: ACCOUNTS.intervenant._id.toHexString(),
+        username: 'intervenant',
+        firstName: 'Prénom',
+        lastName: 'intervenant',
+        organismRole: 'INTERVENANT',
+        roles: ACCOUNTS.intervenant.roles,
+        blockedFiles: BLOCKED.map((id) => id.toHexString()),
+        authAt: T0.getTime(),
+        iat: T0.getTime() / 1000,
+        exp: T0.getTime() / 1000 + 24 * 3600,
+      })
+    })
+
+    it('refuses a wrong password or an unknown username', async () => {
+      for (const response of [await signIn(app, 'admin', 'wrong'), await signIn(app, 'nobody')]) {
+        expect(response.statusCode).toBe(401)
+        expect(response.json()).toEqual({
+          message: 'Code utilisateur ou mot de passe invalide',
+          code: 'invalidCredentials',
+        })
+        expect(cookieOf(response)).toBeUndefined()
+      }
+    })
+
+    it('checks the password before the account state', async () => {
+      const wrong = await signIn(app, 'desactive', 'wrong')
+      expect(wrong.statusCode).toBe(401)
+      expect(wrong.json()).toMatchObject({ code: 'invalidCredentials' })
+
+      const right = await signIn(app, 'desactive')
+      expect(right.statusCode).toBe(401)
+      expect(right.json()).toEqual({ message: 'Le compte a été désactivé', code: 'accountDisabled' })
+      expect(cookieOf(right)).toBeUndefined()
+    })
+
+    it('answers a malformed body with a 400', async () => {
+      const response = await app.inject({ method: 'POST', url: '/api/authenticate', payload: { username: 'admin' } })
+      expect(response.statusCode).toBe(400)
+    })
+
+    it(`limits the sign-in attempts to ${SIGN_IN_RATE_LIMIT.max} a minute per IP`, async () => {
+      const attempt = () =>
+        app.inject({
+          method: 'POST',
+          url: '/api/authenticate',
+          payload: { username: 'admin', password: 'wrong' },
+          remoteAddress: '192.0.2.1',
+        })
+      for (let i = 0; i < SIGN_IN_RATE_LIMIT.max; i++) expect((await attempt()).statusCode).toBe(401)
+
+      const refused = await attempt()
+      expect(refused.statusCode).toBe(429)
+      expect(Object.keys(refused.json())).toEqual(['message'])
+      expect((await signIn(app, 'admin')).statusCode).toBe(200)
+    })
+  })
+
+  describe('session', () => {
+    it('answers 401 without a session on every API route but the sign-in', async () => {
+      for (const options of [
+        { method: 'GET', url: '/api/me' },
+        { method: 'POST', url: '/api/my-account/change-password', payload: {} },
+      ] satisfies InjectOptions[]) {
+        const response = await app.inject(options)
+        expect(response.statusCode).toBe(401)
+        expect(response.json()).toEqual({ message: 'Not authenticated' })
+      }
+    })
+
+    it('refuses a forged token and clears the cookie', async () => {
+      const token = await sessionOf(app, 'saisie')
+      const [header, payload] = token.split('.')
+      const forged = `${header}.${payload}.${'A'.repeat(43)}`
+
+      const response = await app.inject(withSession(forged, { method: 'GET', url: '/probe/whoami' }))
+
+      expect(response.statusCode).toBe(401)
+      expect(cookieOf(response)).toMatchObject({ value: '', path: '/', httpOnly: true, sameSite: 'Strict' })
+      expect(cookieOf(response)?.expires?.getTime()).toBe(0)
+    })
+
+    it('ends SESSION_HOURS after the sign-in', async () => {
+      setClock(T0)
+      const token = await sessionOf(app, 'saisie')
+
+      setClock(T0.getTime() + 24 * 60 * MINUTE + 1000)
+      const response = await app.inject(withSession(token, { method: 'GET', url: '/probe/whoami' }))
+
+      expect(response.statusCode).toBe(401)
+    })
+
+    it('trusts the token without reading the account for RECHECK_MINUTES', async () => {
+      setClock(T0)
+      const user = account('pas-encore-relu', { roles: ['canInteractWithClient'] })
+      await app.collections.userAccounts.insertOne(user)
+      const token = await sessionOf(app, user.username)
+      await app.collections.userAccounts.updateOne({ _id: user._id }, { $set: { roles: [], isArchived: true } })
+
+      setClock(T0.getTime() + 4 * MINUTE)
+      const response = await app.inject(withSession(token, { method: 'GET', url: '/probe/whoami' }))
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toMatchObject({
+        roles: ['canInteractWithClient'],
+        permissions: ['clientFiles.readContent'],
+      })
+      expect(cookieOf(response)).toBeUndefined()
+    })
+
+    it('reads the account again past RECHECK_MINUTES: current rights and blocked files, same session end', async () => {
+      setClock(T0)
+      const user = account('droits-changes', { roles: ['canInteractWithClient'] })
+      await app.collections.userAccounts.insertOne(user)
+      const token = await sessionOf(app, user.username)
+      const blocked = new ObjectId()
+      await app.collections.userAccounts.updateOne({ _id: user._id }, { $set: { roles: ['usersManager'] } })
+      await app.collections.blockedFiles.insertOne({
+        _id: new ObjectId(),
+        userId: user._id,
+        clientId: blocked,
+        createdOn: T0,
+        modifiedOn: T0,
+      })
+
+      setClock(T0.getTime() + 6 * MINUTE)
+      const response = await app.inject(withSession(token, { method: 'GET', url: '/probe/whoami' }))
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toMatchObject({
+        roles: ['usersManager'],
+        permissions: ['accounts.manage'],
+        blocked: [blocked.toHexString()],
+      })
+      const reissued = decodeJwt(cookieOf(response)!.value)
+      expect(reissued).toMatchObject({
+        roles: ['usersManager'],
+        blockedFiles: [blocked.toHexString()],
+        authAt: T0.getTime(),
+        iat: T0.getTime() / 1000 + 6 * 60,
+        exp: decodeJwt(token).exp,
+      })
+    })
+
+    it('ends the session of an archived account at the recheck', async () => {
+      setClock(T0)
+      const user = account('archive-plus-tard')
+      await app.collections.userAccounts.insertOne(user)
+      const token = await sessionOf(app, user.username)
+      await app.collections.userAccounts.updateOne({ _id: user._id }, { $set: { isArchived: true } })
+
+      setClock(T0.getTime() + 6 * MINUTE)
+      const response = await app.inject(withSession(token, { method: 'GET', url: '/probe/whoami' }))
+
+      expect(response.statusCode).toBe(401)
+      expect(response.json()).toEqual({ message: 'Not authenticated' })
+      expect(cookieOf(response)?.value).toBe('')
+    })
+  })
+
+  describe('GET /me', () => {
+    it('reads the account again, reissues the cookie and answers the user as the sign-in', async () => {
+      setClock(T0)
+      const token = await sessionOf(app, 'intervenant')
+
+      setClock(T0.getTime() + MINUTE)
+      const response = await app.inject(withSession(token, { method: 'GET', url: '/api/me' }))
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toEqual((await signIn(app, 'intervenant')).json())
+      expect(cookieOf(response)).toMatchObject({ httpOnly: true, sameSite: 'Strict', path: '/' })
+      expect(decodeJwt(cookieOf(response)!.value)).toMatchObject({ authAt: T0.getTime(), exp: decodeJwt(token).exp })
+    })
+
+    it('answers 401 for an account archived since the sign-in, even within RECHECK_MINUTES', async () => {
+      const user = account('archive-me')
+      await app.collections.userAccounts.insertOne(user)
+      const token = await sessionOf(app, user.username)
+      await app.collections.userAccounts.updateOne({ _id: user._id }, { $set: { isArchived: true } })
+
+      const response = await app.inject(withSession(token, { method: 'GET', url: '/api/me' }))
+
+      expect(response.statusCode).toBe(401)
+      expect(cookieOf(response)?.value).toBe('')
+    })
+  })
+
+  describe('DELETE /authenticate', () => {
+    it('clears the cookie, with or without a session', async () => {
+      const token = await sessionOf(app, 'saisie')
+      for (const options of [
+        withSession(token, { method: 'DELETE', url: '/api/authenticate' }),
+        { method: 'DELETE', url: '/api/authenticate' } satisfies InjectOptions,
+      ]) {
+        const response = await app.inject(options)
+        expect(response.statusCode).toBe(200)
+        expect(response.json()).toEqual({})
+        expect(cookieOf(response)).toMatchObject({ value: '', path: '/' })
+      }
+    })
+  })
+
+  describe('POST /my-account/change-password', () => {
+    const change = (token: string, payload: Record<string, unknown>) =>
+      app.inject(withSession(token, { method: 'POST', url: '/api/my-account/change-password', payload }))
+
+    it('refuses a wrong current password with invalidPassword', async () => {
+      const token = await sessionOf(app, 'saisie')
+
+      const response = await change(token, { oldPassword: 'wrong', newPassword: 'neuf', confirmPassword: 'neuf' })
+
+      expect(response.statusCode).toBe(400)
+      expect(response.json()).toEqual({ message: 'Mot de passe invalide', code: 'invalidPassword' })
+    })
+
+    it('refuses a confirmation that differs, as the mock', async () => {
+      const token = await sessionOf(app, 'saisie')
+
+      const response = await change(token, { oldPassword: 'ok', newPassword: 'neuf', confirmPassword: 'autre' })
+
+      expect(response.statusCode).toBe(400)
+      expect(response.json()).toEqual({
+        message: 'Given entity does not respect Schema',
+        errors: { confirmPassword: 'isEqualToField' },
+      })
+    })
+
+    it('changes the password (bcrypt, cost 8), keeps this session and ends the others at their recheck', async () => {
+      setClock(T0)
+      const user = account('change-mdp')
+      await app.collections.userAccounts.insertOne(user)
+      const current = await sessionOf(app, user.username)
+      const other = await sessionOf(app, user.username)
+
+      setClock(T0.getTime() + MINUTE)
+      const response = await change(current, { oldPassword: 'ok', newPassword: 'neuf', confirmPassword: 'neuf' })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toEqual({})
+      const stored = await app.collections.userAccounts.findOne({ _id: user._id })
+      expect(stored?.passwordHash).toMatch(/^\$2[ab]\$08\$/)
+      expect(await compare('neuf', stored!.passwordHash)).toBe(true)
+      expect(stored?.passwordChangedOn).toEqual(new Date(T0.getTime() + MINUTE))
+      const kept = cookieOf(response)!.value
+      expect(decodeJwt(kept)).toMatchObject({ authAt: T0.getTime() + MINUTE, exp: decodeJwt(current).exp })
+
+      // The other session goes on until its recheck (accepted limit), then ends.
+      setClock(T0.getTime() + 2 * MINUTE)
+      expect((await app.inject(withSession(other, { method: 'GET', url: '/probe/whoami' }))).statusCode).toBe(200)
+      setClock(T0.getTime() + 7 * MINUTE)
+      expect((await app.inject(withSession(other, { method: 'GET', url: '/probe/whoami' }))).statusCode).toBe(401)
+      const keptResponse = await app.inject(withSession(kept, { method: 'GET', url: '/probe/whoami' }))
+      expect(keptResponse.statusCode).toBe(200)
+      expect(cookieOf(keptResponse)).toBeDefined()
+
+      expect((await signIn(app, user.username, 'ok')).statusCode).toBe(401)
+      expect((await signIn(app, user.username, 'neuf')).statusCode).toBe(200)
+    })
+  })
+
+  describe('guards', () => {
+    it('requires a permission on a route', async () => {
+      const saisie = await sessionOf(app, 'saisie')
+      const admin = await sessionOf(app, 'admin')
+
+      const refused = await app.inject(withSession(saisie, { method: 'GET', url: '/probe/accounts' }))
+      expect(refused.statusCode).toBe(403)
+      expect(refused.json()).toEqual({ message: 'Access denied' })
+      expect((await app.inject(withSession(admin, { method: 'GET', url: '/probe/accounts' }))).statusCode).toBe(200)
+    })
+
+    it('requires the read permission on GET and the write permission on other methods', async () => {
+      const readOnly = account('lecture', { roles: ['canInteractWithClient'] })
+      await app.collections.userAccounts.insertOne(readOnly)
+      const token = await sessionOf(app, readOnly.username)
+
+      expect((await app.inject(withSession(token, { method: 'GET', url: '/probe/files' }))).statusCode).toBe(200)
+      expect((await app.inject(withSession(token, { method: 'POST', url: '/probe/files' }))).statusCode).toBe(403)
+      const saisie = await sessionOf(app, 'saisie')
+      expect((await app.inject(withSession(saisie, { method: 'GET', url: '/probe/files' }))).statusCode).toBe(403)
+    })
+
+    it('answers 403 on a resource tied to a blocked client file', async () => {
+      const token = await sessionOf(app, 'intervenant')
+
+      const blocked = await app.inject(
+        withSession(token, { method: 'GET', url: `/probe/clients/${BLOCKED[0].toHexString()}` }),
+      )
+      expect(blocked.statusCode).toBe(403)
+      expect(blocked.json()).toEqual({ message: 'access forbidden' })
+      const other = await app.inject(
+        withSession(token, { method: 'GET', url: `/probe/clients/${new ObjectId().toHexString()}` }),
+      )
+      expect(other.statusCode).toBe(200)
+    })
+  })
+})
+
+describe('auth with HTTPS_ONLY', () => {
+  const app = setupTestApp({ httpsOnly: true, trustProxy: true })
+
+  it('marks the session cookie Secure', async () => {
+    await app().collections.userAccounts.insertOne(ACCOUNTS.saisie)
+    const https = { 'x-forwarded-proto': 'https' }
+
+    const response = await app().inject({
+      method: 'POST',
+      url: '/api/authenticate',
+      headers: https,
+      payload: { username: 'saisie', password: 'ok' },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(cookieOf(response)).toMatchObject({ secure: true, httpOnly: true, sameSite: 'Strict', path: '/' })
+    const signOut = await app().inject({ method: 'DELETE', url: '/api/authenticate', headers: https })
+    expect(cookieOf(signOut)).toMatchObject({ value: '', secure: true })
+  })
+})
+
+describe('blocked files helpers', () => {
+  const app = setupTestApp()
+  const user = {
+    id: '',
+    _id: new ObjectId(),
+    username: 'u',
+    firstName: '',
+    lastName: '',
+    organismRole: null,
+    roles: [],
+    permissions: [],
+    blockedClientIds: new Set(BLOCKED.map((id) => id.toHexString())),
+  }
+
+  it('leaves blocked client files out of a batch', () => {
+    const free = new ObjectId()
+    expect(withoutBlocked(user, [BLOCKED[0], free])).toEqual([free])
+    expect(withoutBlocked(user, [BLOCKED[1].toHexString(), free.toHexString()])).toEqual([free.toHexString()])
+  })
+
+  it('filters a list on both stored forms of a client id', async () => {
+    const documents = app().db.collection<{ _id: ObjectId; clientId: ObjectId | string | null }>('Filtered')
+    const free = new ObjectId()
+    await documents.insertMany([
+      { _id: new ObjectId(), clientId: BLOCKED[0] },
+      { _id: new ObjectId(), clientId: BLOCKED[1].toHexString() },
+      { _id: new ObjectId(), clientId: free },
+      { _id: new ObjectId(), clientId: null },
+    ])
+
+    const kept = await documents.find(notBlocked(user)).toArray()
+
+    expect(kept.map(({ clientId }) => clientId)).toEqual([free, null])
+    expect(notBlocked({ ...user, blockedClientIds: new Set() })).toEqual({})
+  })
+})

@@ -3,6 +3,7 @@ import { login as loginApi, logout as logoutApi, type Credentials } from '@src/a
 import { AuthContext, type AuthContextValue } from '@src/contexts/auth-context'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCurrentUserRefresh } from './AuthProvider-hooks'
 
 const SESSION_STORAGE_KEY = 'keeptrack.session'
 
@@ -33,6 +34,14 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
     queryClient.clear()
     setUser(null)
   }, [queryClient])
+
+  // Only while the same user is signed in: a sign-out (or another sign-in) during the call wins.
+  const refreshUser = useCallback((refreshed: User) => {
+    if (readSession()?.id !== refreshed.id) return
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(refreshed))
+    setUser(refreshed)
+  }, [])
+  useCurrentUserRefresh(user, refreshUser)
 
   const value = useMemo<AuthContextValue>(() => ({ user, login, logout }), [user, login, logout])
   return <AuthContext value={value}>{children}</AuthContext>

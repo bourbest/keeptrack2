@@ -99,6 +99,35 @@ test.describe('Connexion avec une session', () => {
   })
 })
 
+test.describe('Session au démarrage', () => {
+  test('met à jour les droits gardés depuis la connexion', async ({ page, pageApplication }) => {
+    // The stored user has lost its permissions; the server still grants them all to admin.
+    await page.addInitScript(() => {
+      const session = JSON.parse(localStorage.getItem('keeptrack.session') ?? '{}') as Record<string, unknown>
+      localStorage.setItem('keeptrack.session', JSON.stringify({ ...session, permissions: [] }))
+    })
+
+    await pageApplication.ouvrir()
+    await pageApplication.navigation.ouvrir()
+
+    await expect(pageApplication.navigation.lien('Comptes')).toBeVisible()
+  })
+
+  test('demande le mot de passe si la session a expiré entre-temps', async ({
+    page,
+    pageApplication,
+    dialogueReconnexion,
+  }) => {
+    await page.addInitScript(() => localStorage.setItem('keeptrack.mock-session', JSON.stringify({ userId: null })))
+
+    await pageApplication.ouvrir()
+    await dialogueReconnexion.seReconnecter(MOT_DE_PASSE)
+
+    await expect(dialogueReconnexion.dialogue).toBeHidden()
+    await expect(pageApplication.titre).toHaveText('Tableau de bord')
+  })
+})
+
 test.describe('Expiration de la session', () => {
   test.beforeEach(async ({ pageApplication }) => {
     await pageApplication.ouvrir()

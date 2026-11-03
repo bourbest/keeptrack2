@@ -1,5 +1,4 @@
 import { HttpError } from '@src/errors/http-error'
-import { CSRF_HEADER, getCsrfToken } from './csrf'
 import { withSession } from './session'
 
 const BASE_URL = import.meta.env.VITE_API_URL
@@ -38,12 +37,6 @@ const buildUrl = (path: string, { query = {}, fromServerRoot }: RequestOptions =
   return url
 }
 
-// The server reads the CSRF token on every method but GET.
-const csrfHeaders = (method: Method): Record<string, string> => {
-  const token = method === 'GET' ? null : getCsrfToken()
-  return token ? { [CSRF_HEADER]: token } : {}
-}
-
 const parseText = (text: string, contentType: string | null): unknown => {
   if (!text) return undefined
   return contentType?.includes('json') ? JSON.parse(text) : text
@@ -70,8 +63,9 @@ const fetchResponse = async (method: Method, path: string, body: unknown, option
   try {
     response = await fetch(buildUrl(path, options), {
       method,
+      // The session cookie (httpOnly, SameSite=Strict, same origin): no other credential to send.
       credentials: 'include',
-      headers: { ...csrfHeaders(method), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     })
@@ -103,7 +97,6 @@ const putFile = <T>(path: string, file: File, { onProgress, signal }: UploadOpti
     const xhr = new XMLHttpRequest()
     xhr.open('PUT', buildUrl(path))
     xhr.withCredentials = true
-    for (const [name, value] of Object.entries(csrfHeaders('PUT'))) xhr.setRequestHeader(name, value)
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress?.(event.loaded / event.total)
