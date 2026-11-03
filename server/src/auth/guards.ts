@@ -26,9 +26,10 @@ const READ_METHODS = new Set(['GET', 'HEAD'])
 export type PermissionRule = Permission | { read?: Permission; write?: Permission }
 
 /**
- * `preHandler` hook answering 403 without the permission: on a route (`{ preHandler: requirePermission('…') }`) or on
- * a module's scope (`scope.addHook('preHandler', requirePermission({ write: 'formTemplates.manage' }))`). A read is a
- * GET or a HEAD; any other method is a write.
+ * `preValidation` hook answering 403 without the permission, before the request is validated (a refused request never
+ * learns what its body lacks): on a route (`{ preValidation: requirePermission('…') }`) or on a module's scope
+ * (`scope.addHook('preValidation', requirePermission({ write: 'formTemplates.manage' }))`). A read is a GET or a HEAD;
+ * any other method is a write.
  */
 export const requirePermission =
   (rule: PermissionRule) => (request: FastifyRequest, _reply: FastifyReply, done: HookHandlerDoneFunction) => {

@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { authRoutes } from './auth/routes'
 import type { Sessions } from './auth/session'
 import type { Config } from './config'
+import { listOptionRoutes } from './list-options/routes'
 
 /**
  * The API's routes, registered under `API_PREFIX`: every one needs a session (401 otherwise) but those declared
@@ -10,4 +11,5 @@ import type { Config } from './config'
 export const apiRoutes = (config: Config, sessions: Sessions) => async (api: FastifyInstance) => {
   api.addHook('onRequest', sessions.requireSession)
   await api.register(authRoutes(sessions, { signInRateLimit: config.signInRateLimit }))
+  await api.register(listOptionRoutes)
 }
