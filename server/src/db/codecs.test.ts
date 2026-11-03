@@ -1,5 +1,5 @@
 import { ObjectId, type Document } from 'mongodb'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { setupTestDb } from '../testing/test-app'
 import { codecs } from './codecs'
 import { FR_COLLATION } from './mongo'
@@ -53,6 +53,36 @@ describe('codecs', () => {
     expect(codecs.clientFiles.fromDb(raw as never)).toEqual(entity)
   })
 
+  it('ClientDocument: clientId an ObjectId for a MANDATORY template only, as received otherwise', async () => {
+    const base = {
+      formId: id(),
+      ownerId: id(),
+      authorName: 'Ann Lee',
+      authorRole: 'INTER',
+      status: 'COMPLETE' as const,
+      documentDate: ON,
+      values: {},
+      isArchived: false,
+      ...timestamps,
+    }
+    const linked = { ...base, id: id(), clientId: id() }
+    const rawLinked = await store('ClientDocument', codecs.clientDocuments.toDb(linked, { clientLink: 'MANDATORY' }))
+    expect(rawLinked.clientId).toBeInstanceOf(ObjectId)
+    expect(codecs.clientDocuments.fromDb(rawLinked as never)).toEqual(linked)
+
+    const unlinked = { ...base, id: id(), clientId: id() }
+    const rawUnlinked = await store('ClientDocument', codecs.clientDocuments.toDb(unlinked, { clientLink: 'NO_LINK' }))
+    expect(typeof rawUnlinked.clientId).toBe('string')
+    expect(codecs.clientDocuments.fromDb(rawUnlinked as never)).toEqual(unlinked)
+
+    const { clientId: _, ...withoutClient } = { ...base, id: id(), clientId: null }
+    const rawWithout = await store(
+      'ClientDocument',
+      codecs.clientDocuments.toDb(withoutClient, { clientLink: 'NO_LINK' }),
+    )
+    expect(rawWithout).not.toHaveProperty('clientId')
+  })
+
   it('ClientDocument: ids, dates and null client', async () => {
     const entity = {
       id: id(),
@@ -67,7 +97,7 @@ describe('codecs', () => {
       isArchived: false,
       ...timestamps,
     }
-    const raw = await store('ClientDocument', codecs.clientDocuments.toDb(entity))
+    const raw = await store('ClientDocument', codecs.clientDocuments.toDb(entity, { clientLink: 'MANDATORY' }))
     expect(typesOf(raw)).toEqual({
       _id: 'ObjectId',
       formId: 'ObjectId',
@@ -96,6 +126,9 @@ describe('codecs', () => {
       isArchived: false,
       ...timestamps,
     }
+    // toDb does not produce passwordHash: an insert without it does not compile.
+    expectTypeOf(codecs.userAccounts.toDb(entity)).not.toHaveProperty('passwordHash')
+    expectTypeOf(codecs.userAccounts.toDb(entity)).toHaveProperty('fullName')
     const raw = await store('UserAccount', { ...codecs.userAccounts.toDb(entity), passwordHash: '$2a$08$hash' })
     expect(typesOf(raw)).toMatchObject({ _id: 'ObjectId', fullName: 'string', createdOn: 'Date', roles: 'object' })
     expect(codecs.userAccounts.fromDb(raw as never)).toEqual(entity)
@@ -215,13 +248,22 @@ describe('codecs', () => {
     expect(codecs.dbRevisions.fromDb(rawRevision as never)).toEqual(revision)
   })
 
-  it('converts a patch for $set: only the given fields, fullName when both names are given', () => {
-    expect(codecs.clientDocuments.toDb({ clientId: id(), modifiedOn: ON })).toEqual({
+  it('converts a patch for $set: only the given fields, fullName with both names', () => {
+    expect(codecs.clientDocuments.toDb({ clientId: id(), modifiedOn: ON }, { clientLink: 'MANDATORY' })).toEqual({
       clientId: expect.any(ObjectId) as ObjectId,
       modifiedOn: new Date(ON),
     })
-    expect(codecs.clientFiles.toDb({ firstName: 'Ann' })).toEqual({ firstName: 'Ann' })
-    expect(codecs.clientFiles.toDb({ firstName: 'Ann', lastName: 'Lee' })).toMatchObject({ fullName: 'Ann Lee' })
+    expect(codecs.clientFiles.toDb({ isArchived: true })).toEqual({ isArchived: true })
+    expect(codecs.clientFiles.toDb({ firstName: 'Ann', lastName: 'Lee' })).toEqual({
+      firstName: 'Ann',
+      lastName: 'Lee',
+      fullName: 'Ann Lee',
+    })
+  })
+
+  it('refuses to write one name without the other: fullName would go stale', () => {
+    expect(() => codecs.clientFiles.toDb({ firstName: 'Ann' })).toThrow(/firstName and lastName together/)
+    expect(() => codecs.userAccounts.toDb({ lastName: 'Lee' })).toThrow(/firstName and lastName together/)
   })
 
   it('finds and sorts names with the fr collation: case ignored, accents told apart', async () => {

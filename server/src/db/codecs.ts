@@ -16,31 +16,45 @@ import { type Entity, toDate, toObjectId, toWire } from './convert'
 
 type Field<Doc> = Exclude<keyof Doc & string, '_id'>
 
-interface CodecFields<Doc, Hidden> {
+/** `Omit` that keeps the known fields of a type with an index signature (`ClientFileDoc`). */
+type Without<T, K extends PropertyKey> = { [P in keyof T as P extends K ? never : P]: T[P] }
+
+interface CodecFields<Doc, Hidden, Derived> {
   /** Stored as ObjectId (null stays null). */
   objectIds?: readonly Field<Doc>[]
   /** Stored as Date (null stays null). */
   dates?: readonly Field<Doc>[]
   /** Stored, never sent. */
   hidden?: readonly Hidden[]
-  /** Derived fields, recomputed on write from what is written. */
-  derive?: (doc: Record<string, unknown>) => Record<string, unknown>
+  /** Hidden fields recomputed on write from what is written. */
+  derive?: { fields: readonly Derived[]; compute: (doc: Record<string, unknown>) => Record<string, unknown> }
 }
 
-export interface Codec<Doc, Hidden extends PropertyKey> {
+/**
+ * What `toDb` produces: the stored document, but for the hidden fields that are not derived (`passwordHash`), which
+ * the caller adds itself.
+ */
+export type Stored<Doc, Hidden extends PropertyKey, Derived extends PropertyKey> = Without<
+  Doc,
+  Exclude<Hidden, Derived>
+>
+
+export interface Codec<Doc, Hidden extends PropertyKey, Derived extends PropertyKey> {
   /** A stored document on the wire. */
   fromDb: (doc: Doc) => Entity<Doc, Hidden>
   /** A whole entity (insert) or some of its fields (`$set`) as stored; `id` becomes `_id`. */
   toDb: {
-    (entity: Entity<Doc, Hidden>): Doc
-    (patch: Partial<Entity<Doc, Hidden>>): Partial<Doc>
+    (entity: Entity<Doc, Hidden>): Stored<Doc, Hidden, Derived>
+    (patch: Partial<Entity<Doc, Hidden>>): Partial<Stored<Doc, Hidden, Derived>>
   }
 }
 
-/** `codecFor<Doc>()({ … })`: the conversions of one collection (curried so `Hidden` is inferred). */
+/** `codecFor<Doc>()({ … })`: the conversions of one collection (curried so `Hidden` and `Derived` are inferred). */
 export const codecFor =
   <Doc extends { _id: unknown }>() =>
-  <const Hidden extends Field<Doc> = never>(fields: CodecFields<Doc, Hidden>): Codec<Doc, Hidden> => {
+  <const Hidden extends Field<Doc> = never, const Derived extends Hidden = never>(
+    fields: CodecFields<Doc, Hidden, Derived>,
+  ): Codec<Doc, Hidden, Derived> => {
     const { objectIds = [], dates = [], hidden = [], derive } = fields
     const fromDb = (doc: Doc) => {
       const { _id, ...rest } = toWire(doc as Record<string, unknown>)
@@ -53,18 +67,56 @@ export const codecFor =
         id === undefined ? rest : { _id: typeof id === 'string' ? toObjectId(id) : id, ...rest }
       for (const field of objectIds) if (doc[field] != null) doc[field] = toObjectId(doc[field])
       for (const field of dates) if (doc[field] != null) doc[field] = toDate(doc[field])
-      return derive ? { ...doc, ...derive(doc) } : doc
+      return derive ? { ...doc, ...derive.compute(doc) } : doc
     }
-    return { fromDb, toDb: toDb as Codec<Doc, Hidden>['toDb'] }
+    return { fromDb, toDb: toDb as Codec<Doc, Hidden, Derived>['toDb'] }
   }
 
-/** `fullName` (name search, `fr` collation) follows the names, when both are written. */
-const fullName = (doc: Record<string, unknown>) =>
-  typeof doc.firstName === 'string' && typeof doc.lastName === 'string'
-    ? { fullName: `${doc.firstName} ${doc.lastName}` }
-    : {}
+/**
+ * `fullName` (name search, `fr` collation) follows the names: writing only one of them would leave it stale, a
+ * programming error.
+ */
+const fullName = {
+  fields: ['fullName'] as const,
+  compute: (doc: Record<string, unknown>) => {
+    const { firstName, lastName } = doc
+    if (firstName === undefined && lastName === undefined) return {}
+    if (typeof firstName !== 'string' || typeof lastName !== 'string') {
+      throw new Error('fullName: write firstName and lastName together')
+    }
+    return { fullName: `${firstName} ${lastName}` }
+  },
+}
 
 const TIMESTAMPS = ['createdOn', 'modifiedOn'] as const
+
+const clientDocumentFields = codecFor<ClientDocumentDoc>()({
+  objectIds: ['formId', 'ownerId', 'intervenantId'],
+  dates: [...TIMESTAMPS, 'documentDate'],
+})
+
+/** The template a document is written for: its `clientLink` decides how `clientId` is stored. */
+interface DocumentTemplate {
+  clientLink: FormTemplateDoc['clientLink']
+}
+
+type ClientDocumentStored = Stored<ClientDocumentDoc, never, never>
+
+/**
+ * `ClientDocument`: as the old server, `clientId` is stored as an ObjectId only for a `MANDATORY` template, as received
+ * (string, null) otherwise. `toDb` therefore needs the document's template.
+ */
+const clientDocuments = {
+  fromDb: clientDocumentFields.fromDb,
+  toDb: ((entity: Partial<Entity<ClientDocumentDoc>>, { clientLink }: DocumentTemplate) => {
+    const doc = clientDocumentFields.toDb(entity)
+    if (clientLink === 'MANDATORY' && doc.clientId != null) doc.clientId = toObjectId(doc.clientId)
+    return doc
+  }) as {
+    (entity: Entity<ClientDocumentDoc>, template: DocumentTemplate): ClientDocumentStored
+    (patch: Partial<Entity<ClientDocumentDoc>>, template: DocumentTemplate): Partial<ClientDocumentStored>
+  },
+}
 
 /**
  * Per collection, the fields the old server stored as ObjectId or Date. Template values (`ClientDocument.values`, the
@@ -76,10 +128,7 @@ export const codecs = {
     hidden: ['fullName'],
     derive: fullName,
   }),
-  clientDocuments: codecFor<ClientDocumentDoc>()({
-    objectIds: ['formId', 'clientId', 'ownerId', 'intervenantId'],
-    dates: [...TIMESTAMPS, 'documentDate'],
-  }),
+  clientDocuments,
   userAccounts: codecFor<UserAccountDoc>()({
     dates: [...TIMESTAMPS, 'passwordChangedOn'],
     hidden: ['passwordHash', 'fullName'],

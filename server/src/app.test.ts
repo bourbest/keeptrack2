@@ -181,6 +181,10 @@ describe('STATIC_DIR', () => {
     ['GET', '/api/unknown'],
     ['GET', '/api'],
     ['GET', '/public/uploaded-files/abc/def/x.pdf'],
+    ['GET', '/assets/index-stale99.js'],
+    ['GET', '/assets/unknown'],
+    ['GET', '/missing-icon.png'],
+    ['GET', '/locales/de/translation.json'],
     ['POST', '/clients'],
   ] as const)('answers %s %s with a JSON 404', async (method, url) => {
     const response = await app().inject({ method, url })

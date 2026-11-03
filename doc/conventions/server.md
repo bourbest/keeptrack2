@@ -33,7 +33,7 @@
 - One body: `{ message, code?, errors? }`, never a `stack`. `code` only for a refusal the frontend translates.
 - Throw `badRequest(message, { code, errors })`, `forbidden()`, `notFound()` or `new HttpError(status, …)`. `ValidationError` from `shared/` → 400 with its `errors`; a zod schema failure → 400, `errors` by path (`{ 'tags.0': 'invalid_type' }`); a duplicate key → 400 `duplicateKey`; anything else → 500 `Internal server error`, logged with its stack.
 - Unknown route under `/api` (and any non-GET outside it): JSON 404 `{ message: 'Not found' }`.
-- Logs: `request.log` / `app.log` (pino), one line per request; never `console.*` in `src/`.
+- Logs: `request.log` / `app.log` (pino), one line per request; never `console.*` in `src/`, but for `main.ts`'s `console.error` of a startup failure (an invalid config is reported before the logger exists).
 
 ### Mongo
 
@@ -41,7 +41,8 @@
 - The schema is production's (`db/collections.ts`): same collections, fields and BSON types. Add a field, never retype one; a legacy field stays optional in the type.
 - **Reading**: `codecs.<collection>.fromDb(doc)`: `_id` → `id`, every ObjectId / Date → string, at any depth (as the old `res.json`); hidden fields (`passwordHash`, `fullName`) left out; unknown fields kept.
 - **Writing**: `codecs.<collection>.toDb(entity | patch)`: `id` → `_id`, the declared ObjectId / Date fields converted, anything else stored as is. Template values first through `valuesToDb(template.fields, values)` (`date` fields → `Date`). Updates are `$set` of the permitted fields only, never a `replaceOne` of a body.
-- `fullName` (`ClientFile`, `UserAccount`) is recomputed by `toDb` when both names are written: write both.
+- `fullName` (`ClientFile`, `UserAccount`) is recomputed by `toDb` from both names: writing one name without the other throws (a stale `fullName` is a programming error). `toDb` never produces a hidden field that is not derived: the caller adds `passwordHash` itself.
+- `ClientDocument.clientId`: an ObjectId only for a `MANDATORY` template, as received (string, null, absent) otherwise, as the old server; `codecs.clientDocuments.toDb(entity, template)` takes the template's `clientLink`. A filter on it matches both forms (`$in: [objectId, hexString]`).
 - Name searches and sorts with `FR_COLLATION` (`fr`, strength 2: case ignored, accents not).
 
 ### Tests

@@ -24,7 +24,7 @@ export class HttpError extends Error {
   }
 }
 
-// Same messages as the old server (and the mock).
+// Same messages as the mock.
 export const badRequest = (message: string, details?: Omit<ErrorBody, 'message'>) =>
   new HttpError(400, message, details)
 export const forbidden = () => new HttpError(403, 'Access denied')

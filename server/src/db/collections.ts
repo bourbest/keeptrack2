@@ -40,7 +40,12 @@ export type DocumentStatus = 'DRAFT' | 'COMPLETE'
 export interface ClientDocumentDoc extends Timestamps, Author {
   _id: ObjectId
   formId: ObjectId
-  clientId: ObjectId | null
+  /**
+   * An ObjectId only when the template is `clientLink: 'MANDATORY'`: for any other template the old server stored the
+   * value as received (`buildSchemaForDocument` did not declare it, sapin kept it untouched): a string, null or nothing.
+   * A filter on `clientId` must match both forms (`$in: [objectId, hexString]`).
+   */
+  clientId?: ObjectId | string | null
   status: DocumentStatus
   documentDate: Date
   values: Record<string, unknown>
