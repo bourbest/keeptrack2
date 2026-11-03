@@ -73,7 +73,7 @@ export default defineConfig({
     'import-x/core-modules': ['virtual:msw'],
   },
   // spikes/ holds throwaway prototypes.
-  ignorePatterns: ['dist', 'spikes/**'],
+  ignorePatterns: ['dist', 'spikes/**', '.claude/worktrees/**'],
   rules: {
     // @eslint/js recommended
     'constructor-super': 'error',
