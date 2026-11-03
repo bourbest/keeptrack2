@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify'
+import { accountRoutes } from './accounts/routes'
 import { authRoutes } from './auth/routes'
 import type { Sessions } from './auth/session'
+import { blockedFileRoutes } from './blocked-files/routes'
 import type { Config } from './config'
 import { listOptionRoutes } from './list-options/routes'
 
@@ -12,4 +14,6 @@ export const apiRoutes = (config: Config, sessions: Sessions) => async (api: Fas
   api.addHook('onRequest', sessions.requireSession)
   await api.register(authRoutes(sessions, { signInRateLimit: config.signInRateLimit }))
   await api.register(listOptionRoutes)
+  await api.register(accountRoutes(sessions))
+  await api.register(blockedFileRoutes)
 }

@@ -1,4 +1,4 @@
-import { compare, hash, hashSync } from 'bcryptjs'
+import { compare, hashSync } from 'bcryptjs'
 import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
@@ -6,10 +6,8 @@ import { codecs } from '../db/codecs'
 import type { UserAccountDoc } from '../db/collections'
 import { badRequest, HttpError } from '../errors'
 import { currentUser } from './guards'
+import { BCRYPT_COST, passwordFields } from './passwords'
 import type { Sessions } from './session'
-
-/** Same cost as the old server: its hashes stay valid, and it reads ours. */
-const BCRYPT_COST = 8
 
 /** Compared when the username is unknown, so the answer takes as long as a wrong password. */
 const UNKNOWN_USER_HASH = hashSync('no such account', BCRYPT_COST)
@@ -83,10 +81,9 @@ export const authRoutes =
         throw badRequest('Mot de passe invalide', { code: 'invalidPassword' })
       }
 
-      const passwordChangedOn = new Date()
-      const passwordHash = await hash(newPassword, BCRYPT_COST)
-      await accounts.updateOne({ _id: account._id }, { $set: { passwordHash, passwordChangedOn } })
-      await sessions.keepAfterPasswordChange(request, reply, account, passwordChangedOn)
+      const changed = await passwordFields(newPassword)
+      await accounts.updateOne({ _id: account._id }, { $set: changed })
+      await sessions.keepAfterPasswordChange(request, reply, account, changed.passwordChangedOn)
       return {}
     })
 
