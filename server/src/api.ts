@@ -3,6 +3,7 @@ import { accountRoutes } from './accounts/routes'
 import { authRoutes } from './auth/routes'
 import type { Sessions } from './auth/session'
 import { blockedFileRoutes } from './blocked-files/routes'
+import { clientLinkRoutes } from './client-links/routes'
 import { clientRoutes } from './clients/routes'
 import type { Config } from './config'
 import { formShortcutRoutes } from './form-shortcuts/routes'
@@ -22,4 +23,5 @@ export const apiRoutes = (config: Config, sessions: Sessions) => async (api: Fas
   await api.register(formTemplateRoutes)
   await api.register(formShortcutRoutes)
   await api.register(clientRoutes({ uploadRoot: config.uploadRoot }))
+  await api.register(clientLinkRoutes)
 }
