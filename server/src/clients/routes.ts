@@ -13,7 +13,7 @@ import {
 } from '../auth/guards'
 import { codecs } from '../db/codecs'
 import type { ClientFileDoc, Collections } from '../db/collections'
-import { valuesToDb } from '../db/convert'
+import { isStorableKey, valuesToDb } from '../db/convert'
 import { badRequest, notFound } from '../errors'
 import { archivedFilter, findPage, idsFromBody, pageOptions, setArchived, startsWith, zBooleanParam } from '../lists'
 import { sanitizeRichTextValues } from '../sanitize-html'
@@ -45,9 +45,6 @@ const NOT_VALUES = new Set([
   'clientType',
   'fullName',
 ])
-
-/** A field name Mongo would read as an operator or a path. */
-const isStorableKey = (key: string) => !key.startsWith('$') && !key.includes('.')
 
 /**
  * The client form's values of a body, validated against the form first (`shared/`, as the mock: 400 by field), its

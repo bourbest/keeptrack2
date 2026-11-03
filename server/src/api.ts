@@ -6,9 +6,11 @@ import { blockedFileRoutes } from './blocked-files/routes'
 import { clientLinkRoutes } from './client-links/routes'
 import { clientRoutes } from './clients/routes'
 import type { Config } from './config'
+import { documentRoutes } from './documents/routes'
 import { formShortcutRoutes } from './form-shortcuts/routes'
 import { formTemplateRoutes } from './form-templates/routes'
 import { listOptionRoutes } from './list-options/routes'
+import { notificationRoutes } from './notifications/routes'
 import { subscriptionRoutes } from './subscriptions/routes'
 
 /**
@@ -26,4 +28,6 @@ export const apiRoutes = (config: Config, sessions: Sessions) => async (api: Fas
   await api.register(clientRoutes({ uploadRoot: config.uploadRoot }))
   await api.register(clientLinkRoutes)
   await api.register(subscriptionRoutes)
+  await api.register(documentRoutes)
+  await api.register(notificationRoutes)
 }

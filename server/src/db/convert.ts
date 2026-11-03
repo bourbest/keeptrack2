@@ -42,6 +42,18 @@ export const idForms = (ids: readonly ObjectId[]): (ObjectId | string)[] => [
   ...ids.map((id) => id.toHexString()),
 ]
 
+/**
+ * An id stored in either form (`ClientDocument.clientId`: an ObjectId or, for a template that is not `MANDATORY`, a hex
+ * string) as an `ObjectId`; null for anything else (null, absent, not an id).
+ */
+export const objectIdOf = (value: unknown): ObjectId | null => {
+  if (value instanceof ObjectId) return value
+  return isObjectIdString(value) ? new ObjectId(value) : null
+}
+
+/** A field name a stored document may take from a body: Mongo would read `$…` as an operator, `a.b` as a path. */
+export const isStorableKey = (key: string) => !key.startsWith('$') && !key.includes('.')
+
 /** What a stored value becomes on the wire. */
 export type Wire<T> = T extends ObjectId
   ? string

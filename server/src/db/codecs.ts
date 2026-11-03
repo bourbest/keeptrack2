@@ -108,13 +108,13 @@ type ClientDocumentStored = Stored<ClientDocumentDoc, never, never>
  */
 const clientDocuments = {
   fromDb: clientDocumentFields.fromDb,
-  toDb: ((entity: Partial<Entity<ClientDocumentDoc>>, { clientLink }: DocumentTemplate) => {
+  toDb: ((entity: Partial<Writable<ClientDocumentDoc>>, { clientLink }: DocumentTemplate) => {
     const doc = clientDocumentFields.toDb(entity)
     if (clientLink === 'MANDATORY' && doc.clientId != null) doc.clientId = toObjectId(doc.clientId)
     return doc
   }) as {
-    (entity: Entity<ClientDocumentDoc>, template: DocumentTemplate): ClientDocumentStored
-    (patch: Partial<Entity<ClientDocumentDoc>>, template: DocumentTemplate): Partial<ClientDocumentStored>
+    (entity: Writable<ClientDocumentDoc>, template: DocumentTemplate): ClientDocumentStored
+    (patch: Partial<Writable<ClientDocumentDoc>>, template: DocumentTemplate): Partial<ClientDocumentStored>
   },
 }
 

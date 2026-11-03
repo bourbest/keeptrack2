@@ -1,8 +1,8 @@
 import { getPath, setPath, type StoredNode } from '@keeptrack/shared/document-validation'
 import sanitize from 'sanitize-html'
 
-// Stored HTML (paragraph labels of a template; rich text values of a client file and, 12.7, of a document) is
-// sanitized on write. The frontend sanitizes again on display (`src/form-engine/sanitize-html.ts`, DOMPurify's
+// Stored HTML (paragraph labels of a template; rich text values of a client file and of a document) is sanitized on
+// write. The frontend sanitizes again on display (`src/form-engine/sanitize-html.ts`, DOMPurify's
 // defaults): the same idea, an allowlist of plain formatting. What the editors write is kept: Quill's `ql-indent-N`
 // classes, links, lists, line breaks.
 
