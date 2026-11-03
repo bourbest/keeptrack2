@@ -9,6 +9,7 @@ import type { Config } from './config'
 import { formShortcutRoutes } from './form-shortcuts/routes'
 import { formTemplateRoutes } from './form-templates/routes'
 import { listOptionRoutes } from './list-options/routes'
+import { subscriptionRoutes } from './subscriptions/routes'
 
 /**
  * The API's routes, registered under `API_PREFIX`: every one needs a session (401 otherwise) but those declared
@@ -24,4 +25,5 @@ export const apiRoutes = (config: Config, sessions: Sessions) => async (api: Fas
   await api.register(formShortcutRoutes)
   await api.register(clientRoutes({ uploadRoot: config.uploadRoot }))
   await api.register(clientLinkRoutes)
+  await api.register(subscriptionRoutes)
 }
