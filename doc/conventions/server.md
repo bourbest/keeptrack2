@@ -6,25 +6,25 @@
 
 ### Layout
 
-| Path                   | Holds                                                                                                                       |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.ts`          | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else                                     |
-| `src/app.ts`           | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes                        |
-| `src/api.ts`           | `apiRoutes(config, sessions)`: the `/api` scope, its session hook, every domain module registered in it                     |
-| `src/auth/`            | `session.ts` (JWT cookie, recheck, `requireSession`), `guards.ts` (permissions, blocked files), `passwords.ts`              |
-| `src/config.ts`        | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`                           |
-| `src/errors.ts`        | `HttpError` and its helpers, the error handler, the JSON 404                                                                |
-| `src/lists.ts`         | Lists and batches: `pageOptions`, `findPage`, `archivedFilter`, `startsWith`, `zBooleanParam`, `idsFromBody`, `setArchived` |
-| `src/schemas.ts`       | Route schemas shared by the modules: `idParams`, `requiredText`                                                             |
-| `src/sanitize-html.ts` | `sanitizeHtml`: stored HTML (paragraph labels, rich text values) on write                                                   |
-| `src/static.ts`        | `STATIC_DIR` and the SPA fallback                                                                                           |
-| `src/db/`              | `collections.ts` (stored types, `collectionsOf`), `convert.ts`, `codecs.ts`, `mongo.ts`                                     |
-| `src/<domain>/`        | One module per domain (`accounts/`, `blocked-files/`, `form-templates/`, `clients/`…): `routes.ts` and its test, rules      |
-| `src/notifications/`   | `notify.ts`: `notifyFollowers` (notifications created by a change), `deleteNotificationsOf` (with their target)             |
-| `src/uploaded-files/`  | `storage.ts`: `uploadedFilePath(uploadRoot, uri)` (`null` outside `UPLOAD_ROOT`), `removeUploadedFile` (`ENOENT` ignored)   |
-| `src/testing/`         | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`, `testAccounts`, `signIn`, `testClientForm`, `testClient`) |
-| `src/initdb/`          | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)                       |
-| `scripts/dev.ts`       | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode                               |
+| Path                   | Holds                                                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`          | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else                                       |
+| `src/app.ts`           | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes                          |
+| `src/api.ts`           | `apiRoutes(config, sessions)`: the `/api` scope, its session hook, every domain module registered in it                       |
+| `src/auth/`            | `session.ts` (JWT cookie, recheck, `requireSession`), `guards.ts` (permissions, blocked files), `passwords.ts`                |
+| `src/config.ts`        | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`                             |
+| `src/errors.ts`        | `HttpError` and its helpers, the error handler, the JSON 404                                                                  |
+| `src/lists.ts`         | Lists and batches: `pageOptions`, `findPage`, `archivedFilter`, `startsWith`, `zBooleanParam`, `idsFromBody`, `setArchived`   |
+| `src/schemas.ts`       | Route schemas shared by the modules: `idParams`, `requiredText`                                                               |
+| `src/sanitize-html.ts` | `sanitizeHtml`: stored HTML (paragraph labels, rich text values) on write                                                     |
+| `src/static.ts`        | `STATIC_DIR` and the SPA fallback                                                                                             |
+| `src/db/`              | `collections.ts` (stored types, `collectionsOf`), `convert.ts`, `codecs.ts`, `mongo.ts`                                       |
+| `src/<domain>/`        | One module per domain (`accounts/`, `blocked-files/`, `form-templates/`, `clients/`…): `routes.ts` and its test, rules        |
+| `src/notifications/`   | `notify.ts`: `notifyFollowers` (notifications created by a change), `deleteNotificationsOf` (with their target)               |
+| `src/uploaded-files/`  | `storage.ts`: `uploadedFilePath(uploadRoot, uri)` (`null` outside `uploaded-files/`), `removeUploadedFile` (`ENOENT` ignored) |
+| `src/testing/`         | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`, `testAccounts`, `signIn`, `testClientForm`, `testClient`)   |
+| `src/initdb/`          | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)                         |
+| `scripts/dev.ts`       | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode                                 |
 
 - Routes are registered under `API_PREFIX` (`/api`) by `apiRoutes` (`src/api.ts`): a module is a plugin factory taking what it needs (`authRoutes(sessions, { signInRateLimit })`), registered there with `await api.register(…)`. A handler gets the database from `app` (`app.collections`), never from a module-level singleton. A plugin with nothing to await takes the callback form `(scope, _options, done) => { …; done() }` (lint: `require-await`).
 - No `use` prefix on server functions: the frontend's React lint rules see the whole workspace.
@@ -71,7 +71,7 @@
 - `ClientDocument.clientId`: an ObjectId only for a `MANDATORY` template, as received (string, null, absent) otherwise, as the old server; `codecs.clientDocuments.toDb(entity, template)` takes the template's `clientLink`. A filter on it matches both forms (`$in: [objectId, hexString]`).
 - Name searches and sorts with `FR_COLLATION` (`fr`, strength 2: case ignored, accents not).
 - No transaction (standalone): a write spanning several collections is **ordered and idempotent**, the owning document last, so running it again completes an interrupted one; errors are thrown, never swallowed. The deletion of client files is `deleteClientFiles` (`clients/cascade.ts`): contents on disk (`uploadedFilePath`, `ENOENT` ignored), file metadata, documents (`clientId` in both forms, `idForms`), notifications (the files' and their links'), links, blocked files, subscriptions, then the client files. Anything tied to a client file that a later step adds (a new collection) joins it before the client files.
-- A file's content is at `uploadedFilePath(UPLOAD_ROOT, uri)`: the `uri`'s `/public/` replaced by `UPLOAD_ROOT`, refused (`null`) when it resolves outside; never `path.join(root, uri)` on a stored `uri`.
+- A file's content is at `uploadedFilePath(UPLOAD_ROOT, uri)`: the `uri`'s `/public/` replaced by `UPLOAD_ROOT`, refused (`null`) unless it starts with `/public/uploaded-files/` and resolves inside `UPLOAD_ROOT/uploaded-files` (`UPLOAD_ROOT` is the whole old `public`; legacy `uri`s took their extension from the typed name); never `path.join(root, uri)` on a stored `uri`.
 
 ### initdb
 

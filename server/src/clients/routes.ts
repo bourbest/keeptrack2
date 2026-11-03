@@ -1,5 +1,4 @@
 import { validateValues } from '@keeptrack/shared/document-validation'
-import { CLIENT_FORM_ID } from '@keeptrack/shared/system-forms'
 import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { ObjectId } from 'mongodb'
@@ -15,22 +14,24 @@ import {
 import { codecs } from '../db/codecs'
 import type { ClientFileDoc, Collections } from '../db/collections'
 import { valuesToDb } from '../db/convert'
-import { badRequest, HttpError, notFound } from '../errors'
+import { badRequest, notFound } from '../errors'
 import { archivedFilter, findPage, idsFromBody, pageOptions, setArchived, startsWith, zBooleanParam } from '../lists'
 import { sanitizeRichTextValues } from '../sanitize-html'
 import { idParams } from '../schemas'
 import { deleteClientFiles } from './cascade'
-import { clientTypeLabels, clientWithType } from './client-type'
+import { clientForm, clientTypeLabels, clientWithType } from './client-type'
 import { purgeCandidates } from './purge'
 
 const SORTS = { fullname: 'fullName' }
 
 const listQuerySchema = z.looseObject({ contains: z.string().optional(), isArchived: zBooleanParam })
 
-// The client form's values, flat at the root as the old server stored them; both names are needed for `fullName`.
-const clientSchema = z.looseObject({ firstName: z.string(), lastName: z.string() })
+// The client form's values, flat at the root as the old server stored them: validated against the form, not here.
+const clientSchema = z.looseObject({})
 
 type ClientBody = z.output<typeof clientSchema>
+
+const INVALID_CLIENT = 'Document does not respect Form Schema'
 
 // Metadata the server keeps (`createdOn`, `isArchived`: archive / restore, `acceptPublipostageModifiedOn`) or
 // computes (`clientType`, `fullName`): never written from the body.
@@ -48,29 +49,23 @@ const NOT_VALUES = new Set([
 /** A field name Mongo would read as an operator or a path. */
 const isStorableKey = (key: string) => !key.startsWith('$') && !key.includes('.')
 
-const clientForm = async (collections: Collections) => {
-  const form = await collections.formTemplates.findOne(
-    { _id: new ObjectId(CLIENT_FORM_ID) },
-    { projection: { fields: 1 } },
-  )
-  if (!form) throw new HttpError(500, 'System Client Form Template not found')
-  return form
-}
-
 /**
- * The client form's values of a body, validated against the form (`shared/`, as the mock), its `date` fields as
- * `Date`, its rich text sanitized. Unknown fields are kept (stored as sent, as before).
+ * The client form's values of a body, validated against the form first (`shared/`, as the mock: 400 by field), its
+ * `date` fields as `Date`, its rich text sanitized. Unknown fields are kept (stored as sent, as before). Then what the
+ * storage needs: names as text (`fullName`), field names Mongo would not read as operators or paths.
  */
 const clientValues = async (collections: Collections, body: ClientBody) => {
   const values = Object.fromEntries(Object.entries(body).filter(([key]) => !NOT_VALUES.has(key)))
-  const invalidKeys = Object.keys(values).filter((key) => !isStorableKey(key))
-  if (invalidKeys.length) {
-    throw badRequest('Given entity does not respect Schema', {
-      errors: Object.fromEntries(invalidKeys.map((key) => [key, 'invalidKey'])),
-    })
-  }
   const { fields } = await clientForm(collections)
-  return sanitizeRichTextValues(fields, valuesToDb(fields, validateValues({ fields }, values))) as ClientBody
+  const validated = validateValues({ fields }, values)
+  const errors: Record<string, string> = {}
+  for (const name of ['firstName', 'lastName']) if (typeof validated[name] !== 'string') errors[name] = 'required'
+  for (const key of Object.keys(validated)) if (!isStorableKey(key)) errors[key] = 'invalidKey'
+  if (Object.keys(errors).length) throw badRequest(INVALID_CLIENT, { errors })
+  return sanitizeRichTextValues(fields, valuesToDb(fields, validated)) as ClientBody & {
+    firstName: string
+    lastName: string
+  }
 }
 
 interface ClientRoutesOptions {

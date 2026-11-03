@@ -18,6 +18,10 @@ const linkSchema = z.object({ clientId1: zObjectId, clientId2: zObjectId })
 /** Either end is `clientId`. */
 const linksOf = (clientId: ObjectId) => ({ $or: [{ clientId1: clientId }, { clientId2: clientId }] })
 
+/** A link's end that is not `clientId`. */
+const otherEndOf = (clientId: ObjectId) => (link: ClientLinkDoc) =>
+  link.clientId1.equals(clientId) ? link.clientId2 : link.clientId1
+
 /** Links between client files (`clientFiles.access`), seen from `:clientId`. */
 export const clientLinkRoutes = (scope: FastifyInstance, _options: unknown, done: () => void) => {
   const app = scope.withTypeProvider<ZodTypeProvider>()
@@ -32,7 +36,7 @@ export const clientLinkRoutes = (scope: FastifyInstance, _options: unknown, done
     const { clientId } = request.params
     assertNotBlocked(user, clientId)
     const links = await clientLinks.find(linksOf(clientId)).toArray()
-    const otherEnd = (link: ClientLinkDoc) => (link.clientId1.equals(clientId) ? link.clientId2 : link.clientId1)
+    const otherEnd = otherEndOf(clientId)
     const shown = links.filter((link) => !isBlocked(user, otherEnd(link)))
     if (shown.length === 0) return []
     const [others, labels] = await Promise.all([
@@ -83,13 +87,16 @@ export const clientLinkRoutes = (scope: FastifyInstance, _options: unknown, done
     },
   )
 
-  // Only `:clientId`'s links (the old server ignored it); their notifications go with them (backend.md [7]).
+  // Only `:clientId`'s links (the old server ignored it), but those to a file blocked for the user (left out of the
+  // list, ignored here as in any batch); their notifications go with them (backend.md [7]).
   app.delete('/client-files/:clientId/client-links', { schema: { params: clientParams } }, async (request, reply) => {
+    const user = currentUser(request)
     const { clientId } = request.params
-    assertNotBlocked(currentUser(request), clientId)
+    assertNotBlocked(user, clientId)
     const filter = { $and: [{ _id: { $in: idsFromBody(request.body) } }, linksOf(clientId)] }
-    const links = await clientLinks.find(filter, { projection: { _id: 1 } }).toArray()
-    const ids = links.map(({ _id }) => _id)
+    const links = await clientLinks.find(filter).toArray()
+    const otherEnd = otherEndOf(clientId)
+    const ids = links.filter((link) => !isBlocked(user, otherEnd(link))).map(({ _id }) => _id)
     await deleteNotificationsOf(collections, ids)
     await clientLinks.deleteMany({ _id: { $in: ids } })
     return reply.status(204).send()

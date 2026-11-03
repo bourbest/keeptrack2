@@ -15,14 +15,30 @@ describe('uploadedFilePath', () => {
     expect(uploadedFilePath(root, '/public/uploaded-files/5c/68/5c68cc728942ac414cc80f58.pdf')).toBe(
       path.join(root, 'uploaded-files', '5c', '68', '5c68cc728942ac414cc80f58.pdf'),
     )
+    // Dots that stay inside uploaded-files are harmless.
+    expect(uploadedFilePath(root, '/public/uploaded-files/5c/68/x./../y.pdf')).toBe(
+      path.join(root, 'uploaded-files', '5c', '68', 'y.pdf'),
+    )
   })
 
-  it.each(['/public/../secret.txt', '/public/uploaded-files/../../x', '/etc/passwd', '/public/', 'public/a', '', null])(
-    'refuses %s',
-    (uri) => {
-      expect(uploadedFilePath(root, uri)).toBeNull()
-    },
-  )
+  it.each([
+    '/public/../secret.txt',
+    '/public/uploaded-files/../../x',
+    // Legacy: the extension came from the typed name; still under UPLOAD_ROOT, but out of uploaded-files.
+    '/public/uploaded-files/5c/68/5c68cc728942ac414cc80f58.x./../../../../index.html',
+    '/public/uploaded-files/5c/68/5c68cc728942ac414cc80f58.x./../../../../../outside.txt',
+    '/public/uploaded-files/..',
+    '/public/uploaded-files/',
+    '/public/index.html',
+    '/public/uploaded-files-other/a.pdf',
+    '/etc/passwd',
+    '/public/',
+    'public/a',
+    '',
+    null,
+  ])('refuses %s', (uri) => {
+    expect(uploadedFilePath(root, uri)).toBeNull()
+  })
 })
 
 describe('removeUploadedFile', () => {

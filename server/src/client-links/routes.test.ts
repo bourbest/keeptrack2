@@ -230,6 +230,13 @@ describe('client links', () => {
       expect(await notifications.countDocuments({ targetId: links.camilleLeo._id })).toBe(0)
     })
 
+    it('ignores a link to a file blocked for the user (absent from their list)', async () => {
+      const payload = [links.camilleBlocked._id.toHexString()]
+      const response = await intervenant({ method: 'DELETE', url: url(camille._id), payload })
+      expect(response.statusCode).toBe(204)
+      expect(await app().collections.clientLinks.countDocuments({ _id: links.camilleBlocked._id })).toBe(1)
+    })
+
     it('403 on a blocked file, 400 without ids', async () => {
       const payload = [links.camilleBlocked._id.toHexString()]
       expect((await intervenant({ method: 'DELETE', url: url(blocked._id), payload })).statusCode).toBe(403)

@@ -223,6 +223,29 @@ describe('client files', () => {
       })
       const missing = await admin({ method: 'POST', url: '/api/client-files', payload: { lastName: 'Roy' } })
       expect(missing.statusCode).toBe(400)
+      expect(missing.json()).toEqual({
+        message: 'Document does not respect Form Schema',
+        errors: { firstName: 'required', clientTypeId: 'required' },
+      })
+    })
+
+    it('needs both names (fullName) even when the form does not require them', async () => {
+      const { formTemplates } = app().collections
+      await formTemplates.updateOne({ 'fields.id': 'firstName' }, { $set: { 'fields.$.required': false } })
+      try {
+        const response = await admin({
+          method: 'POST',
+          url: '/api/client-files',
+          payload: clientBody({ firstName: null }),
+        })
+        expect(response.statusCode).toBe(400)
+        expect(response.json()).toEqual({
+          message: 'Document does not respect Form Schema',
+          errors: { firstName: 'required' },
+        })
+      } finally {
+        await formTemplates.updateOne({ 'fields.id': 'firstName' }, { $set: { 'fields.$.required': true } })
+      }
     })
 
     it('refuses a field name Mongo would read as an operator or a path', async () => {

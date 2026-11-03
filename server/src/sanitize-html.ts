@@ -2,9 +2,9 @@ import { getPath, setPath, type StoredNode } from '@keeptrack/shared/document-va
 import sanitize from 'sanitize-html'
 
 // Stored HTML (paragraph labels of a template; rich text values of a client file and, 12.7, of a document) is
-// sanitized on write. The frontend sanitizes
-// again on display (`src/form-engine/sanitize-html.ts`, DOMPurify's defaults): the same idea, an allowlist of plain
-// formatting. What the editors write is kept: Quill's `ql-indent-N` classes, links, lists, line breaks.
+// sanitized on write. The frontend sanitizes again on display (`src/form-engine/sanitize-html.ts`, DOMPurify's
+// defaults): the same idea, an allowlist of plain formatting. What the editors write is kept: Quill's `ql-indent-N`
+// classes, links, lists, line breaks.
 
 const OPTIONS: sanitize.IOptions = {
   // Formatting and structure only: no script, style, form, media, iframe…
