@@ -1,0 +1,71 @@
+import fastifyCookie from '@fastify/cookie'
+import fastifyHelmet from '@fastify/helmet'
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest, LogController } from 'fastify'
+import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod'
+import type { Config } from './config'
+import { registerMongo } from './db/mongo'
+import { errorHandler, routeNotFound } from './errors'
+import { registerStatic } from './static'
+
+/** The API prefix: every route of the contract lives under it. */
+export const API_PREFIX = '/api'
+
+const ONE_YEAR = 31_536_000
+
+/** HTTPS_ONLY: TLS ends at the proxy (TRUST_PROXY), which tells the original protocol. */
+const redirectToHttps = (app: FastifyInstance) => {
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.protocol === 'https') return
+    const status = request.method === 'GET' || request.method === 'HEAD' ? 301 : 308
+    await reply.redirect(`https://${request.host}${request.url}`, status)
+  })
+}
+
+/** One log line per request, when it completes (Fastify logs two by default). */
+class RequestLog extends LogController {
+  override incomingRequest() {}
+
+  override requestCompleted(error: Error | null | undefined, request: FastifyRequest, reply: FastifyReply) {
+    const line = {
+      method: request.method,
+      url: request.url,
+      status: reply.statusCode,
+      ms: Math.round(reply.elapsedTime),
+    }
+    if (error) reply.log.error({ ...line, err: error }, 'request errored')
+    else reply.log.info(line, 'request')
+  }
+}
+
+/** The API server, not listening yet: `listen()` it, or `inject()` requests (tests). Closing it closes Mongo. */
+export const buildApp = (config: Config) => {
+  const app = Fastify({
+    logger: { level: config.logLevel },
+    logController: new RequestLog(),
+    trustProxy: config.trustProxy,
+    // Express ignored a trailing slash.
+    routerOptions: { ignoreTrailingSlash: true },
+  }).withTypeProvider<ZodTypeProvider>()
+
+  app.setValidatorCompiler(validatorCompiler)
+  app.setSerializerCompiler(serializerCompiler)
+  app.setErrorHandler(errorHandler)
+  if (config.httpsOnly) redirectToHttps(app)
+
+  // No CSP yet: Emotion injects inline styles. HSTS only when the site is HTTPS.
+  void app.register(fastifyHelmet, {
+    contentSecurityPolicy: false,
+    hsts: config.httpsOnly ? { maxAge: ONE_YEAR, includeSubDomains: true } : false,
+  })
+  void app.register(fastifyCookie)
+  registerMongo(app, { url: config.mongoUrl, dbName: config.mongoDb })
+
+  // Business routes come with their modules (12.4 to 12.9), registered under API_PREFIX.
+
+  if (config.staticDir) registerStatic(app, config.staticDir, API_PREFIX)
+  else app.setNotFoundHandler((_request, reply) => routeNotFound(reply))
+
+  return app
+}
+
+export type App = ReturnType<typeof buildApp>

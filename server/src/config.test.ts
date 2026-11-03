@@ -1,0 +1,70 @@
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { ConfigError, loadConfig } from './config'
+
+const required = {
+  MONGO_URL: 'mongodb://localhost:27017',
+  MONGO_DB: 'keeptrack',
+  JWT_SECRET: 'a'.repeat(32),
+  UPLOAD_ROOT: tmpdir(),
+}
+
+describe('loadConfig', () => {
+  it('applies the defaults', () => {
+    expect(loadConfig(required)).toEqual({
+      port: 5050,
+      mongoUrl: 'mongodb://localhost:27017',
+      mongoDb: 'keeptrack',
+      jwtSecret: 'a'.repeat(32),
+      sessionHours: 24,
+      recheckMinutes: 5,
+      httpsOnly: false,
+      trustProxy: false,
+      uploadRoot: tmpdir(),
+      staticDir: undefined,
+      maxUploadMb: 25,
+      logLevel: 'info',
+    })
+  })
+
+  it('parses numbers and flags', () => {
+    const config = loadConfig({
+      ...required,
+      PORT: '8080',
+      SESSION_HOURS: '12',
+      HTTPS_ONLY: 'true',
+      TRUST_PROXY: 'true',
+      MAX_UPLOAD_MB: '10',
+      LOG_LEVEL: 'debug',
+      STATIC_DIR: tmpdir(),
+    })
+    expect(config).toMatchObject({
+      port: 8080,
+      sessionHours: 12,
+      httpsOnly: true,
+      trustProxy: true,
+      maxUploadMb: 10,
+      logLevel: 'debug',
+      staticDir: tmpdir(),
+    })
+  })
+
+  it('treats an empty variable as unset', () => {
+    expect(loadConfig({ ...required, PORT: '', STATIC_DIR: '' })).toMatchObject({ port: 5050, staticDir: undefined })
+  })
+
+  it('lists every invalid variable', () => {
+    const load = () => loadConfig({ PORT: 'abc', JWT_SECRET: 'short', HTTPS_ONLY: 'maybe' })
+    expect(load).toThrow(ConfigError)
+    expect(load).toThrow(/PORT[\s\S]*MONGO_URL[\s\S]*MONGO_DB[\s\S]*JWT_SECRET[\s\S]*HTTPS_ONLY[\s\S]*UPLOAD_ROOT/)
+  })
+
+  it('refuses a missing directory', () => {
+    expect(() => loadConfig({ ...required, UPLOAD_ROOT: join(tmpdir(), 'no-such-dir-kt') })).toThrow(/UPLOAD_ROOT/)
+  })
+
+  it('refuses HTTPS_ONLY without TRUST_PROXY', () => {
+    expect(() => loadConfig({ ...required, HTTPS_ONLY: 'true' })).toThrow(/HTTPS_ONLY needs TRUST_PROXY/)
+  })
+})

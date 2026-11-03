@@ -12,7 +12,7 @@ pnpm workspace (`pnpm-workspace.yaml`, tool versions in its `catalog`). Root scr
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | root (`src/`)                   | The frontend, MSW mock included                                                                                       |
 | `shared/` (`@keeptrack/shared`) | Pure TypeScript run by the frontend (mock included) and the server: values validation, roles ↔ permissions, constants |
-| `server/` (`@keeptrack/server`) | The API (from step 12.2)                                                                                              |
+| `server/` (`@keeptrack/server`) | The API, served with the frontend build (layout: [server](server.md))                                                 |
 
 - `shared/` is imported by module, as TypeScript source (`exports` `./*` → `./src/*.ts`, no build): `import { ROLES } from '@keeptrack/shared/roles'`.
 - `shared/` sees neither the DOM nor Node (`lib: ESNext`, no `types`): a host global it needs is declared in `shared/src/globals.d.ts`. No React, no dependency.

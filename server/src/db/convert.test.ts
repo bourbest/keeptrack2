@@ -1,0 +1,72 @@
+import type { StoredNode } from '@keeptrack/shared/document-validation'
+import { ObjectId } from 'mongodb'
+import { describe, expect, it } from 'vitest'
+import { HttpError } from '../errors'
+import { toDate, toObjectId, toWire, valuesToDb, zObjectId } from './convert'
+
+const ID = '5bf88f6c0eb2621ae8703175'
+
+describe('toObjectId', () => {
+  it('converts a 24 hex characters id', () => {
+    expect(toObjectId(ID)).toEqual(new ObjectId(ID))
+  })
+
+  it.each(['', 'abc', 'zzzzzzzzzzzzzzzzzzzzzzzz', '123456789012', 42])('refuses %j with a 400', (value) => {
+    expect(() => toObjectId(value)).toThrow(expect.objectContaining({ status: 400 }) as HttpError)
+  })
+})
+
+describe('zObjectId', () => {
+  it('hands an ObjectId to the handler', () => {
+    expect(zObjectId.parse(ID)).toEqual(new ObjectId(ID))
+    expect(zObjectId.safeParse('nope').success).toBe(false)
+  })
+})
+
+describe('toDate', () => {
+  it('converts an ISO string or a timestamp', () => {
+    expect(toDate('2024-03-01T05:00:00.000Z')).toEqual(new Date('2024-03-01T05:00:00.000Z'))
+    expect(toDate(0)).toEqual(new Date(0))
+  })
+
+  it('refuses an invalid date with a 400', () => {
+    expect(() => toDate('not a date')).toThrow(HttpError)
+    expect(() => toDate(true)).toThrow(HttpError)
+  })
+})
+
+describe('toWire', () => {
+  it('turns every ObjectId and Date into a string, at any depth', () => {
+    const id = new ObjectId(ID)
+    const date = new Date('2024-03-01T05:00:00.000Z')
+    expect(toWire({ id, list: [id, { date }], nested: { date, text: 'a', n: 1, empty: null } })).toEqual({
+      id: ID,
+      list: [ID, { date: '2024-03-01T05:00:00.000Z' }],
+      nested: { date: '2024-03-01T05:00:00.000Z', text: 'a', n: 1, empty: null },
+    })
+  })
+
+  it('answers null for an invalid date, as JSON', () => {
+    expect(toWire({ date: new Date(Number.NaN) })).toEqual({ date: null })
+  })
+})
+
+describe('valuesToDb', () => {
+  const node = (id: string, controlType: string): StoredNode => ({ id, controlType, parentId: 'g', order: 0 })
+  const fields = [node('born', 'date'), node('name', 'input'), node('address.since', 'date'), node('seen', 'date')]
+
+  it("stores the template's date fields as Date, empty as null, and leaves the rest as is", () => {
+    const values = { born: '1990-05-01T00:00:00.000Z', name: '2024-01-01', address: { since: '' }, other: 'x' }
+    expect(valuesToDb(fields, values)).toEqual({
+      born: new Date('1990-05-01T00:00:00.000Z'),
+      name: '2024-01-01',
+      address: { since: null },
+      other: 'x',
+    })
+    expect(values.born).toBe('1990-05-01T00:00:00.000Z')
+  })
+
+  it('does not add an absent date field', () => {
+    expect(valuesToDb(fields, { name: 'a' })).toEqual({ name: 'a' })
+  })
+})

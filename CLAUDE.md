@@ -4,7 +4,7 @@ React + TypeScript SPA (Vite, TanStack Query, MUI 9), structured like `Loan/fron
 
 ## Source layout
 
-pnpm workspace: the root is the frontend; `shared/` (`@keeptrack/shared`: pure TS, no DOM / Node / React, imported by module as source: document values validation `document-validation.ts`, roles ↔ permissions and `Permission` `roles.ts`, system form ids `system-forms.ts`) and `server/` (`@keeptrack/server`: the API, from step 12.2). `shared/` imports neither `src/` nor `server/`; `src/` and `server/` never import each other.
+pnpm workspace: the root is the frontend; `shared/` (`@keeptrack/shared`: pure TS, no DOM / Node / React, imported by module as source: document values validation `document-validation.ts`, roles ↔ permissions and `Permission` `roles.ts`, system form ids `system-forms.ts`) and `server/` (`@keeptrack/server`: the API, Node 24 + Fastify 5 + zod 4 + `mongodb` 6.16 on MongoDB 4.0, see below). `shared/` imports neither `src/` nor `server/`; `src/` and `server/` never import each other.
 
 - `src/theme/` — MUI theme ("Fresh": cyan primary, teal secondary, Inter): `palette.ts`, `typography.ts`, `components.ts` (overrides), `theme.ts` (assembly + type augmentation), `print-color-scheme.ts` (light scheme forced on paper), `ThemeProvider.tsx`
 - `src/i18n/` — i18next init (`index.ts`) and the yup locale (`yup-locale.ts`, imported first in `main.tsx`)
@@ -17,15 +17,16 @@ pnpm workspace: the root is the frontend; `shared/` (`@keeptrack/shared`: pure T
 - `src/contexts/`, `src/providers/` — React contexts / providers (auth mock with session in localStorage, toast store + `SnackbarHost`, dialog host, i18n gate)
 - `src/types/` — domain models (a leaf: imports nothing from `src/`)
 - `public/locales/{en,fr}/translation.json` — i18next translations (incl. `common`, `validation`, `errors`)
+- `server/src/` — `main.ts` (start), `app.ts` (`buildApp(config)`: Fastify, error handler, helmet, Mongo, static + SPA fallback), `config.ts` (env variables, zod; `server/.env.example`), `errors.ts` (`{ message, code?, errors? }`), `db/` (stored collection types, `_id` / ObjectId / Date conversions by collection: `codecs.ts`), `testing/` (`mongod` 4.0, `setupTestApp`, `setupTestDb`); `server/scripts/dev.ts` (dev backend). Conventions: `doc/conventions/server.md`
 - `doc/conventions.md`, `doc/conventions/` — coding conventions (index + one file per topic); folders and import boundaries (lint-enforced) in `doc/conventions/structure.md`
 
 ## Commands
 
-`pnpm install` · `pnpm dev` · `pnpm check` (tsc) · `pnpm build` · `pnpm lint` (oxlint + tsgolint: `oxlint.config.ts`, local rules in `lint/`) · `pnpm test` (vitest); `check`, `build`, `lint`, `test` cover the frontend, `shared/` and `server/` (one package: `pnpm --filter @keeptrack/shared test`) · `pnpm test:e2e` (Playwright, `tests/e2e/`, against a bundled dev build in `dist-e2e/`; `E2E_DEV_SERVER=1`: against `pnpm dev`) · `pnpm prettier`
+`pnpm install` · `pnpm dev` (mock) · `pnpm dev:server` (the API in watch mode on a local `mongod` 4.0, data in `server/.dev-data/`) + `pnpm dev:backend` (Vite, mock off, `/api` and `/public/uploaded-files` proxied to it) · `pnpm check` (tsc) · `pnpm build` (`dist/` and `server/dist/main.js`, run with `node --env-file=.env server/dist/main.js`) · `pnpm lint` (oxlint + tsgolint: `oxlint.config.ts`, local rules in `lint/`) · `pnpm test` (vitest); `check`, `build`, `lint`, `test` cover the frontend, `shared/` and `server/` (one package: `pnpm --filter @keeptrack/shared test`) · `pnpm test:e2e` (Playwright, `tests/e2e/`, against a bundled dev build in `dist-e2e/`; `E2E_DEV_SERVER=1`: against `pnpm dev`) · `pnpm prettier`
 
 ## Conventions
 
-**Before writing code, read [`doc/conventions.md`](doc/conventions.md), then every convention it lists whose "when to read" matches the task** (data fetching, hooks, forms, routing, MUI components, i18n, env).
+**Before writing code, read [`doc/conventions.md`](doc/conventions.md), then every convention it lists whose "when to read" matches the task** (data fetching, hooks, forms, routing, MUI components, i18n, env, server).
 
 Always:
 

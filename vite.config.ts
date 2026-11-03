@@ -30,7 +30,11 @@ const uncompressedPreview = (): Plugin => ({
   },
 })
 
-export default defineConfig({
+// `pnpm dev:backend` (mode `backend`, mock off): the API and the stored files come from `pnpm dev:server`'s default
+// port. 127.0.0.1: the server listens on IPv4, `localhost` may resolve to ::1.
+const BACKEND = 'http://127.0.0.1:5050'
+
+export default defineConfig(({ mode }) => ({
   // msw serves the mock worker in dev; a build only gets it if `virtual:msw` survives the `DEV` guard in main.tsx.
   plugins: [react(), msw(), reloadOnLocaleChange(), uncompressedPreview()],
   resolve: { tsconfigPaths: true },
@@ -38,6 +42,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
+  server: mode === 'backend' ? { proxy: { '/api': BACKEND, '/public/uploaded-files': BACKEND } } : {},
   // Unit tests only: tests/e2e/ is Playwright's.
   test: { include: ['src/**/*.test.{ts,tsx}'] },
-})
+}))

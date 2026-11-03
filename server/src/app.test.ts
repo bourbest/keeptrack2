@@ -1,0 +1,190 @@
+import { ValidationError } from '@keeptrack/shared/document-validation'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { z } from 'zod'
+import { type App, buildApp } from './app'
+import { zObjectId } from './db/convert'
+import { badRequest, HttpError } from './errors'
+import { testConfig, setupTestApp } from './testing/test-app'
+
+describe('buildApp', () => {
+  const app = setupTestApp()
+
+  it('connects to Mongo when ready, a MongoDB 4.0 as production', async () => {
+    await expect(app().db.command({ buildInfo: 1 })).resolves.toMatchObject({ ok: 1, version: '4.0.28' })
+  })
+
+  it('answers an unknown API route with a JSON 404', async () => {
+    const response = await app().inject({ method: 'GET', url: '/api/nothing-here' })
+    expect(response.statusCode).toBe(404)
+    expect(response.json()).toEqual({ message: 'Not found' })
+  })
+
+  it('sets the helmet headers, without CSP nor HSTS over HTTP', async () => {
+    const response = await app().inject({ method: 'GET', url: '/api/nothing-here' })
+    expect(response.headers['x-content-type-options']).toBe('nosniff')
+    expect(response.headers['content-security-policy']).toBeUndefined()
+    expect(response.headers['strict-transport-security']).toBeUndefined()
+  })
+})
+
+describe('errors', () => {
+  let app: App
+  beforeAll(async () => {
+    app = buildApp(testConfig())
+    app.get('/api/http-error', () => {
+      throw badRequest('Invalid password', { code: 'invalidPassword' })
+    })
+    app.get('/api/forbidden', () => {
+      throw new HttpError(403, 'Access denied')
+    })
+    app.get('/api/validation-error', () => {
+      throw new ValidationError('Document does not respect Form Schema', { 'values.c5': 'required' })
+    })
+    app.get('/api/crash', () => {
+      throw new Error('secret detail')
+    })
+    app.post(
+      '/api/items/:id',
+      {
+        schema: {
+          params: z.object({ id: zObjectId }),
+          body: z.object({ name: z.string(), tags: z.array(z.string()) }),
+        },
+      },
+      (request) => ({ id: request.params.id.toHexString(), name: request.body.name }),
+    )
+    app.get('/api/items', { schema: { querystring: z.object({ page: z.coerce.number().int() }) } }, () => [])
+    app.post('/api/unique', async () => {
+      const users = app.db.collection('Unique')
+      await users.createIndex({ username: 1 }, { unique: true })
+      await users.insertOne({ username: 'same' })
+      await users.insertOne({ username: 'same' })
+    })
+    await app.ready()
+  })
+  afterAll(async () => {
+    await app.db.dropDatabase()
+    await app.close()
+  })
+
+  it('answers an HttpError with its status, message and code', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/http-error' })
+    expect(response.statusCode).toBe(400)
+    expect(response.json()).toEqual({ message: 'Invalid password', code: 'invalidPassword' })
+    expect((await app.inject({ method: 'GET', url: '/api/forbidden' })).statusCode).toBe(403)
+  })
+
+  it("answers shared's ValidationError with a 400 and its errors", async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/validation-error' })
+    expect(response.statusCode).toBe(400)
+    expect(response.json()).toEqual({
+      message: 'Document does not respect Form Schema',
+      errors: { 'values.c5': 'required' },
+    })
+  })
+
+  it('answers a zod validation error with a 400 and the errors by path', async () => {
+    const id = '5bf88f6c0eb2621ae8703175'
+    const valid = await app.inject({ method: 'POST', url: `/api/items/${id}`, payload: { name: 'a', tags: [] } })
+    expect(valid.json()).toEqual({ id, name: 'a' })
+
+    const body = await app.inject({ method: 'POST', url: `/api/items/${id}`, payload: { tags: [1] } })
+    expect(body.statusCode).toBe(400)
+    expect(body.json()).toEqual({
+      message: 'Given entity does not respect Schema',
+      errors: { name: 'invalid_type', 'tags.0': 'invalid_type' },
+    })
+
+    const params = await app.inject({ method: 'POST', url: '/api/items/nope', payload: { name: 'a', tags: [] } })
+    expect(params.statusCode).toBe(400)
+    expect(params.json()).toMatchObject({ message: 'Invalid route parameters', errors: { id: 'invalid_format' } })
+
+    const query = await app.inject({ method: 'GET', url: '/api/items?page=x' })
+    expect(query.statusCode).toBe(400)
+    expect(query.json()).toMatchObject({ message: 'Invalid filters parameters' })
+  })
+
+  it('answers invalid JSON with a 400', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/items/5bf88f6c0eb2621ae8703175',
+      headers: { 'content-type': 'application/json' },
+      payload: '{nope',
+    })
+    expect(response.statusCode).toBe(400)
+    expect(Object.keys(response.json())).toEqual(['message'])
+  })
+
+  it('answers a duplicate key with a 400 and its code', async () => {
+    const response = await app.inject({ method: 'POST', url: '/api/unique' })
+    expect(response.statusCode).toBe(400)
+    expect(response.json()).toEqual({ message: 'Duplicate key', code: 'duplicateKey' })
+  })
+
+  it('answers an unexpected error with a 500, never its message nor stack', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/crash' })
+    expect(response.statusCode).toBe(500)
+    expect(response.json()).toEqual({ message: 'Internal server error' })
+  })
+})
+
+describe('HTTPS_ONLY', () => {
+  const app = setupTestApp({ httpsOnly: true, trustProxy: true })
+
+  it('redirects HTTP to HTTPS (301 for GET, 308 otherwise)', async () => {
+    const get = await app().inject({
+      method: 'GET',
+      url: '/api/x?a=1',
+      headers: { host: 'kt.example.org', 'x-forwarded-proto': 'http' },
+    })
+    expect(get.statusCode).toBe(301)
+    expect(get.headers.location).toBe('https://kt.example.org/api/x?a=1')
+    const post = await app().inject({ method: 'POST', url: '/api/x', headers: { 'x-forwarded-proto': 'http' } })
+    expect(post.statusCode).toBe(308)
+  })
+
+  it('sends HSTS over HTTPS', async () => {
+    const response = await app().inject({ method: 'GET', url: '/api/x', headers: { 'x-forwarded-proto': 'https' } })
+    expect(response.statusCode).toBe(404)
+    expect(response.headers['strict-transport-security']).toBe('max-age=31536000; includeSubDomains')
+  })
+})
+
+describe('STATIC_DIR', () => {
+  const staticDir = mkdtempSync(join(tmpdir(), 'kt-static-'))
+  mkdirSync(join(staticDir, 'assets'))
+  writeFileSync(join(staticDir, 'index.html'), '<!doctype html><title>KeepTrack</title>')
+  writeFileSync(join(staticDir, 'assets', 'index-abc123.js'), 'console.log(1)')
+  const app = setupTestApp({ staticDir })
+
+  it('serves the hashed assets for good', async () => {
+    const response = await app().inject({ method: 'GET', url: '/assets/index-abc123.js' })
+    expect(response.statusCode).toBe(200)
+    expect(response.body).toBe('console.log(1)')
+    expect(response.headers['cache-control']).toBe('public, max-age=31536000, immutable')
+  })
+
+  it.each(['/', '/clients/5bf88f6c0eb2621ae8703175', '/login?ret=%2Fclients'])(
+    'falls back to index.html for %s',
+    async (url) => {
+      const response = await app().inject({ method: 'GET', url })
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toContain('<title>KeepTrack</title>')
+      expect(response.headers['cache-control']).toBe('no-cache')
+    },
+  )
+
+  it.each([
+    ['GET', '/api/unknown'],
+    ['GET', '/api'],
+    ['GET', '/public/uploaded-files/abc/def/x.pdf'],
+    ['POST', '/clients'],
+  ] as const)('answers %s %s with a JSON 404', async (method, url) => {
+    const response = await app().inject({ method, url })
+    expect(response.statusCode).toBe(404)
+    expect(response.json()).toEqual({ message: 'Not found' })
+  })
+})

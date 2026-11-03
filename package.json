@@ -7,6 +7,8 @@
     "preinstall": "npx only-allow pnpm",
     "start": "vite",
     "dev": "vite",
+    "dev:server": "pnpm --filter @keeptrack/server dev",
+    "dev:backend": "vite --mode backend",
     "check": "tsc && pnpm -r run check",
     "build": "vite build && pnpm -r --if-present run build",
     "build:e2e": "vite build --mode e2e --outDir dist-e2e",

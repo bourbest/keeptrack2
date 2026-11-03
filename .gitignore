@@ -29,3 +29,7 @@ tests/e2e/.auth/
 
 # Agent worktrees
 .claude/worktrees/
+
+# Server: local settings and the dev backend data (pnpm dev:server)
+server/.env
+server/.dev-data/
