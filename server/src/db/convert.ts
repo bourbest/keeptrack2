@@ -33,6 +33,15 @@ export const zObjectId = z
   .regex(OBJECT_ID, 'objectId')
   .transform((id) => new ObjectId(id))
 
+/**
+ * Ids in both stored forms, for a filter on a field the old server sometimes stored as a string
+ * (`ClientDocument.clientId`): `{ clientId: { $in: idForms(ids) } }`.
+ */
+export const idForms = (ids: readonly ObjectId[]): (ObjectId | string)[] => [
+  ...ids,
+  ...ids.map((id) => id.toHexString()),
+]
+
 /** What a stored value becomes on the wire. */
 export type Wire<T> = T extends ObjectId
   ? string

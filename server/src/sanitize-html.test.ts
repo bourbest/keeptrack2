@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sanitizeHtml } from './sanitize-html'
+import { sanitizeHtml, sanitizeRichTextValues } from './sanitize-html'
 
 describe('sanitizeHtml', () => {
   // What the editors write (Tiptap, and Quill's HTML in production) stays as it is.
@@ -32,5 +32,34 @@ describe('sanitizeHtml', () => {
   it('is stable', () => {
     const once = sanitizeHtml('<p>a <b>b</b><br><span onmouseover="x()">c</span></p>')
     expect(sanitizeHtml(once)).toBe(once)
+  })
+})
+
+describe('sanitizeRichTextValues', () => {
+  const fields = [
+    { id: 'notes', controlType: 'rich-text', parentId: 'c1', order: 0 },
+    { id: 'suivi.detail', controlType: 'rich-text', parentId: 'c1', order: 1 },
+    { id: 'titre', controlType: 'input', parentId: 'c1', order: 2 },
+  ]
+
+  it('sanitizes the rich text values only, nested ids included, without touching its input', () => {
+    const values = {
+      notes: '<p onclick="x()">a</p>',
+      suivi: { detail: '<script>x()</script><p>b</p>', other: 1 },
+      titre: '<b onclick="x()">texte brut</b>',
+      date: new Date('2024-05-01T00:00:00.000Z'),
+    }
+    const input = structuredClone(values)
+    expect(sanitizeRichTextValues(fields, values)).toEqual({
+      notes: '<p>a</p>',
+      suivi: { detail: '<p>b</p>', other: 1 },
+      titre: '<b onclick="x()">texte brut</b>',
+      date: new Date('2024-05-01T00:00:00.000Z'),
+    })
+    expect(values).toEqual(input)
+  })
+
+  it('leaves missing or non string values', () => {
+    expect(sanitizeRichTextValues(fields, { notes: null })).toEqual({ notes: null })
   })
 })

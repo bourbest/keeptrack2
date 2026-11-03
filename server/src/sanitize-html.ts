@@ -1,6 +1,8 @@
+import { getPath, setPath, type StoredNode } from '@keeptrack/shared/document-validation'
 import sanitize from 'sanitize-html'
 
-// Stored HTML (paragraph labels of a template; rich text values, 12.7) is sanitized on write. The frontend sanitizes
+// Stored HTML (paragraph labels of a template; rich text values of a client file and, 12.7, of a document) is
+// sanitized on write. The frontend sanitizes
 // again on display (`src/form-engine/sanitize-html.ts`, DOMPurify's defaults): the same idea, an allowlist of plain
 // formatting. What the editors write is kept: Quill's `ql-indent-N` classes, links, lists, line breaks.
 
@@ -18,3 +20,16 @@ const VOID_TAG = /<(br|hr|col)((?: [^<>]*)?) \/>/g
 
 /** HTML without anything that can run or load: event attributes, `javascript:` links, scripts, styles, frames. */
 export const sanitizeHtml = (html: string) => sanitize(html, OPTIONS).replaceAll(VOID_TAG, '<$1$2>')
+
+/** A template's `rich-text` values (by node id, dotted ids as paths) sanitized; anything else as is. */
+export const sanitizeRichTextValues = <T extends Record<string, unknown>>(
+  fields: readonly StoredNode[],
+  values: T,
+): T => {
+  const sanitized = structuredClone(values)
+  for (const node of fields) {
+    const value = node.controlType === 'rich-text' ? getPath(values, node.id) : undefined
+    if (typeof value === 'string') setPath(sanitized, node.id, sanitizeHtml(value))
+  }
+  return sanitized
+}
