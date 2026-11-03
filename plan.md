@@ -66,7 +66,7 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 9. ✅ [**Impression**](doc/plan/step-9.md) : page dédiée et CSS d'impression (PDF écarté), dossier complet comme l'ancienne app, coquille masquée et colonnes conservées à l'impression, schéma clair forcé ; synthèse partagée avec la fiche (`ClientSummary`).
 10. ✅ [**Administration**](doc/plan/step-10.md) : comptes (droits décrits, code figé à l'édition, garde-fou sur soi), dossiers bloqués (archivés compris, dossier supprimé retirable), purge confirmée avec le nombre (toast compté sur la réponse).
 11. ✅ [**Rapports et mon compte**](doc/plan/step-11.md) : rapport téléchargé dans l'app (erreur en page), « Participant » retiré de la liste, case « Exclure les brouillons », mot de passe en page avec refus sur le champ.
-12. ⬜ [**Backend**](doc/plan/backend.md) : une fois le front testé contre le mock, traiter la liste `backend.md` dans l'Express existant ; schéma Mongo figé.
+12. 🟨 [**Backend**](doc/plan/step-12.md) : réécriture du serveur (Node 24, Fastify 5, zod, driver `mongodb` 6.x), contrat et schéma Mongo inchangés, cookie JWT sans CSRF, initdb porté ; le mock fait foi, points de [`backend.md`](doc/plan/backend.md) invisibles pour le front traités.
 13. ⬜ **Retirer l'exception `minimumReleaseAge`** de `@hookform/resolvers@6.0.0` dans `pnpm-workspace.yaml` (possible dès le 2026-10-26 ~05:35 UTC), puis vérifier que `pnpm check` passe sans elle.
 
 ## Décisions ouvertes (à brainstormer)

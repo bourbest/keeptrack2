@@ -1,0 +1,166 @@
+# Étape 12 — Backend
+
+[← plan](../../plan.md)
+
+(brainstorm le 2026-11-03). Réécriture complète du serveur de l'ancienne app (`../KeepTrack/client/{server,api,tools}`) : redesign et librairies à jour. Le front réécrit (étapes 0 à 11) et sa suite E2E servent de référence ; le mock MSW (`src/api/mock/`) est la spécification exécutable du contrat et des règles cibles.
+
+## Contraintes
+
+- **Contrat inchangé** : chemins, méthodes HTTP et DTO de l'ancien Express, tels que le front et le mock les utilisent. Deux exceptions décidées : l'auth (voir plus bas) et les **ajouts** (nouvelle route, nouveau champ de réponse, nouveau paramètre optionnel), permis tant qu'ils ne cassent rien d'existant.
+- **MongoDB reste la base**, schéma de production figé : mêmes collections, mêmes champs, mêmes types (ObjectId, Date, ids numériques de `ListOption`). Ajouts de champs ou de collections permis.
+- **Prod** : MongoDB **4.0.4**, supposé standalone (pas de replica set, donc pas de transactions). Serveur modeste, réseau privé, peu d'utilisateurs, **HTTP seulement** pour l'instant. Node 14 aujourd'hui. **OS à confirmer** : Node 24 exige Windows 10 / Server 2016+ ou glibc 2.28+ (comme toute version de Node encore supportée) ; si la machine ne suit pas, c'est l'OS ou la machine qui change, pas le runtime. Bloque la mise en prod, pas le développement.
+- MongoDB 4.0 n'est plus supporté depuis avril 2022 et les derniers drivers ne le testent plus : une mise à niveau du serveur (par paliers 4.2 → 4.4 → 5.0 → 6.0 → 7.0) est recommandée, à part, après cette étape.
+- **Scripts d'init** : même mécanisme et même résultat qu'avant (voir initdb).
+- Un déploiement de test dans Azure (HTTPS) est envisagé plus tard : tout ce qui dépend du transport est configurable.
+- **Retour arrière possible** vers l'ancien serveur après la mise en prod : tout ce que le nouveau serveur écrit reste lisible par l'ancien. Aucun champ existant ne change de type (une valeur stockée en chaîne, comme `columnCount: '2'`, est acceptée telle quelle et n'est pas convertie) ; les ajouts (champs, index) sont ignorés par l'ancien code. Les cookies des deux serveurs sont incompatibles (secret différent) : un basculement, dans un sens ou dans l'autre, renvoie au login.
+
+## Non-objectifs
+
+- Changer le schéma Mongo, migrer les données existantes (sauf ce que la chaîne initdb fait déjà).
+- Les points de `backend.md` qui exigent de **modifier** une signature existante : upload en une requête, `DELETE /notifications?targetId=`, renommer `DELETE /client-documents` (qui archive), dates sans heure **(schéma)**. Ils restent consignés, non traités.
+- HTTPS sur le serveur de prod, mise à jour du serveur MongoDB (recommandée, à faire à part).
+- SSR : le front est une SPA servie en statique.
+
+## Décisions
+
+### Runtime et outillage
+
+- **Node 24 LTS** (même version en dev, E2E et prod) ; Node 14 est retiré avec la refonte. TypeScript strict, ESM, mêmes conventions de formatage et de lint que le front (oxlint, prettier).
+- Bundle du serveur par **`tsdown`** (`server/dist/main.js`, dépendances externes) ; dev en watch.
+- Config par **variables d'environnement**, chargées par `node --env-file` et validées par zod au démarrage (échec immédiat si invalide). Plus aucun secret dans le repo (l'ancien secret JWT committé est abandonné ; les sessions existantes tombent au déploiement, le front se reconnecte).
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `PORT` | 5050 | |
+| `MONGO_URL`, `MONGO_DB` | — | |
+| `JWT_SECRET` | — (requis) | |
+| `SESSION_HOURS` | 24 | durée de session, fixe depuis le login |
+| `RECHECK_MINUTES` | 5 | âge du jeton au-delà duquel le compte est relu |
+| `HTTPS_ONLY` | false | cookie `Secure`, HSTS, redirection HTTP → HTTPS |
+| `TRUST_PROXY` | false | lire `X-Forwarded-*` (Azure : TLS terminé en amont) |
+| `UPLOAD_ROOT` | — (requis) | dossier qui remplace le préfixe `/public` des `uri` de fichiers (en prod : l'ancien `<appPath>/public`) |
+| `STATIC_DIR` | — | build Vite à servir ; absent = API seule (dev) |
+| `MAX_UPLOAD_MB` | 25 | |
+| `LOG_LEVEL` | info | |
+
+### Organisation : workspace pnpm
+
+- Le front reste à la racine. Nouveaux paquets : **`server/`** (l'API, initdb, ses tests) et **`shared/`** (code pur partagé par le mock et le serveur).
+- `shared/` reçoit ce qui doit rester identique des deux côtés : la validation des valeurs d'un document contre son modèle (aujourd'hui `src/api/mock/validation.ts`, qui reproduit `getValidationsForField` de l'ancien serveur), la dérivation droits ↔ rôles (`src/api/roles.ts`) et les constantes de domaine (`CLIENT_FORM_ID`, `EVOLUTIVE_NOTE_FORM_ID`, rôles). Le mock et le front importent depuis `shared/` ; les frontières d'import (`doc/conventions/structure.md`, lint) sont mises à jour.
+- Les DTO restent dans le front ; le serveur décrit le contrat avec ses propres schémas zod (c'est sa spec), et la compatibilité est prouvée par les tests (voir Tests).
+
+### HTTP : Fastify 5
+
+- Handlers `async`, erreurs lancées ; un gestionnaire d'erreurs unique. Fin de la chaîne `res.result` / `next()` et des requêtes pendantes.
+- Plugins officiels : `@fastify/cookie`, `@fastify/multipart`, `@fastify/static`, `@fastify/rate-limit` (sur `POST /authenticate`), `@fastify/helmet` (sans CSP pour l'instant : à régler avec les styles d'Emotion, plus tard). Logs `pino` intégrés (un log par requête, plus de `console.log`).
+- Plus de CORS (`corser`) : front et API sur la même origine.
+- Un module par domaine (comptes, auth, clients, liens, documents, fichiers, modèles, raccourcis, abonnements, notifications, dossiers bloqués, rapports, list-options) : routes + accès Mongo + règles. Chaque route déclare son droit (matrice de `step-2.md`, « Matrice des droits appliquée par le mock »).
+- Le serveur sert aussi le front (`STATIC_DIR`, fallback SPA vers `index.html` pour toute route non-API).
+
+### Validation : zod 4
+
+- `fastify-type-provider-zod` : le schéma d'une route valide body / query / params et type le handler.
+- Les valeurs d'un document : validées par le module de `shared/` contre le modèle (règles de l'ancien serveur, plus les corrections déjà appliquées par le mock).
+- **Tolérance envers les données de prod** : à l'écriture, pas de règle plus stricte que celles du mock (pas de format de téléphone, courriel ou code postal, pas de contrôle des clés d'un `table`, chaînes numériques acceptées là où l'ancien serveur les acceptait) : un ancien dossier doit rester enregistrable. À la lecture, aucune validation des documents Mongo : conversion des types seulement, champs inconnus conservés.
+- HTML des textes riches et des paragraphes de modèle **assaini à l'écriture** (`sanitize-html`, liste blanche alignée sur l'assainissement du front `src/form-engine/sanitize-html.ts`).
+
+### Mongo
+
+- Driver officiel **`mongodb` 6.x**, figé à la dernière 6.x dont la table de compatibilité inclut MongoDB 4.0 (6.14 au moins ; à vérifier sur la doc du driver au moment de l'installer) ; 7.x écarté tant que la prod est en 4.0. Aucune fonction qui exige 4.2+ (mises à jour en pipeline, `$merge`…). Collections typées, **sans ODM** (le schéma est imposé par la prod).
+- Conversion `_id` ↔ `id` et chaînes ↔ `ObjectId` aux frontières, champ par champ, fidèle aux types stockés par l'ancien serveur (référence : les schémas `objectId` / `date` de `../KeepTrack/client/modules/*/schema.js`).
+- Écritures en `$set` des seuls champs permis (fin du `replaceOne` du body : auteur, `createdOn`, `uri`, `isSystem`… figés côté serveur).
+- Même collation (`fr`, force 2) pour les recherches et tris de noms.
+- Pas de transactions (standalone) : la suppression en cascade d'un dossier (fichiers disque, documents, notifications, liens, blocages, abonnements, puis le dossier) est **ordonnée et idempotente** : le dossier est supprimé en dernier, `ENOENT` ignoré ; une suppression interrompue se termine en la relançant. Erreurs remontées, plus avalées.
+
+### Auth et session
+
+- **JWT** (`jose`) dans le cookie `KT-Auth`, `httpOnly`, `SameSite=Strict` (`Secure` si `HTTPS_ONLY`). **Plus de CSRF** : `SameSite=Strict` + même origine. C'est la seule modification du contrat existant : `csrfToken` disparaît de la réponse de `POST /authenticate`, le front retire `src/api/csrf.ts` et l'en-tête `x-csrf-token` (y compris l'upload XHR).
+- Contenu du jeton : id, code, prénom, nom, rôle d'organisme, rôles, dossiers bloqués, heure du login. L'ancien jeton portait déjà tout le compte et les dossiers bloqués dans le même cookie depuis des années : la taille tient (limite de ~4 Ko du cookie) ; un jeton émis au-delà de 3,5 Ko est logué en avertissement. Expiration : `SESSION_HOURS` après le login (24 h fixes, comme avant).
+- **Pas de lecture de la base à chaque requête** (choix de l'utilisateur). Revérification : quand le jeton a plus de `RECHECK_MINUTES`, la requête relit le compte ; compte archivé ou mot de passe changé depuis le login → 401 ; sinon le cookie est réémis avec droits et blocages à jour (même expiration de session). Nouveau champ `passwordChangedOn` sur `UserAccount` (ajout).
+- **`GET /me`** (ajout) : relit le compte, réémet le cookie, renvoie l'utilisateur comme le login. Le front l'appelle au démarrage pour rafraîchir la copie en localStorage.
+- Login : mot de passe vérifié **avant** l'état du compte ; `bcryptjs` 3, même coût (8), hashes existants valides.
+- Limite acceptée : un jeton volé reste valable jusqu'à la fin de sa session, sauf changement de mot de passe.
+
+### Fichiers
+
+- Stockage disque inchangé : `uri` en base (`/public/uploaded-files/<a>/<b>/<id>.<ext>`) résolue sous `UPLOAD_ROOT`.
+- Même URL, mais **route authentifiée** : droit `clientFiles.readContent`, dossier bloqué → 403 ; `Content-Type` et `Content-Disposition` (`filename*=UTF-8''…`).
+- Upload en deux temps (contrat) : `@fastify/multipart` écrit en streaming sur disque, limite `MAX_UPLOAD_MB` → 413. Type MIME enregistré à l'envoi (champ ajouté) ; à défaut (anciens fichiers), déduit de l'extension.
+- Chemins construits avec `path` (fin du découpage sur `\`).
+
+### Erreurs
+
+- Corps : `{ message, code?, errors? }` ; `code` ajouté pour les refus que le front doit traduire (`invalidCredentials`, `accountDisabled`, `invalidPassword`, doublons d'index unique → 400, etc.). Jamais de `stack` dans la réponse.
+
+### initdb
+
+- Porté en TypeScript dans `server/` (commande `pnpm --filter server initdb`, même config que le serveur au lieu de `config.json`).
+- Même mécanisme : collection `DbRevision`, une révision s'applique si `revision < N`, chaque révision consignée. Mêmes données (options de liste, admin `admin` / `admin`, formulaires système aux mêmes ids, index ; `ensureIndex` → `createIndex`).
+- **Correction décidée** : toute la chaîne s'exécute (`createdb`, puis 2 à 11). Avant, 2 à 9 étaient commentées : une base neuve n'avait ni `clientTypeId` dans le formulaire client, ni les rôles d'organisme de la révision 8, ni les index des révisions 3, 4 et 9. En prod (révision ≥ 11), le script ne fait rien, comme avant.
+- Les nouveautés de schéma de cette étape (champs ajoutés) n'exigent pas de migration ; un index nouveau passe par une révision 12.
+
+### Rapports
+
+- `exceljs` 4 en streaming (curseur Mongo). Erreur du curseur : la réponse est interrompue (plus de fichier tronqué en silence). Langue : paramètre optionnel `lang` (ajout, défaut `fr`). Corrections de `backend.md` `[3]` / `[11]` applicables sans changer la signature.
+
+### `backend.md`
+
+**Le mock fait foi** : le serveur reproduit son comportement (la suite E2E tourne dans les deux modes, ils doivent se comporter pareil). Là où le mock garde l'ancien comportement, le serveur aussi.
+
+Traités dans cette étape, en plus de la parité avec le mock : les points de `backend.md` invisibles pour le front (sécurité, contrôles d'accès, bogues, fichiers authentifiés, assainissement HTML, cascade, erreurs avalées, `stack`, codes d'erreur ajoutés aux réponses, `Content-Disposition`…) et ceux que le mock applique déjà.
+
+Reportés (ils demandent aussi un changement du front et du mock, ou un choix de comportement) : recherche sur prénom **ou** nom, purge par ids confirmés, règle de mot de passe, 409 de concurrence sur les modèles, brouillon incomplet, formats téléphone / courriel / code postal, export filtré par `contains`, déduplication des notifications, `fromDate` d'abonnement, ids traités dans les réponses de lot, modèle archivé refusé à la création, lien récent et purge, colonnes et brouillons du rapport, réduction des dossiers joints (mode léger). Ils restent dans `backend.md` pour une étape suivante ; à chaque option ouverte, l'ancien comportement est conservé d'ici là. Chaque point traité est rayé avec la date.
+
+Mesure avant la mise en prod (valeurs invalides, ids de nœuds en double, valeurs héritées) : un script de comptage exécuté sur la prod qui ne sort **que des nombres**, jamais de fiches (données de personnes suivies). Seuls les modèles (`FormTemplate`, `ListOption`, sans données personnelles) peuvent être exportés pour les tests.
+
+## Tests
+
+- **Unitaires** (vitest, `server/`) : règles pures (validation, droits, conversions, revérification du jeton).
+- **Intégration** (vitest + `app.inject()` de Fastify) contre un vrai `mongod` lancé par `mongodb-memory-server` (pas de Docker sur le poste), **en 4.0** (dernier correctif 4.0 disponible ; la prod est en 4.0.4) : chaque route, droits et dossiers bloqués compris.
+- **initdb** : sur une base vide, l'état obtenu (révisions, options, formulaires système, index) est vérifié ; un second passage ne change rien ; une base déjà en révision 11 n'est pas touchée.
+- **E2E** : la suite Playwright existante tourne aussi contre le vrai serveur (nouveau mode, en plus du mode mock). Isolation : une instance du serveur et une base par worker Playwright (ports et noms de base distincts, un seul `mongod`), base réinitialisée avant chaque test à partir du seed du mock (`src/api/mock/seed`, converti aux types Mongo) par une route de réinitialisation qui n'existe qu'en mode test. Le front y est construit avec `VITE_API_MOCK=false`. Les tests qui supposent un comportement propre au mock (contenu de fichier de remplacement…) sont adaptés.
+
+## Dev et déploiement
+
+- Dev : `pnpm dev` reste sur le mock ; un mode « vrai backend » lance le serveur en watch et le proxy Vite (`/api`, `/public/uploaded-files`) ; base locale : `mongod` de `mongodb-memory-server` avec un `dbPath` persistant (pas d'installation de Mongo requise).
+- Prod : `pnpm build` produit le front (`dist/`) et le serveur (`server/dist/`) ; lancement `node --env-file=.env server/dist/main.js` ; `initdb` avant le premier démarrage. Pointer `UPLOAD_ROOT` sur l'ancien dossier des fichiers. Le service qui garde le processus en vie (pm2, service Windows, systemd…) dépend de la machine : laissé à l'implémentation.
+
+## Sous-étapes
+
+Exécutées en séquence par des sous-agents (une branche de worktree chacune, fusion en fast-forward sur `master`), orchestrées sans intervention de l'utilisateur. Chaque sous-étape laisse `master` vert : `pnpm check`, `pnpm lint`, `pnpm test`, `pnpm build` à la racine (front, `shared/` et `server/` compris dès 12.1), et la suite E2E en mode mock pour les sous-étapes qui touchent le front ou le mock. Référence de comportement pour chaque route : le handler du mock (`src/api/mock/handlers/`), puis l'ancien contrôleur (`../KeepTrack/client/api/controllers/`), puis la matrice de `step-2.md`.
+
+1. **Workspace et `shared/`** : workspace pnpm (racine = front, `server/`, `shared/`) ; scripts racine qui couvrent les trois paquets ; `shared/` reçoit la validation des valeurs (`src/api/mock/validation.ts`), la dérivation rôles ↔ droits (`src/api/roles.ts`) et les constantes de domaine (ids des formulaires système, rôles) ; le front et le mock importent depuis `shared/` ; frontières d'import (lint, `structure.md`) à jour. Aucun changement de comportement.
+2. **Socle du serveur** : `buildApp(config)` Fastify (testable par `inject`), config zod (tableau des variables), connexion Mongo, conversions `_id` / `ObjectId` / dates par collection, format d'erreur, logs, helmet, service du front (`STATIC_DIR`, fallback SPA) ; build `tsdown` ; infra de test (vitest + `mongodb-memory-server` en 4.0) ; mode dev « vrai backend » (serveur en watch, `mongod` local persistant, proxy Vite) ; `.env.example`.
+3. **initdb** : chaîne complète `createdb`, 2 à 11 en TypeScript, `DbRevision` ; commande `pnpm --filter server initdb` ; tests : base vide → état complet, second passage sans effet, base en révision 11 intacte.
+4. **Auth et droits** : `POST` / `DELETE /authenticate`, `GET /me`, `POST /my-account/change-password`, JWT en cookie avec revérification, `passwordChangedOn`, rate-limit du login, garde de droit par route et aide « dossier bloqué » pour les modules suivants. Front et mock : CSRF retiré (`csrf.ts`, en-tête, upload XHR), `csrfToken` retiré de la réponse du login, `GET /me` appelé au démarrage (le mock y répond).
+5. **Référentiels et administration** : `list-options`, `accounts` (archive, restore), `accounts/:userId/blocked-files`, `form-templates` (archive, restore, garde-fous des modèles système, assainissement HTML), `form-shortcuts`.
+6. **Clients** : `client-files` (liste, recherche, fiche, création, modification, archive, restore, suppression en cascade idempotente), `my-clients`, `purge-client-files`, `client-files/:clientId/client-links`, `client-feed-subscriptions`, création des notifications (liens).
+7. **Documents et notifications** : `client-documents` (liste, par id, création, modification, archivage par `DELETE`), `my-incomplete/list`, validation des valeurs par `shared/`, notifications (création, `GET`, `DELETE`, nettoyage des orphelines comme le mock).
+8. **Fichiers** : `uploaded-files` (métadonnées, liste, modification limitée à `name` / `documentDate`, suppression), `:id/content` (multipart en streaming, 25 Mo, type MIME), contenu servi par route authentifiée sous `/public/uploaded-files/…`.
+9. **Rapports** : `reports/generate` et `reports/client-list` (xlsx en streaming, `lang` optionnel, erreurs de curseur propagées).
+10. **E2E contre le serveur** : un serveur et une base par worker Playwright, route de réinitialisation en mode test seulement, seed du mock converti aux types Mongo, front construit avec `VITE_API_MOCK=false` ; tests propres au mock adaptés ; suite verte dans les deux modes.
+11. **Mise en prod et documentation** : scripts de build et de lancement, procédure de déploiement (README : `.env`, `UPLOAD_ROOT`, initdb, retour arrière), script de comptage pour la prod (nombres seulement), convention `doc/conventions/server.md`, `CLAUDE.md` à jour, points de `backend.md` traités rayés.
+
+## À réviser
+
+Décisions prises sans certitude pendant l'implémentation, à relire par l'utilisateur. Une puce par décision : `[12.<k>]` contexte, choix fait, alternative écartée, impact si c'est le mauvais choix.
+
+## Laissé à l'implémentation
+
+Découpage interne des modules, noms de fichiers, choix des codes d'erreur au-delà de ceux cités, ordre de portage des domaines, conventions de `server/` (à documenter dans `doc/conventions/` comme pour le front).
+
+## Journal des décisions
+
+- 2026-11-03 — Node 24 LTS (prod en Node 14, mise à jour acceptée).
+- 2026-11-03 — Fastify 5 plutôt qu'Express 5 (modèle de middlewares chaîné, peu typé) ou Hono (multipart en mémoire).
+- 2026-11-03 — zod 4 + type provider ; validation des valeurs de document reprise du mock dans `shared/`.
+- 2026-11-03 — Driver `mongodb` 6.x, sans ODM ; pas de transactions (standalone supposé), cascade idempotente.
+- 2026-11-03 — Cookie `httpOnly` + `SameSite=Strict`, CSRF retiré (localStorage écarté : jeton lisible par une XSS).
+- 2026-11-03 — JWT conservé (pas de lecture de la base à chaque appel), revérification du compte toutes les 5 min, `GET /me`.
+- 2026-11-03 — HTTP en prod, `HTTPS_ONLY` / `TRUST_PROXY` pour un futur déploiement Azure.
+- 2026-11-03 — Fichiers : 25 Mo max, route authentifiée sur la même URL.
+- 2026-11-03 — initdb : toute la chaîne de révisions s'exécute (correction d'une base neuve incomplète).
+- 2026-11-03 — Le mock fait foi ; les points de `backend.md` qui touchent le front sont reportés, ancien comportement d'ici là.
+- 2026-11-03 — Retour arrière vers l'ancien serveur possible : aucun type existant converti, ajouts seulement ; validation tolérante envers les données de prod.
+- 2026-11-03 — Pas d'export de données de prod contenant des fiches : comptages seulement ; modèles exportables.
+- 2026-11-03 — Prod en MongoDB 4.0.4 : driver 6.x figé sur une version qui supporte 4.0, tests sur `mongod` 4.0 ; OS de prod à confirmer avant la mise en prod.
