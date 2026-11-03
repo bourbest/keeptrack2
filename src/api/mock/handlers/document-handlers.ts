@@ -1,4 +1,6 @@
-import { EVOLUTIVE_NOTE_FORM_ID } from '@src/types/form-template'
+import { validateValues } from '@keeptrack/shared/document-validation'
+import { ROLES } from '@keeptrack/shared/roles'
+import { EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system-forms'
 import { HttpResponse } from 'msw'
 import { newId, nowIso } from '../db'
 import { authorOf, findOr404, notifyFollowers } from '../effects'
@@ -14,11 +16,9 @@ import {
   notFound,
   paginate,
   requireNotBlocked,
-  ROLES,
   type MockUser,
 } from '../kit'
 import type { MockDatabase, StoredDocument } from '../schema'
-import { validateValues } from '../validation'
 
 type DocumentParams = Record<'id', string>
 

@@ -1,4 +1,6 @@
-import { CLIENT_FORM_ID } from '@src/types/form-template'
+import { getPath, validateValues } from '@keeptrack/shared/document-validation'
+import { ROLES } from '@keeptrack/shared/roles'
+import { CLIENT_FORM_ID } from '@keeptrack/shared/system-forms'
 import { HttpResponse } from 'msw'
 import { newId, nowIso } from '../db'
 import { deleteClients, findOr404, notifyFollowers, purgeCandidates, withClientType } from '../effects'
@@ -14,12 +16,10 @@ import {
   paginate,
   requireNotBlocked,
   requireRole,
-  ROLES,
   toCsv,
   type MockUser,
 } from '../kit'
 import type { MockDatabase, StoredClient } from '../schema'
-import { getPath, validateValues } from '../validation'
 
 type ClientParams = Record<'id', string>
 type LinkParams = Record<'clientId', string>

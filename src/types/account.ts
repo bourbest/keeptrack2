@@ -1,6 +1,6 @@
+import type { Permission } from '@keeptrack/shared/roles'
 import type { Client } from './client'
 import type { Passthrough } from './common'
-import type { Permission } from './user'
 
 /** A user account, as managed by an administrator. */
 export interface Account {

@@ -1,3 +1,4 @@
+import { isKnownRole, permissionsFromRoles, rolesFromPermissions } from '@keeptrack/shared/roles'
 import { isPageError } from '@src/errors/http-error'
 import type { Account, AccountFilters, BlockedFile } from '@src/types/account'
 import type { PageRequest, Unsaved } from '@src/types/common'
@@ -6,7 +7,6 @@ import { toClient } from './client-api'
 import { pageQuery, passthroughOf, toDate, toPage, withoutReserved, type DtoRecord, type PageDto } from './dto'
 import { http } from './http'
 import { accountQueryKeys } from './query-keys'
-import { isKnownRole, permissionsFromRoles, rolesFromPermissions } from './roles'
 
 interface AccountDto extends DtoRecord {
   id?: string

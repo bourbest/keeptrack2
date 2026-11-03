@@ -1,5 +1,5 @@
+import type { Permission } from '@keeptrack/shared/roles'
 import type { Account, BlockedFile } from '@src/types/account'
-import type { Permission } from '@src/types/user'
 
 /** The permissions an account form offers, in display order. The purge comes with `clientFiles.access`. */
 export const EDITABLE_PERMISSIONS = [

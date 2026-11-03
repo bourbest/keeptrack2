@@ -4,6 +4,8 @@ React + TypeScript SPA (Vite, TanStack Query, MUI 9), structured like `Loan/fron
 
 ## Source layout
 
+pnpm workspace: the root is the frontend; `shared/` (`@keeptrack/shared`: pure TS, no DOM / Node / React, imported by module as source: document values validation `document-validation.ts`, roles ↔ permissions and `Permission` `roles.ts`, system form ids `system-forms.ts`) and `server/` (`@keeptrack/server`: the API, from step 12.2). `shared/` imports neither `src/` nor `server/`; `src/` and `server/` never import each other.
+
 - `src/theme/` — MUI theme ("Fresh": cyan primary, teal secondary, Inter): `palette.ts`, `typography.ts`, `components.ts` (overrides), `theme.ts` (assembly + type augmentation), `print-color-scheme.ts` (light scheme forced on paper), `ThemeProvider.tsx`
 - `src/i18n/` — i18next init (`index.ts`) and the yup locale (`yup-locale.ts`, imported first in `main.tsx`)
 - `src/api/` — API modules + TanStack Query hooks, `queryClient` (`query-client.ts`), `http` (`http.ts`), 401 replay (`session.ts`). Wire format = the old Express API; in dev, an MSW mock answers it (`src/api/mock/`, `VITE_API_MOCK`)
@@ -19,7 +21,7 @@ React + TypeScript SPA (Vite, TanStack Query, MUI 9), structured like `Loan/fron
 
 ## Commands
 
-`pnpm install` · `pnpm dev` · `pnpm check` (tsc) · `pnpm build` · `pnpm lint` (oxlint + tsgolint: `oxlint.config.ts`, local rules in `lint/`) · `pnpm test` (vitest) · `pnpm test:e2e` (Playwright, `tests/e2e/`, against a bundled dev build in `dist-e2e/`; `E2E_DEV_SERVER=1`: against `pnpm dev`) · `pnpm prettier`
+`pnpm install` · `pnpm dev` · `pnpm check` (tsc) · `pnpm build` · `pnpm lint` (oxlint + tsgolint: `oxlint.config.ts`, local rules in `lint/`) · `pnpm test` (vitest); `check`, `build`, `lint`, `test` cover the frontend, `shared/` and `server/` (one package: `pnpm --filter @keeptrack/shared test`) · `pnpm test:e2e` (Playwright, `tests/e2e/`, against a bundled dev build in `dist-e2e/`; `E2E_DEV_SERVER=1`: against `pnpm dev`) · `pnpm prettier`
 
 ## Conventions
 

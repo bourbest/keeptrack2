@@ -7,15 +7,15 @@
     "preinstall": "npx only-allow pnpm",
     "start": "vite",
     "dev": "vite",
-    "check": "tsc",
-    "build": "vite build",
+    "check": "tsc && pnpm -r run check",
+    "build": "vite build && pnpm -r --if-present run build",
     "build:e2e": "vite build --mode e2e --outDir dist-e2e",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "prettier": "pnpm exec prettier . --write",
     "preview": "vite preview",
     "preview:e2e": "vite preview --outDir dist-e2e",
-    "test": "vitest run",
+    "test": "vitest run && pnpm -r run test",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -26,6 +26,7 @@
     "@emotion/styled": "11.14.1",
     "@fontsource/inter": "^5.3.0",
     "@hookform/resolvers": "^6.0.0",
+    "@keeptrack/shared": "workspace:*",
     "@mui/material": "^9.5.0",
     "@mui/x-date-pickers": "^9.15.0",
     "@tanstack/react-query": "^5.59.19",
@@ -52,7 +53,7 @@
     "@playwright/test": "^1.64.1",
     "@tanstack/eslint-plugin-query": "^5.68.0",
     "@types/jsdom": "^30.0.0",
-    "@types/node": "^24.19.2",
+    "@types/node": "catalog:",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
@@ -63,9 +64,9 @@
     "oxlint": "1.88.0",
     "oxlint-tsgolint": "7.0.2004",
     "prettier": "^3.5.3",
-    "typescript": "^6.0.3",
+    "typescript": "catalog:",
     "vite": "^8.3.4",
-    "vitest": "^5.0.5"
+    "vitest": "catalog:"
   },
   "packageManager": "pnpm@11.2.2"
 }

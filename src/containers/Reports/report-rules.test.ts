@@ -1,5 +1,6 @@
+import { CLIENT_FORM_ID } from '@keeptrack/shared/system-forms'
 import '@src/i18n/yup-locale'
-import { CLIENT_FORM_ID, type FormTemplate } from '@src/types/form-template'
+import type { FormTemplate } from '@src/types/form-template'
 import { describe, expect, it } from 'vitest'
 import { ValidationError, type AnyObjectSchema } from 'yup'
 import { currentYearPeriod, reportSchema } from './components/report-schema'

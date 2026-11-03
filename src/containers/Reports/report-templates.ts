@@ -1,4 +1,5 @@
-import { CLIENT_FORM_ID, type FormTemplate } from '@src/types/form-template'
+import { CLIENT_FORM_ID } from '@keeptrack/shared/system-forms'
+import type { FormTemplate } from '@src/types/form-template'
 
 /**
  * The templates a report can be made of: active ones, system ones included, sorted by name. Not the client file: no

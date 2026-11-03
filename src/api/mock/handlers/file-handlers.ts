@@ -1,3 +1,4 @@
+import { ROLES } from '@keeptrack/shared/roles'
 import { HttpResponse } from 'msw'
 import { fileContents, newId, nowIso } from '../db'
 import { authorOf, findOr404, notifyFollowers } from '../effects'
@@ -12,7 +13,6 @@ import {
   paginate,
   requireNotBlocked,
   requireRole,
-  ROLES,
 } from '../kit'
 import type { StoredFile } from '../schema'
 

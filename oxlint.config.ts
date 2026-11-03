@@ -38,6 +38,18 @@ const boundaryZones = [
     from: [`src/!(${folder})/**`, 'src/*.*'],
     message: `${folder}/ is a leaf.`,
   })),
+  // Workspace packages: the frontend (src/) and the server only meet in shared/.
+  {
+    target: 'shared',
+    from: ['src/**', 'server/**'],
+    message: 'shared/ is a leaf: pure code for the frontend and the server.',
+  },
+  { target: 'src', from: 'server/**', message: 'The frontend talks to the server over HTTP only.' },
+  {
+    target: 'server',
+    from: 'src/**',
+    message: 'The server keeps its own contract (zod schemas): move pure code to shared/.',
+  },
 ]
 
 // Ported from the ESLint config (presets expanded by @oxlint/migrate), plus oxlint's correctness category.

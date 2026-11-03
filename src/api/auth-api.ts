@@ -1,3 +1,4 @@
+import { permissionsFromRoles } from '@keeptrack/shared/roles'
 import { isHttpError, type HttpError } from '@src/errors/http-error'
 import { TranslatedError } from '@src/errors/translated-error'
 import { TranslatedFieldError } from '@src/errors/translated-field-error'
@@ -6,7 +7,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { setCsrfToken } from './csrf'
 import type { DtoRecord } from './dto'
 import { http } from './http'
-import { permissionsFromRoles } from './roles'
 
 export interface Credentials {
   username: string

@@ -1,5 +1,5 @@
+import type { Permission } from '@keeptrack/shared/roles'
 import type { ValidationMessage } from '@src/i18n/yup-locale'
-import type { Permission } from '@src/types/user'
 import * as yup from 'yup'
 
 // The old server's rules (`modules/accounts/schema.js`): the password is required on creation only; once typed, its

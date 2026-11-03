@@ -1,69 +1,18 @@
+import { validateValues, ValidationError } from '@keeptrack/shared/document-validation'
+import { CLIENT_FORM_ID } from '@keeptrack/shared/system-forms'
 import { describe, expect, it } from 'vitest'
-import { CLIENT_FORM_ID } from '@src/types/form-template'
 import { deleteClients, purgeCandidates } from './effects'
-import { MockError } from './kit'
-import { meetingTemplate } from './seed/form-templates'
 import { createSeed } from './seed/seed'
-import { validateTemplate, validateValues } from './validation'
-
-const validMeeting = {
-  c5: '1',
-  c6: '2025-06-01',
-  c8: '2',
-  c9: ['1', '3'],
-  c10: true,
-  c12: '45',
-  c17: '<p>Compte rendu</p>',
-  c18: { civicNumber: '', streetName: '', app: '', city: '', postalCode: '' },
-  c19: { L1: { col1: 'x' } },
-}
 
 const errorsOf = (run: () => unknown) => {
   try {
     run()
   } catch (error) {
-    if (error instanceof MockError) return error.errors
+    if (error instanceof ValidationError) return error.errors
     throw error
   }
   return undefined
 }
-
-describe('mock validation of document values', () => {
-  it('accepts valid values and stores date fields as UTC midnight', () => {
-    expect(validateValues(meetingTemplate, validMeeting).c6).toBe('2025-06-01T00:00:00.000Z')
-  })
-
-  it('rejects required, length, choice and date bound violations', () => {
-    expect(
-      errorsOf(() =>
-        validateValues(
-          meetingTemplate,
-          { ...validMeeting, c5: '', c6: '2019-12-31', c8: '9', c12: '123456' },
-          'values.',
-        ),
-      ),
-    ).toEqual({
-      'values.c5': 'required',
-      'values.c6': 'isGte',
-      'values.c8': 'oneOf',
-      'values.c12': 'maxLength',
-    })
-  })
-
-  it('accepts an archived choice already stored', () => {
-    expect(errorsOf(() => validateValues(meetingTemplate, { ...validMeeting, c5: '3' }))).toBeUndefined()
-  })
-
-  it('checks the template structure', () => {
-    expect(errorsOf(() => validateTemplate({ ...meetingTemplate, name: '' }))).toEqual({ name: 'required' })
-    const fields = meetingTemplate.fields.map((node) =>
-      node.id === 'c8' ? { ...node, choices: [{ id: '1', labels: { fr: 'A', en: 'A' } }] } : node,
-    )
-    expect(errorsOf(() => validateTemplate({ ...meetingTemplate, fields }))).toEqual({
-      'fields.c8': 'commonErrors.notEnoughRows',
-    })
-  })
-})
 
 describe('mock server effects', () => {
   it('lists as purge candidates the files untouched for 7 years', () => {

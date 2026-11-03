@@ -1,5 +1,5 @@
+import type { Permission } from '@keeptrack/shared/roles'
 import { useAuth } from '@src/contexts/auth-context'
-import type { Permission } from '@src/types/user'
 import { useCallback } from 'react'
 
 const NONE: Permission[] = []

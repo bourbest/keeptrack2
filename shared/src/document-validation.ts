@@ -1,10 +1,26 @@
-import { badRequest } from './kit'
-import type { StoredFormTemplate, StoredNode } from './schema'
-
 // The old server's validation of values against their template (`getValidationsForField`), with its transform: date
 // fields become timestamps. Errors by path, `{ 'values.c5': 'required' }`.
 
 type Values = Record<string, unknown>
+
+/** A node of a template's control tree, as stored (`FormTemplate.fields`). */
+export interface StoredNode {
+  id: string
+  controlType: string
+  parentId: string
+  order: number | string
+  [key: string]: unknown
+}
+
+/** Values or a template that break the rules: answered as a 400, `{ message, errors }`. */
+export class ValidationError extends Error {
+  constructor(
+    message: string,
+    readonly errors: Record<string, string>,
+  ) {
+    super(message)
+  }
+}
 
 const NON_INPUT_TYPES = new Set(['grid', 'title', 'paragraph', 'file'])
 
@@ -71,9 +87,9 @@ const fieldError = (field: StoredNode, value: unknown): string | null => {
 
 /**
  * Validates `values` against the template's fields and returns them transformed (date fields as UTC timestamps).
- * Throws a 400 with the errors by path.
+ * Throws a `ValidationError` with the errors by path.
  */
-export const validateValues = (template: StoredFormTemplate, values: Values, prefix = ''): Values => {
+export const validateValues = (template: { fields: readonly StoredNode[] }, values: Values, prefix = ''): Values => {
   const errors: Record<string, string> = {}
   const transformed = structuredClone(values)
   for (const field of template.fields) {
@@ -86,7 +102,7 @@ export const validateValues = (template: StoredFormTemplate, values: Values, pre
       setPath(transformed, field.id, day instanceof Date ? day.toISOString() : null)
     }
   }
-  if (Object.keys(errors).length) throw badRequest('Document does not respect Form Schema', errors)
+  if (Object.keys(errors).length) throw new ValidationError('Document does not respect Form Schema', errors)
   return transformed
 }
 
@@ -132,5 +148,5 @@ export const validateTemplate = (template: Values) => {
       const error = nodeErrors(node)
       if (error) errors[`fields.${node.id}`] = error
     }
-  if (Object.keys(errors).length) throw badRequest('Given entity does not respect Schema', errors)
+  if (Object.keys(errors).length) throw new ValidationError('Given entity does not respect Schema', errors)
 }

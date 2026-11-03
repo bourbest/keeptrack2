@@ -1,4 +1,4 @@
-import { EVOLUTIVE_NOTE_FORM_ID } from '@src/types/form-template'
+import { EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system-forms'
 import type {
   Notification,
   NotificationCategory,

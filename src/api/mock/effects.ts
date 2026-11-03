@@ -1,4 +1,4 @@
-import { CLIENT_FORM_ID } from '@src/types/form-template'
+import { CLIENT_FORM_ID } from '@keeptrack/shared/system-forms'
 import { fileContents, newId, nowIso } from './db'
 import { notFound, type MockUser } from './kit'
 import type { Author, MockDatabase, Stored, StoredClient } from './schema'

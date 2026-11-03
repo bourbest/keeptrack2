@@ -1,5 +1,6 @@
 import { fakerFR_CA as faker } from '@faker-js/faker'
-import { EVOLUTIVE_NOTE_FORM_ID } from '@src/types/form-template'
+import type { StoredNode } from '@keeptrack/shared/document-validation'
+import { EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system-forms'
 import type {
   MockDatabase,
   StoredAccount,
@@ -8,7 +9,6 @@ import type {
   StoredFile,
   StoredFormTemplate,
   StoredLink,
-  StoredNode,
   StoredNotification,
   StoredSubscription,
 } from '../schema'

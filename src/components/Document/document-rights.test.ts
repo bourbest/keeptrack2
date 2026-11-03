@@ -1,5 +1,5 @@
-import type { Permission } from '@src/types/user'
-import { EVOLUTIVE_NOTE_FORM_ID } from '@src/types/form-template'
+import type { Permission } from '@keeptrack/shared/roles'
+import { EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system-forms'
 import { describe, expect, it } from 'vitest'
 import { canEditDocument } from './document-rights'
 

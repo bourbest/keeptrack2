@@ -1,3 +1,5 @@
+import type { StoredNode } from '@keeptrack/shared/document-validation'
+
 // The mock server's storage: the old Mongo collections as JSON (ids are strings, dates ISO strings). These are the
 // server's types, deliberately separate from the DTOs of the API modules, like a real backend's schema would be.
 
@@ -11,14 +13,6 @@ export interface Stored {
 export interface Timestamped extends Stored {
   createdOn: Iso
   modifiedOn: Iso
-}
-
-export interface StoredNode {
-  id: string
-  controlType: string
-  parentId: string
-  order: number | string
-  [key: string]: unknown
 }
 
 export interface StoredFormTemplate extends Timestamped {

@@ -1,14 +1,4 @@
-export const PERMISSIONS = [
-  'clientFiles.access',
-  'clientFiles.readContent',
-  'clientFiles.purge',
-  'formTemplates.manage',
-  'reports.generate',
-  'accounts.manage',
-] as const
-
-/** What an account may do. The frontend only checks permissions, never roles. */
-export type Permission = (typeof PERMISSIONS)[number]
+import type { Permission } from '@keeptrack/shared/roles'
 
 /** The signed-in user. */
 export interface User {

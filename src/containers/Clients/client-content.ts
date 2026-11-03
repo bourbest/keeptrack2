@@ -1,5 +1,6 @@
+import { EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system-forms'
 import { toDateOnly, type DateOnly } from '@src/types/date-only'
-import { EVOLUTIVE_NOTE_FORM_ID, type FormTemplate } from '@src/types/form-template'
+import type { FormTemplate } from '@src/types/form-template'
 
 /** Notes, documents and files: the most recent day first, then the most recently created (a stable order). */
 export const byDocumentDateDesc = (

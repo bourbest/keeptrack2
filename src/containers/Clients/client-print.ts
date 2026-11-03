@@ -1,5 +1,6 @@
+import { EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system-forms'
 import type { ClientDocument } from '@src/types/client-document'
-import { EVOLUTIVE_NOTE_FORM_ID, type FormTemplate } from '@src/types/form-template'
+import type { FormTemplate } from '@src/types/form-template'
 import { byDocumentDateDesc } from './client-content'
 
 /** The documents of one template, the most recent first. */

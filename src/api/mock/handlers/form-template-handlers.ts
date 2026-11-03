@@ -1,4 +1,6 @@
-import { CLIENT_FORM_ID } from '@src/types/form-template'
+import { getPath, validateTemplate, type StoredNode } from '@keeptrack/shared/document-validation'
+import { ROLES } from '@keeptrack/shared/roles'
+import { CLIENT_FORM_ID } from '@keeptrack/shared/system-forms'
 import { HttpResponse } from 'msw'
 import { newId, nowIso } from '../db'
 import { findOr404 } from '../effects'
@@ -13,11 +15,9 @@ import {
   normalize,
   paginate,
   requireRole,
-  ROLES,
   toCsv,
 } from '../kit'
-import type { MockDatabase, StoredFormShortcut, StoredFormTemplate, StoredNode } from '../schema'
-import { getPath, validateTemplate } from '../validation'
+import type { MockDatabase, StoredFormShortcut, StoredFormTemplate } from '../schema'
 
 type IdParams = Record<'id', string>
 

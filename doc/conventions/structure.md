@@ -1,10 +1,24 @@
 # Structure and module boundaries
 
-**When to read:** creating a file, moving code, or importing from another folder of `src/`.
+**When to read:** creating a file, moving code, or importing from another folder of `src/` or another workspace package.
 
 ## Rules
 
-### Folders
+### Workspace packages
+
+pnpm workspace (`pnpm-workspace.yaml`, tool versions in its `catalog`). Root scripts `check`, `lint`, `test`, `build` cover the three packages.
+
+| Package                         | Holds                                                                                                                 |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| root (`src/`)                   | The frontend, MSW mock included                                                                                       |
+| `shared/` (`@keeptrack/shared`) | Pure TypeScript run by the frontend (mock included) and the server: values validation, roles ↔ permissions, constants |
+| `server/` (`@keeptrack/server`) | The API (from step 12.2)                                                                                              |
+
+- `shared/` is imported by module, as TypeScript source (`exports` `./*` → `./src/*.ts`, no build): `import { ROLES } from '@keeptrack/shared/roles'`.
+- `shared/` sees neither the DOM nor Node (`lib: ESNext`, no `types`): a host global it needs is declared in `shared/src/globals.d.ts`. No React, no dependency.
+- Code goes to `shared/` only when the frontend or the mock and the server must agree (a rule, a constant of the stored data). DTOs and domain models stay in the frontend; the server keeps its own zod schemas.
+
+### Folders of `src/`
 
 | Folder                    | Holds                                                                                                                    |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -36,7 +50,10 @@ Enforced by `import-js/no-restricted-paths` (eslint-plugin-import-x run by oxlin
 | `form-engine/`                                                        | `containers/`, `api/`, `components/<Domain>/` (`Form`, `Dialog`, `Error` allowed) |
 | `components/Form`, `Dialog`, `Error`, `Layout`, `Auth`, `Table`       | `form-engine/`, `components/<Domain>/`                                            |
 | `api/`                                                                | `containers/`, `components/`, `form-engine/`                                      |
-| `types/`, `errors/`                                                   | anything outside their own folder                                                 |
+| `types/`, `errors/`                                                   | anything else in `src/` (`shared/` allowed)                                       |
+| `shared/`                                                             | `src/`, `server/` (a leaf)                                                        |
+| `src/`                                                                | `server/` (HTTP only)                                                             |
+| `server/`                                                             | `src/` (move pure code to `shared/`)                                              |
 
 A lint error on these rules means the code is in the wrong place: move it, never disable the rule.
 
@@ -54,9 +71,9 @@ components/Client/ClientFullName.tsx       ← used by Clients and Dashboard
 
 - `import ClientLinkForm from '@src/containers/Clients/components/ClientLinkForm'` from `containers/Accounts/`.
 - Importing `*-routes.tsx` for its paths: it pulls the pages and creates cycles.
-- A `shared/` or `common/` folder: that is `components/`.
+- A `src/shared/` or `src/common/` folder: that is `components/` (the `shared/` package is for code the server runs too).
 - `// oxlint-disable-next-line import-js/no-restricted-paths`.
 
 ## Source
 
-KeepTrack-specific (step 1). Decisions: see `doc/plan/step-1.md` (journal).
+KeepTrack-specific (step 1; workspace packages: step 12.1). Decisions: see `doc/plan/step-1.md` (journal) and `doc/plan/step-12.md`.

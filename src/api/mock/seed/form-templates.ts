@@ -1,5 +1,6 @@
-import { CLIENT_FORM_ID, EVOLUTIVE_NOTE_FORM_ID } from '@src/types/form-template'
-import type { StoredFormTemplate, StoredNode } from '../schema'
+import type { StoredNode } from '@keeptrack/shared/document-validation'
+import { CLIENT_FORM_ID, EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system-forms'
+import type { StoredFormTemplate } from '../schema'
 
 // Templates as the old server stores them. The system ones are the old seed (`tools/*-data.js`) with the production
 // revisions applied (address labels, notes in rich text, `clientTypeId`, `pronoun`, gender unlocked), quirks included:

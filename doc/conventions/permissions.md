@@ -4,7 +4,7 @@
 
 ## Rules
 
-- The frontend checks **permissions** (`Permission` in `src/types/user.ts`, held in `User.permissions`), never roles.
+- The frontend checks **permissions** (`Permission` in `shared/src/roles.ts`, held in `User.permissions`), never roles. The roles ↔ permissions derivation lives there too, used by `src/api/` and the server.
 - In a component: `const { hasPermission } = usePermissions()`. Contextual rules (a client file's content, a document's owner) are named predicates written with their feature (`canReadClientContent(user, client)`), not inline conditions.
 - Routes: a guarded group is a pathless `<RequirePermission permission="…" />` layout route in the feature's `RouteObject[]`. A refusal renders the 403 `ErrorPage` in place.
 - Navigation links carry the same `permission` as their route (`useNavSections`); a section left empty is hidden.

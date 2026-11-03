@@ -1,4 +1,4 @@
-import { CLIENT_FORM_ID, EVOLUTIVE_NOTE_FORM_ID } from '@src/types/form-template'
+import { CLIENT_FORM_ID, EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system-forms'
 import type { Notification } from '@src/types/notification'
 import { describe, expect, it } from 'vitest'
 import { toAccount, toAccountDto } from './account-api'

@@ -1,5 +1,5 @@
+import { EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system-forms'
 import type { ClientDocument } from '@src/types/client-document'
-import { EVOLUTIVE_NOTE_FORM_ID } from '@src/types/form-template'
 import type { User } from '@src/types/user'
 
 /**

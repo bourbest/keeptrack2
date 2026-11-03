@@ -1,3 +1,14 @@
+# The root is the frontend.
+packages:
+  - shared
+  - server
+
+# Tool versions shared by the packages.
+catalog:
+  '@types/node': ^24.19.2
+  typescript: ^6.0.3
+  vitest: ^5.0.5
+
 # Wait 7 days before installing newly published versions.
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:

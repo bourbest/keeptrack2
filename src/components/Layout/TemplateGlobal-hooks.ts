@@ -1,3 +1,4 @@
+import type { Permission } from '@keeptrack/shared/roles'
 import { usePermissions } from '@src/components/Auth/usePermissions'
 import { useGetFormShortcuts } from '@src/api/form-shortcut-api'
 import { accountPaths } from '@src/containers/Accounts/account-paths'
@@ -8,7 +9,6 @@ import { formShortcutPaths } from '@src/containers/FormShortcuts/form-shortcut-p
 import { formTemplatePaths } from '@src/containers/FormTemplates/form-template-paths'
 import { purgePaths } from '@src/containers/Purge/purge-paths'
 import { reportPaths } from '@src/containers/Reports/report-paths'
-import type { Permission } from '@src/types/user'
 import {
   ChartColumn,
   FilePen,

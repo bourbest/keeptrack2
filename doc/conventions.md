@@ -4,7 +4,7 @@ Read this index before writing code, then every convention whose "when to read" 
 
 | Convention                                            | When to read                                                                                            |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| [Structure](conventions/structure.md)                 | Creating a file, moving code, or importing from another folder of `src/`                                |
+| [Structure](conventions/structure.md)                 | Creating a file, moving code, or importing from another folder of `src/` or another workspace package   |
 | [Data fetching](conventions/data-fetching.md)         | Fetching, caching or mutating server data (`src/api/`, `useQuery`, `useMutation`, query keys)           |
 | [Hooks](conventions/hooks.md)                         | Writing a component with state, effects or derived logic; writing or placing a custom hook or a context |
 | [Forms](conventions/forms.md)                         | Writing a form, a form dialog, a yup schema or a `Controlled*` field                                    |

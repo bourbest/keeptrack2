@@ -1,3 +1,4 @@
+import { ValidationError } from '@keeptrack/shared/document-validation'
 import { delay, http, HttpResponse, type DefaultBodyType, type HttpResponseResolver, type PathParams } from 'msw'
 import { getDb, persistDb } from './db'
 import type { MockDatabase, StoredAccount } from './schema'
@@ -97,6 +98,9 @@ const toResponse = (error: unknown) => {
   if (error instanceof MockError) {
     return HttpResponse.json({ message: error.message, errors: error.errors }, { status: error.status })
   }
+  if (error instanceof ValidationError) {
+    return HttpResponse.json({ message: error.message, errors: error.errors }, { status: 400 })
+  }
   console.error('Mock server error', error)
   return HttpResponse.json({ message: 'Internal server error' }, { status: 500 })
 }
@@ -134,15 +138,7 @@ const route =
 
 export const mockApi = { get: route('get'), post: route('post'), put: route('put'), delete: route('delete') }
 
-// Rights (see the matrix of doc/plan/step-2.md).
-
-export const ROLES = {
-  access: 'canCreateClientFiles',
-  readContent: 'canInteractWithClient',
-  forms: 'formsManager',
-  reports: 'statsProducer',
-  accounts: 'usersManager',
-} as const
+// Rights (see the matrix of doc/plan/step-2.md), by role name (`ROLES` of @keeptrack/shared/roles).
 
 export const hasRole = (user: MockUser, role: string) => user.roles.includes(role)
 

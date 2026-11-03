@@ -1,9 +1,9 @@
+import { CLIENT_FORM_ID } from '@keeptrack/shared/system-forms'
 import { useGetClient } from '@src/api/client-api'
 import { useGetClientLinks } from '@src/api/client-link-api'
 import { useGetClientDocuments } from '@src/api/document-api'
 import { useGetFormTemplate, useGetFormTemplates } from '@src/api/form-template-api'
 import { useGetOrganismRoles } from '@src/api/organism-role-api'
-import { CLIENT_FORM_ID } from '@src/types/form-template'
 import { useCallback, useMemo } from 'react'
 import { getPrintSections } from './client-print'
 
