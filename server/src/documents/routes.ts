@@ -82,11 +82,17 @@ const dateOf = (value: unknown) => {
  * The fields a body writes, checked as the mock's `documentFromBody`, in its order: the template exists, the status,
  * the date, a client for a `MANDATORY` template (existing), the client file not blocked, the values against the
  * template (`shared/`, 400 by field; `date` fields as `Date`, rich text sanitized). Unknown fields are kept (as
- * before), the server's are never taken (`SERVER_FIELDS`).
+ * before), the server's are never taken (`SERVER_FIELDS`). `formId`: the template to validate against (on a change,
+ * the stored one; the body's on creation).
  */
-const documentFromBody = async (collections: Collections, user: SessionUser, body: DocumentBody) => {
+const documentFromBody = async (
+  collections: Collections,
+  user: SessionUser,
+  body: DocumentBody,
+  formId: ObjectId = body.formId,
+) => {
   const template = await collections.formTemplates.findOne(
-    { _id: body.formId },
+    { _id: formId },
     { projection: { clientLink: 1, fields: 1 } },
   )
   if (!template) throw badRequest('Form does not exist')
@@ -111,7 +117,7 @@ const documentFromBody = async (collections: Collections, user: SessionUser, bod
   if (invalidKeys.length) {
     throw badRequest(INVALID_DOCUMENT, { errors: Object.fromEntries(invalidKeys.map((key) => [key, 'invalidKey'])) })
   }
-  return { template, fields: { ...others, formId: body.formId, clientId, status, documentDate, values } }
+  return { template, fields: { ...others, formId, clientId, status, documentDate, values } }
 }
 
 /**
@@ -214,9 +220,14 @@ export const documentRoutes = (scope: FastifyInstance, _options: unknown, done: 
     if (!stored) throw notFound()
     assertNotBlocked(user, stored.clientId)
     if (!canWrite(user, stored)) throw forbidden()
-    const { template, fields } = await documentFromBody(collections, user, request.body)
-    // The body's fields only: the author, `createdOn` and `isArchived` stay as stored (the old `replaceOne` took them
-    // from the body).
+    // A document keeps its template (the mock and the old server took the body's): the rights above and the
+    // validation below are the stored template's.
+    if (String(stored.formId) !== request.body.formId.toHexString()) {
+      throw badRequest(INVALID_DOCUMENT, { errors: { formId: 'frozen' } })
+    }
+    const { template, fields } = await documentFromBody(collections, user, request.body, stored.formId)
+    // The body's fields only: the author, `createdOn`, `isArchived` and `formId` stay as stored (the old `replaceOne`
+    // took them from the body).
     const changes = codecs.clientDocuments.toDb({ ...fields, modifiedOn: new Date() }, template)
     const document = await clientDocuments.findOneAndUpdate({ _id: id }, { $set: changes }, { returnDocument: 'after' })
     if (!document) throw notFound()

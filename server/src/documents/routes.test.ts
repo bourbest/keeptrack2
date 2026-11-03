@@ -429,6 +429,19 @@ describe('client documents', () => {
       expect((await stored(document._id))!.clientId).toEqual(camille._id)
     })
 
+    it('400 on another template: formId is frozen', async () => {
+      const document = await insert(testDocument(meeting, adminAccount._id, camille._id))
+      for (const formId of [note._id, registration._id, new ObjectId()]) {
+        const response = await put(admin, document._id, body({ formId: hex(formId), values: { c2: '<p>a</p>' } }))
+        expect(response.statusCode).toBe(400)
+        expect(response.json()).toEqual({
+          message: 'Document does not respect Form Schema',
+          errors: { formId: 'frozen' },
+        })
+      }
+      expect(await stored(document._id)).toEqual(document)
+    })
+
     it('404 on an unknown document, 400 on invalid values', async () => {
       expect((await put(admin, new ObjectId(), body())).statusCode).toBe(404)
       const response = await put(admin, docs.adminMeeting._id, body({ values: {} }))
