@@ -6,20 +6,22 @@
 
 ### Layout
 
-| Path             | Holds                                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------- |
-| `src/main.ts`    | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else                 |
-| `src/app.ts`     | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes    |
-| `src/api.ts`     | `apiRoutes(config, sessions)`: the `/api` scope, its session hook, every domain module registered in it |
-| `src/auth/`      | `session.ts` (JWT cookie, recheck, `requireSession`), `guards.ts` (permissions, blocked files), routes  |
-| `src/config.ts`  | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`       |
-| `src/errors.ts`  | `HttpError` and its helpers, the error handler, the JSON 404                                            |
-| `src/static.ts`  | `STATIC_DIR` and the SPA fallback                                                                       |
-| `src/db/`        | `collections.ts` (stored types, `collectionsOf`), `convert.ts`, `codecs.ts`, `mongo.ts`                 |
-| `src/<domain>/`  | One module per domain: routes, Mongo access, rules                                                      |
-| `src/testing/`   | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`), also used by the dev script          |
-| `src/initdb/`    | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)   |
-| `scripts/dev.ts` | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode           |
+| Path                   | Holds                                                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`          | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else                        |
+| `src/app.ts`           | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes           |
+| `src/api.ts`           | `apiRoutes(config, sessions)`: the `/api` scope, its session hook, every domain module registered in it        |
+| `src/auth/`            | `session.ts` (JWT cookie, recheck, `requireSession`), `guards.ts` (permissions, blocked files), `passwords.ts` |
+| `src/config.ts`        | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`              |
+| `src/errors.ts`        | `HttpError` and its helpers, the error handler, the JSON 404                                                   |
+| `src/lists.ts`         | Lists and batches: `pageOptions`, `findPage`, `archivedFilter`, `startsWith`, `zBooleanParam`, `idsFromBody`   |
+| `src/sanitize-html.ts` | `sanitizeHtml`: stored HTML (paragraph labels, rich text values) on write                                      |
+| `src/static.ts`        | `STATIC_DIR` and the SPA fallback                                                                              |
+| `src/db/`              | `collections.ts` (stored types, `collectionsOf`), `convert.ts`, `codecs.ts`, `mongo.ts`                        |
+| `src/<domain>/`        | One module per domain (`accounts/`, `blocked-files/`, `form-templates/`…): `routes.ts` and its test, rules     |
+| `src/testing/`         | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`, `testAccounts`, `signIn`), dev script too    |
+| `src/initdb/`          | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)          |
+| `scripts/dev.ts`       | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode                  |
 
 - Routes are registered under `API_PREFIX` (`/api`) by `apiRoutes` (`src/api.ts`): a module is a plugin factory taking what it needs (`authRoutes(sessions, { signInRateLimit })`), registered there with `await api.register(…)`. A handler gets the database from `app` (`app.collections`), never from a module-level singleton. A plugin with nothing to await takes the callback form `(scope, _options, done) => { …; done() }` (lint: `require-await`).
 - No `use` prefix on server functions: the frontend's React lint rules see the whole workspace.
@@ -30,15 +32,18 @@
 - `async` handlers that return the body or throw; `reply` only for a status (`reply.status(204)`), headers or a stream.
 - Every input through a zod schema on the route (`schema: { params, querystring, body }`): the type provider types `request.*`. Ids with `zObjectId` (an `ObjectId` reaches the handler).
 - The contract is the mock's (`src/api/mock/handlers/`): same paths, verbs, bodies, statuses and messages.
+- A list answers `{ totalCount, entities }` (`findPage`): its querystring schema is a `z.looseObject` of its filters (`zBooleanParam` for `isArchived`, `includeArchived`: 400 `Invalid filters parameters`), the rest goes to `pageOptions(request.query, sorts)` (`page`, `limit` ≤ 1000, absent = all; `sortby` among the route's `sorts`, lowercase → stored field; else 400 `Invalid pagination parameters`). Archived ones excluded unless asked (`archivedFilter`); name searches with `startsWith(field, contains)`.
+- A batch (archive, restore, delete) takes the ids as the body's array (`idsFromBody`: 400 `no ids provided in the body`) and answers 204 without a body.
+- HTML a client stores (a paragraph's labels, rich text values) goes through `sanitizeHtml` on write.
 
 ### Session and rights
 
 - Every `/api` route needs a session: the scope's `onRequest` hook (`sessions.requireSession`) answers 401 `{ message: 'Not authenticated' }` (cookie cleared) otherwise. Only the sign-in and the sign-out declare `config: { anonymous: true }`. A route outside `/api` that needs a session (the files' content, 12.8) adds the same hook to its own scope.
 - The session is a JWT (HS256, `jose`, `JWT_SECRET`) in the cookie `KT-Auth` (`httpOnly`, `SameSite=Strict`, `Path=/`, `Secure` with `HTTPS_ONLY`; no CSRF token: same origin + `SameSite=Strict`). It holds the account's id, username, names, organism role, roles and blocked files, the sign-in time (`authAt`, ms) and ends `SESSION_HOURS` after the sign-in.
 - No database read per request: a token older than `RECHECK_MINUTES` has its account read again; archived, missing, or `passwordChangedOn` after `authAt` → 401; otherwise the cookie is reissued (same `authAt` and end, current roles and blocked files). A password change moves the changing session's `authAt` to the change: the others end at their next recheck. A token over 3.5 KB is logged as a warning. Token fields are read tolerantly (a missing or null name becomes `''`): a legacy account must not get a token every request refuses.
-- **Every write of a `passwordHash` also sets `passwordChangedOn`** (`new Date()`), whoever writes it: the user's own change (`/my-account/change-password`), a manager's `PUT /accounts/:id` with a password (12.5), any script. Without it, the account's other sessions survive the change.
+- **Every write of a `passwordHash` also sets `passwordChangedOn`** (`new Date()`), whoever writes it: the user's own change (`/my-account/change-password`), a manager's `PUT /accounts/:id` with a password, an account's creation, any script: `passwordFields(password)` (`auth/passwords.ts`, bcrypt cost 8) gives both. Without it, the account's other sessions survive the change. The session that changed its own password stays (`sessions.keepAfterPasswordChange`).
 - In a handler: `currentUser(request)` (`auth/guards.ts`): `id` (hex), `_id` (ObjectId), names, `roles`, `permissions` (derived by `@keeptrack/shared/roles`), `blockedClientIds`. Rights are **permissions**, never role names.
-- Permission guard (matrix of `doc/plan/step-2.md`): on a route `{ preHandler: requirePermission('accounts.manage') }`; on a whole module `scope.addHook('preHandler', requirePermission({ read: …, write: … }))` (read = GET / HEAD, write = any other method; a missing side is open to every account). A contextual rule (a document's author, a non-empty search) calls `assertPermission(user, permission)` / `hasPermission` in the handler. Refusal: 403 `Access denied`.
+- Permission guard (matrix of `doc/plan/step-2.md`): on a route `{ preValidation: requirePermission('accounts.manage') }`; on a whole module `scope.addHook('preValidation', requirePermission({ read: …, write: … }))` (read = GET / HEAD, write = any other method; a missing side is open to every account). `preValidation`: a refused request answers 403 before its input is validated, as the mock. A contextual rule (a document's author, a non-empty search) calls `assertPermission(user, permission)` / `hasPermission` in the handler. Refusal: 403 `Access denied`.
 - Blocked client files (as of the token): `assertNotBlocked(user, clientId)` → 403 `access forbidden` on a resource tied to one; lists filter with `notBlocked(user, field = 'clientId')` (both stored forms of the id; `$and` it when the filter already has that field); batches drop them silently with `withoutBlocked(user, ids)`.
 - The sign-in is rate-limited (`@fastify/rate-limit`, `global: false`, 429): `SIGN_IN_RATE_LIMIT` attempts a minute per IP (default 10, successful ones included; 0 = no limit, e.g. for an E2E run that signs in often); a route opts in with `config: { rateLimit }`.
 - The client's IP (`request.ip`, the rate limit's key) comes from `TRUST_PROXY`, a **number of trusted proxies** (default 0: the socket's address). With `n`, the socket's address and the `n - 1` rightmost `X-Forwarded-For` entries are proxies, the next entry is the client: what a client writes further left is ignored. Never trust everything (`true`: the leftmost entry is the client's own claim). Passed to Fastify as a trust function (`trustedHops`, `app.ts`): its own number option trusts nothing since 5.12. It assumes only the proxies reach the server; `HTTPS_ONLY` needs `TRUST_PROXY >= 1`.
@@ -55,7 +60,8 @@
 - Driver `mongodb` pinned to **6.16.0**: the last version that supports MongoDB 4.0 (production: 4.0.4, standalone); 6.17 requires 4.2. Never upgrade it before production does. No transactions, nothing that needs 4.2+ (update pipelines, `$merge`…).
 - The schema is production's (`db/collections.ts`): same collections, fields and BSON types. Add a field, never retype one; a legacy field stays optional in the type.
 - **Reading**: `codecs.<collection>.fromDb(doc)`: `_id` → `id`, every ObjectId / Date → string, at any depth (as the old `res.json`); hidden fields (`passwordHash`, `fullName`) left out; unknown fields kept.
-- **Writing**: `codecs.<collection>.toDb(entity | patch)`: `id` → `_id`, the declared ObjectId / Date fields converted, anything else stored as is. Template values first through `valuesToDb(template.fields, values)` (`date` fields → `Date`). Updates are `$set` of the permitted fields only, never a `replaceOne` of a body.
+- **Writing**: `codecs.<collection>.toDb(entity | patch)`: `id` → `_id`, the declared ObjectId / Date fields converted, anything else stored as is. Template values first through `valuesToDb(template.fields, values)` (`date` fields → `Date`). A document built from typed values only (ids from `zObjectId`, `new Date()`) is written as is, typed by its collection (`const blocked: BlockedFileDoc = { … }`). Updates are `$set` of the permitted fields only (`findOneAndUpdate(…, { returnDocument: 'after' })` when the route answers the entity), never a `replaceOne` of a body: a stored field the body leaves out stays.
+- A unique index the client can hit (`UserAccount.username`) is checked before the write, and its `MongoServerError` 11000 mapped to the same refusal (a concurrent write).
 - `fullName` (`ClientFile`, `UserAccount`) is recomputed by `toDb` from both names: writing one name without the other throws (a stale `fullName` is a programming error). `toDb` never produces a hidden field that is not derived: the caller adds `passwordHash` itself.
 - `ClientDocument.clientId`: an ObjectId only for a `MANDATORY` template, as received (string, null, absent) otherwise, as the old server; `codecs.clientDocuments.toDb(entity, template)` takes the template's `clientLink`. A filter on it matches both forms (`$in: [objectId, hexString]`).
 - Name searches and sorts with `FR_COLLATION` (`fr`, strength 2: case ignored, accents not).
@@ -69,7 +75,7 @@
 ### Tests
 
 - Vitest, `*.test.ts` next to the code. One `mongod` **4.0.28** per run (`globalSetup`, `mongodb-memory-server-core`, binary cached in `~/.cache/mongodb-binaries`); each test file gets its own database, dropped afterwards.
-- Routes: `setupTestApp(overrides)` then `app().inject(…)`; Mongo alone: `setupTestDb()`. Pure rules: plain unit tests.
+- Routes: `setupTestApp({ signInRateLimit: 0 })`, insert `testAccounts()` (the mock's profiles: `admin`, `intervenant`, `saisie`, `coordo`), then `const admin = await signIn(app(), 'admin')` and `admin({ method, url, payload })`; per route: the contract, the rights (403 for each profile without the permission), the refusals, the stored BSON types (read back from the collection). Mongo alone: `setupTestDb()`. Pure rules: plain unit tests.
 - Fictitious data only (the mock's seed): never production records.
 
 ## Example
@@ -93,4 +99,4 @@ app.get('/client-files/:id', { schema: { params: z.object({ id: zObjectId }) } }
 
 ## Source
 
-KeepTrack-specific (steps 12.2 to 12.4). Decisions: `doc/plan/step-12.md`.
+KeepTrack-specific (steps 12.2 to 12.5). Decisions: `doc/plan/step-12.md`.
