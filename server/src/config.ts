@@ -63,7 +63,7 @@ export class ConfigError extends Error {}
 
 const mongoSchema = z.object(mongoVariables).transform((env) => ({ mongoUrl: env.MONGO_URL, mongoDb: env.MONGO_DB }))
 
-export type MongoConfig = z.output<typeof mongoSchema>
+type MongoConfig = z.output<typeof mongoSchema>
 
 type Env = Record<string, string | undefined>
 

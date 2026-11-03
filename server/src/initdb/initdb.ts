@@ -32,7 +32,7 @@ export const REVISIONS: Revision[] = [
 ]
 
 /** The highest recorded revision, 0 for a new database. */
-export const currentRevision = async (db: Db) => {
+const currentRevision = async (db: Db) => {
   const [latest] = await collectionsOf(db).dbRevisions.find({}).sort({ _id: -1 }).limit(1).toArray()
   return latest?._id ?? 0
 }

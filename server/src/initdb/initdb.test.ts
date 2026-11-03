@@ -93,6 +93,15 @@ describe('initdb', () => {
     expect(fieldOf(note, 'note')).toMatchObject({ controlType: 'rich-text', minHeight: '600' })
     expect(await db.collection('FormTemplate').countDocuments()).toBe(2)
 
+    // Whole forms, key order included, checked by hand against the old `tools/*-data.js` plus revisions 2 (template
+    // properties, address labels), 4 (notes in rich text, `clientTypeId` appended), 7 (gender unlocked) and 10
+    // (`pronoun` appended); the evolution note is untouched by the revisions.
+    const { _id: clientFormId, ...clientFormStored } = clientForm!
+    const { _id: noteId, ...noteStored } = note!
+    expect([clientFormId.toHexString(), noteId.toHexString()]).toEqual([CLIENT_FORM_ID, EVOLUTIVE_NOTE_FORM_ID])
+    await expect(JSON.stringify(clientFormStored, null, 2)).toMatchFileSnapshot('__snapshots__/client-form.json')
+    await expect(JSON.stringify(noteStored, null, 2)).toMatchFileSnapshot('__snapshots__/evolutive-note.json')
+
     const id = { key: { _id: 1 } }
     expect(await indexesOf('ClientFile')).toEqual([
       id,

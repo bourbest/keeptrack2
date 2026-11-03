@@ -5,3 +5,5 @@ plan.md
 doc/plan
 .claude/worktrees
 server/.dev-data
+# Vitest file snapshots: written by the test
+__snapshots__

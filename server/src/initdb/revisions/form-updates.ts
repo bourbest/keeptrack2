@@ -5,8 +5,8 @@ import { findField, type StoredField } from './client-form'
 // Revisions 6 and 7 (old `updateFormAndDocuments`): reshape production templates by id, then each of their
 // documents. Mostly production's own forms: absent from any other database.
 
-export type StoredForm = Document & { _id: ObjectId; name: string; fields: StoredField[] }
-export type StoredDocument = Document & { _id: ObjectId; values: Record<string, unknown> }
+type StoredForm = Document & { _id: ObjectId; name: string; fields: StoredField[] }
+type StoredDocument = Document & { _id: ObjectId; values: Record<string, unknown> }
 
 /** Old `transform(form)` and `transform(null, document)`. */
 export interface Transform {

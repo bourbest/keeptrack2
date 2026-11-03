@@ -12,7 +12,7 @@ import type { Log, Revision } from '../revision'
 /** Every role, in the old `values(AppRoles)` order. */
 const ALL_ROLES = [ROLES.readContent, ROLES.access, ROLES.forms, ROLES.reports, ROLES.accounts]
 
-export const INITIAL_LIST_OPTIONS: ListOptionDoc[] = [
+const INITIAL_LIST_OPTIONS: ListOptionDoc[] = [
   { _id: 201, value: 'INTER', listId: 'OrganismRole', name: 'Intervenante' },
   { _id: 202, value: 'BENEV', listId: 'OrganismRole', name: 'Bénévole' },
   { _id: 203, value: 'ADJ.ADM', listId: 'OrganismRole', name: 'Adjointe administrative' },
