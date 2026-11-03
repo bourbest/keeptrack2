@@ -1,7 +1,8 @@
-import { validateValues, ValidationError } from '@keeptrack/shared/document-validation'
+import { validateTemplate, validateValues, ValidationError } from '@keeptrack/shared/document-validation'
 import { CLIENT_FORM_ID } from '@keeptrack/shared/system-forms'
 import { describe, expect, it } from 'vitest'
 import { deleteClients, purgeCandidates } from './effects'
+import { seedFormTemplates } from './seed/form-templates'
 import { createSeed } from './seed/seed'
 
 const errorsOf = (run: () => unknown) => {
@@ -70,6 +71,15 @@ describe('mock seed', () => {
       expect(
         errorsOf(() => validateValues(clientTemplate, { ...client })),
         client.id,
+      ).toBeUndefined()
+    }
+  })
+
+  it('stores templates that pass the template validation, quirks of the old data included', () => {
+    for (const template of seedFormTemplates) {
+      expect(
+        errorsOf(() => validateTemplate(template)),
+        template.id,
       ).toBeUndefined()
     }
   })
