@@ -6,26 +6,27 @@
 
 ### Layout
 
-| Path                         | Holds                                                                                                                                   |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.ts`                | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else                                                 |
-| `src/app.ts`                 | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes                                    |
-| `src/api.ts`                 | `apiRoutes(config, sessions)`: the `/api` scope, its session hook, every domain module registered in it                                 |
-| `src/auth/`                  | `session.ts` (JWT cookie, recheck, `requireSession`), `guards.ts` (permissions, blocked files), `passwords.ts`                          |
-| `src/config.ts`              | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`                                       |
-| `src/errors.ts`              | `HttpError` and its helpers, the error handler, the JSON 404                                                                            |
-| `src/lists.ts`               | Lists and batches: `pageOptions`, `findPage`, `archivedFilter`, `startsWith`, `zBooleanParam`, `idsFromBody`, `setArchived`             |
-| `src/schemas.ts`             | Route schemas shared by the modules: `idParams`, `requiredText`                                                                         |
-| `src/sanitize-html.ts`       | `sanitizeHtml`: stored HTML (paragraph labels, rich text values) on write                                                               |
-| `src/static.ts`              | `STATIC_DIR` and the SPA fallback                                                                                                       |
-| `src/db/`                    | `collections.ts` (stored types, `collectionsOf`), `convert.ts` (`idForms`, `objectIdOf`, `isStorableKey`…), `codecs.ts`, `mongo.ts`     |
-| `src/<domain>/`              | One module per domain (`accounts/`, `clients/`, `documents/`…): `routes.ts` and its test, rules                                         |
-| `src/notifications/`         | `routes.ts` (the user's own); `notify.ts`: `notifyFollowers` (created by a change), `deleteNotificationsOf` (with their target)         |
-| `src/uploaded-files/`        | `routes.ts` (metadata, upload), `content.ts` (contents under their `uri`, outside `/api`), `storage.ts` (paths, write, removal)         |
-| `src/content-disposition.ts` | `attachment(filename)`: `Content-Disposition` of a download (`filename*=UTF-8''…`, RFC 5987)                                            |
-| `src/testing/`               | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`, `testAccounts`, `signIn`, `testClient…`, `testDocument…`, `testFile`) |
-| `src/initdb/`                | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)                                   |
-| `scripts/dev.ts`             | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode                                           |
+| Path                         | Holds                                                                                                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`                | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else                                                               |
+| `src/app.ts`                 | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes                                                  |
+| `src/api.ts`                 | `apiRoutes(config, sessions)`: the `/api` scope, its session hook, every domain module registered in it                                               |
+| `src/auth/`                  | `session.ts` (JWT cookie, recheck, `requireSession`), `guards.ts` (permissions, blocked files), `passwords.ts`                                        |
+| `src/config.ts`              | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`                                                     |
+| `src/errors.ts`              | `HttpError` and its helpers, the error handler, the JSON 404                                                                                          |
+| `src/lists.ts`               | Lists and batches: `pageOptions`, `findPage`, `archivedFilter`, `startsWith`, `zBooleanParam`, `idsFromBody`, `setArchived`                           |
+| `src/schemas.ts`             | Route schemas shared by the modules: `idParams`, `requiredText`                                                                                       |
+| `src/sanitize-html.ts`       | `sanitizeHtml`: stored HTML (paragraph labels, rich text values) on write                                                                             |
+| `src/static.ts`              | `STATIC_DIR` and the SPA fallback                                                                                                                     |
+| `src/db/`                    | `collections.ts` (stored types, `collectionsOf`), `convert.ts` (`idForms`, `objectIdOf`, `isStorableKey`…), `codecs.ts`, `mongo.ts`                   |
+| `src/<domain>/`              | One module per domain (`accounts/`, `clients/`, `documents/`…): `routes.ts` and its test, rules                                                       |
+| `src/notifications/`         | `routes.ts` (the user's own); `notify.ts`: `notifyFollowers` (created by a change), `deleteNotificationsOf` (with their target)                       |
+| `src/uploaded-files/`        | `routes.ts` (metadata, upload), `content.ts` (contents under their `uri`, outside `/api`), `storage.ts` (paths, write, removal)                       |
+| `src/reports/`               | Excel files: `routes.ts` (`/reports/generate`, `/reports/client-list`), `columns.ts` (a template's columns and cells), `workbook.ts` (`sendWorkbook`) |
+| `src/content-disposition.ts` | `attachment(filename)`: `Content-Disposition` of a download (`filename*=UTF-8''…`, RFC 5987)                                                          |
+| `src/testing/`               | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`, `testAccounts`, `signIn`, `testClient…`, `testDocument…`, `testFile`)               |
+| `src/initdb/`                | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)                                                 |
+| `scripts/dev.ts`             | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode                                                         |
 
 - Routes are registered under `API_PREFIX` (`/api`) by `apiRoutes` (`src/api.ts`): a module is a plugin factory taking what it needs (`authRoutes(sessions, { signInRateLimit })`), registered there with `await api.register(…)`. A handler gets the database from `app` (`app.collections`), never from a module-level singleton. A plugin with nothing to await takes the callback form `(scope, _options, done) => { …; done() }` (lint: `require-await`).
 - No `use` prefix on server functions: the frontend's React lint rules see the whole workspace.
@@ -41,7 +42,8 @@
 - HTML a client stores (a paragraph's labels, rich text values) goes through `sanitizeHtml` on write; a template's values with `sanitizeRichTextValues(fields, values)`.
 - Template values (a client file's, a document's): `validateValues` (`shared/`, 400 by field), then `valuesToDb`, then `sanitizeRichTextValues`. A field a body may add (a client file's values are its root fields; a document keeps unknown fields, as before) is refused (400 `invalidKey`) when its name starts with `$` or contains a dot (`isStorableKey`); the server's fields (`id`, timestamps, `isArchived`, `clientType`, `fullName`, a document's author) are never taken from the body.
 - A change the followers of a client file must hear about (a link, a document, a file) calls `notifyFollowers(collections, user._id, { type, clientId, targetId, formId })` once the target is written (every follower but the author; `clientId` an `ObjectId`, as subscriptions store it: a document's `clientId` stored as a string goes through `objectIdOf`). What deletes or archives a target deletes its notifications (`deleteNotificationsOf`); an unsubscription deletes the user's notifications about that client file.
-- A download (a file's content, a report) streams its body (`reply.send(stream)`) with `Content-Type`, `Content-Disposition: attachment(name)` (`src/content-disposition.ts`) and, when known, `Content-Length`.
+- A download (a file's content, a report) streams its body (`reply.send(stream)`) with `Content-Type`, `Content-Disposition: attachment(name)` (`src/content-disposition.ts`), `Cache-Control: private, no-store` and, when known, `Content-Length`. Every refusal is thrown before the body starts.
+- A spreadsheet is `sendWorkbook(reply, { filename, sheetName, columns, rows })` (`reports/workbook.ts`): `rows` a Mongo cursor, never an array; the first row is read before the answer (a failing query → 500), a later failure closes the connection without the end of the body (never a truncated file sent as complete), a client gone closes the cursor. Columns of a template's values come from `clientColumns` / `documentColumns` (`reports/columns.ts`, the old report's: headers in `lang`, rich text as plain text, archived choices present in the values); a worksheet name goes through `sheetName`.
 - An upload is multipart (`@fastify/multipart`, registered in its module's scope only, bounded: `fileSize` from `MAX_UPLOAD_MB`, `files: 1`, `fields: 0`, `parts`, `fieldSize`, `headerPairs`): the part is streamed to disk by `saveUploadedFile` (temporary file renamed once complete by `replaceFile`, which retries while Windows reports the target held open, `EPERM` / `EACCES` / `EBUSY`; removed on failure), never buffered; a part refused unread is drained (`part.file.resume()`); past the limit (`truncated`) → 413, nothing kept. The whole request is read before the 413 so that the client receives it (an answer sent while the browser still uploads may reach it as a reset connection).
 
 ### Session and rights
@@ -109,4 +111,4 @@ app.get('/client-files/:id', { schema: { params: z.object({ id: zObjectId }) } }
 
 ## Source
 
-KeepTrack-specific (steps 12.2 to 12.8). Decisions: `doc/plan/step-12.md`.
+KeepTrack-specific (steps 12.2 to 12.9). Decisions: `doc/plan/step-12.md`.
