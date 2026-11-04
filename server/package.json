@@ -19,8 +19,10 @@
     "@fastify/static": "^10.1.8",
     "@keeptrack/shared": "workspace:*",
     "bcryptjs": "^3.0.3",
+    "exceljs": "^4.4.0",
     "fastify": "^5.12.7",
     "fastify-type-provider-zod": "^7.0.0",
+    "html-to-text": "^9.0.5",
     "jose": "^6.2.13",
     "mime": "^4.1.2",
     "mongodb": "6.16.0",
@@ -28,6 +30,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/html-to-text": "^9.0.4",
     "@types/node": "catalog:",
     "@types/sanitize-html": "^2.16.2",
     "mongodb-memory-server-core": "^11.3.0",
