@@ -15,12 +15,18 @@ export default async function globalSetup(config: FullConfig) {
   execSync('pnpm build:e2e:server', { stdio: 'inherit' })
   const mongod = await startMongod()
   const uri = mongod.getUri()
-  const client = await MongoClient.connect(uri)
   try {
-    const indexes = Array.from({ length: config.workers }, (_, index) => index)
-    await Promise.all(indexes.map((index) => runInitDb(client.db(workerDatabase(index)))))
-  } finally {
-    await client.close()
+    const client = await MongoClient.connect(uri)
+    try {
+      const indexes = Array.from({ length: config.workers }, (_, index) => index)
+      await Promise.all(indexes.map((index) => runInitDb(client.db(workerDatabase(index)))))
+    } finally {
+      await client.close()
+    }
+  } catch (error) {
+    // No teardown runs when the global setup fails: mongod would outlive the run.
+    await mongod.stop()
+    throw error
   }
   process.env[E2E_MONGO_URL] = uri
   return async () => {

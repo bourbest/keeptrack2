@@ -41,19 +41,16 @@ export const startApiServer = async (parallelIndex: number): Promise<ApiServer> 
     LOG_LEVEL: 'warn',
   })
   const app = buildApp(config)
-  // Calls received and not answered yet (an aborted one counts as done: nothing tells when its handler ends).
-  const pendingCalls = new Set<unknown>()
+  // Calls whose handler has not finished: done once the answer is sent (`onSend`, errors included), even when the page
+  // that made it is closed (no `onResponse` then: the socket is gone before the answer).
+  const pendingCalls = new Map<object, string>()
   app.addHook('onRequest', (request, _reply, done) => {
-    pendingCalls.add(request)
+    pendingCalls.set(request, `${request.method} ${request.url}`)
     done()
   })
-  app.addHook('onResponse', (request, _reply, done) => {
+  app.addHook('onSend', (request, _reply, payload, done) => {
     pendingCalls.delete(request)
-    done()
-  })
-  app.addHook('onRequestAbort', (request, done) => {
-    pendingCalls.delete(request)
-    done()
+    done(null, payload)
   })
   const seed = await seedDocuments()
   const address = await app.listen({ host: '127.0.0.1', port: 0 })
@@ -61,6 +58,8 @@ export const startApiServer = async (parallelIndex: number): Promise<ApiServer> 
   const reset = async () => {
     const deadline = Date.now() + PENDING_CALLS_TIMEOUT_MS
     while (pendingCalls.size && Date.now() < deadline) await sleep(10)
+    // Warned, not thrown: on a loaded machine, a slow call must not fail the next test.
+    if (pendingCalls.size) console.warn(`reset with calls still running: ${[...pendingCalls.values()].join(', ')}`)
     await Promise.all(
       (Object.keys(seed) as SeededCollection[]).map(async (name) => {
         const collection = app.collections[name]
