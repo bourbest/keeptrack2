@@ -1,24 +1,21 @@
 /* global db, print */
 // KeepTrack: counts of the production database, before and after a deployment (doc/deploiement.md).
 //   mongo "mongodb://<host>:27017/<database>" prod-counts.js
-// Legacy `mongo` shell (4.x, ES5; mongosh works too). Read-only: `count` and `aggregate` without `$out`.
+// Legacy `mongo` shell (4.x, ES5). Read-only: `count` and `aggregate` without `$out`.
 // Prints numbers and technical ids only (DbRevision revisions, collection names, template `clientLink` values): never a
 // name, a field value, nor the id of a client file, a document or an account.
 
-var DOCUMENT_DATES = ['createdOn', 'modifiedOn']
-
-// The date fields the frontend converts (src/api/*-api.ts), per collection.
+// The date fields the frontend converts without a fallback (`toDate`, `dateOnlyFromIso` in src/api/*-api.ts), per
+// collection; FormTemplate's are read with `toNullableDate`, BlockedFile's are not read.
 var DATES = {
-  ClientFile: DOCUMENT_DATES,
-  ClientDocument: DOCUMENT_DATES.concat(['documentDate']),
-  UserAccount: DOCUMENT_DATES,
-  UploadedFile: DOCUMENT_DATES.concat(['documentDate']),
-  ClientLink: DOCUMENT_DATES,
-  ClientFeedSubscription: DOCUMENT_DATES.concat(['fromDate']),
-  Notification: DOCUMENT_DATES,
-  BlockedFile: DOCUMENT_DATES,
-  FormShortcut: DOCUMENT_DATES,
-  FormTemplate: DOCUMENT_DATES,
+  ClientFile: ['createdOn', 'modifiedOn'],
+  UserAccount: ['createdOn', 'modifiedOn'],
+  FormShortcut: ['createdOn', 'modifiedOn'],
+  ClientDocument: ['createdOn', 'modifiedOn', 'documentDate'],
+  UploadedFile: ['createdOn', 'modifiedOn', 'documentDate'],
+  ClientLink: ['createdOn'],
+  Notification: ['createdOn'],
+  ClientFeedSubscription: ['createdOn', 'fromDate'],
 }
 
 var CLIENT_LINKS = ['MANDATORY', 'NO_LINK']
@@ -97,7 +94,10 @@ typesLine('ClientDocument.clientId', {
 var stringIds = count('ClientDocument', { clientId: { $type: 'string' } })
 var hexIds = count('ClientDocument', { clientId: { $regex: '^[0-9a-fA-F]{24}$' } })
 line('ClientDocument.clientId string not 24 hex', stringIds - hexIds)
-line('ClientDocument.clientId string with uppercase', count('ClientDocument', { clientId: { $regex: '[A-Z]' } }))
+line(
+  'ClientDocument.clientId 24 hex with uppercase',
+  count('ClientDocument', { $and: [{ clientId: { $regex: '^[0-9a-fA-F]{24}$' } }, { clientId: { $regex: '[A-F]' } }] })
+)
 // Per template clientLink: anything else than MANDATORY is the expected case.
 var byLink = {}
 aggregate('ClientDocument', [

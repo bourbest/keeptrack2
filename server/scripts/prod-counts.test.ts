@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { runInNewContext } from 'node:vm'
+import { createContext, runInContext } from 'node:vm'
 import { MessageChannel, receiveMessageOnPort, Worker } from 'node:worker_threads'
 import { ObjectId } from 'mongodb'
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
@@ -8,8 +8,9 @@ import { runInitDb } from '../src/initdb/initdb'
 import { setupTestDb } from '../src/testing/test-app'
 
 // prod-counts.js runs in the legacy `mongo` shell, which is synchronous and not installed here: it runs in a vm
-// context whose `db` is a synchronous stand-in for the shell's (the calls it makes: `count`, `aggregate().toArray()`,
-// `getCollectionNames`, `getName`, `version`), answered by the Node driver in a worker thread.
+// context stripped of the post-ES5 built-ins, whose `db` is a synchronous stand-in for the shell's (the calls it makes:
+// `count`, `aggregate().toArray()`, `getCollectionNames`, `getName`, `version`), answered by the Node driver in a worker
+// thread. Everything the script receives is parsed inside the context: no object of this realm reaches it.
 
 const script = readFileSync(new URL('prod-counts.js', import.meta.url), 'utf8')
 
@@ -22,7 +23,7 @@ const db = client.db(dbName)
 const run = async ({ op, collection, arg }) => {
   if (op === 'names') return (await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name)
   if (op === 'version') return (await db.command({ buildInfo: 1 })).version
-  if (op === 'count') return db.collection(collection).countDocuments(arg)
+  if (op === 'count') return db.collection(collection).countDocuments(arg ?? {})
   if (op === 'aggregate') return db.collection(collection).aggregate(arg).toArray()
   await client.close()
   return null
@@ -41,14 +42,60 @@ port.on('message', async (request) => {
 })
 `
 
+// Run in the context before the script: what ES5 does not have is gone.
+const ES5_ONLY = `
+(function (global) {
+  var removed = {
+    Object: ['assign', 'entries', 'values', 'fromEntries', 'is', 'setPrototypeOf', 'getOwnPropertySymbols',
+      'getOwnPropertyDescriptors', 'groupBy', 'hasOwn'],
+    Array: ['from', 'of'],
+    'Array.prototype': ['includes', 'find', 'findIndex', 'findLast', 'findLastIndex', 'fill', 'copyWithin', 'entries',
+      'keys', 'values', 'flat', 'flatMap', 'at', 'toSorted', 'toReversed', 'toSpliced', 'with'],
+    'String.prototype': ['includes', 'startsWith', 'endsWith', 'padStart', 'padEnd', 'repeat', 'trimStart', 'trimEnd',
+      'codePointAt', 'normalize', 'at', 'replaceAll', 'matchAll'],
+    String: ['fromCodePoint', 'raw'],
+    Number: ['isInteger', 'isFinite', 'isNaN', 'isSafeInteger', 'parseFloat', 'parseInt', 'EPSILON'],
+    Math: ['trunc', 'sign', 'cbrt', 'log10', 'log2', 'log1p', 'expm1', 'hypot', 'fround', 'imul', 'clz32'],
+  }
+  for (var path in removed) {
+    var target = path.split('.').reduce(function (object, key) { return object[key] }, global)
+    removed[path].forEach(function (name) { delete target[name] })
+  }
+  ['Map', 'Set', 'WeakMap', 'WeakSet', 'WeakRef', 'Promise', 'Proxy', 'Reflect', 'Symbol', 'globalThis']
+    .forEach(function (name) { delete global[name] })
+})(this)
+`
+
+// The shell's `db`, in the context: requests and answers cross as JSON.
+const SHELL_DB = `
+var db = (function (host, dbName) {
+  function call(op, collection, arg) {
+    return JSON.parse(host(JSON.stringify({ op: op, collection: collection, arg: arg })))
+  }
+  return {
+    getName: function () { return dbName },
+    version: function () { return call('version') },
+    getCollectionNames: function () { return call('names') },
+    getCollection: function (collection) {
+      return {
+        count: function (filter) { return call('count', collection, filter) },
+        aggregate: function (pipeline) {
+          return { toArray: function () { return call('aggregate', collection, pipeline) } }
+        },
+      }
+    },
+  }
+})(host, dbName)
+`
+
 interface Request {
   op: 'names' | 'version' | 'count' | 'aggregate' | 'close'
   collection?: string
   arg?: unknown
 }
 
-/** A synchronous `db` of the legacy shell over `dbName`; `close()` ends its worker. */
-const shellDb = (dbName: string) => {
+/** A synchronous driver over `dbName`, its requests and answers in JSON; `close()` ends its worker. */
+const shellHost = (dbName: string) => {
   const signal = new Int32Array(new SharedArrayBuffer(4))
   const { port1, port2 } = new MessageChannel()
   const worker = new Worker(WORKER, {
@@ -70,26 +117,21 @@ const shellDb = (dbName: string) => {
     if (reply.error) throw new Error(reply.error)
     return reply.value
   }
-  const db = {
-    getName: () => dbName,
-    version: () => call({ op: 'version' }),
-    getCollectionNames: () => call({ op: 'names' }),
-    getCollection: (collection: string) => ({
-      count: (filter: unknown) => call({ op: 'count', collection, arg: filter ?? {} }),
-      aggregate: (pipeline: unknown) => ({ toArray: () => call({ op: 'aggregate', collection, arg: pipeline }) }),
-    }),
-  }
+  const host = (json: string) => JSON.stringify(call(JSON.parse(json) as Request))
   const close = async () => {
     call({ op: 'close' })
     await worker.terminate()
   }
-  return { db, close }
+  return { host, close }
 }
 
 /** The script's output, one entry per printed line. */
-const runScript = (db: ReturnType<typeof shellDb>['db']) => {
+const runScript = (host: (json: string) => string, dbName: string, code = script) => {
   const lines: string[] = []
-  runInNewContext(script, { db, print: (...values: unknown[]) => lines.push(values.join(' ')) })
+  const context = createContext({ host, dbName, print: (...values: unknown[]) => lines.push(values.join(' ')) })
+  runInContext(ES5_ONLY, context)
+  runInContext(SHELL_DB, context)
+  runInContext(code, context)
   return lines
 }
 
@@ -134,7 +176,7 @@ const file = (fields: Record<string, unknown>) =>
     ...fields,
   })
 
-let shell: ReturnType<typeof shellDb>
+let shell: ReturnType<typeof shellHost>
 
 beforeAll(async () => {
   await runInitDb(db, () => undefined)
@@ -155,6 +197,7 @@ beforeAll(async () => {
       document(noLink, { clientId: client1.toHexString() }),
       document(noLink, { clientId: client2.toHexString().toUpperCase() }),
       document(noLink, { clientId: 'pas-un-id' }),
+      document(noLink, { clientId: 'PAS-UN-ID' }),
       document(noLink, { clientId: missingClient.toHexString() }),
       document(noLink, { clientId: null }),
       document(noLink, { documentDate: undefined, values: { a: 1, supprime: 'Valeur fictive' } }),
@@ -174,7 +217,7 @@ beforeAll(async () => {
     { userId: owner, clientId: missingClient, ...stamps },
   ])
   await db.collection('Notification').insertOne({ type: 'CLIENT_LINK_CREATED', createdOn: day.toISOString() })
-  shell = shellDb(db.databaseName)
+  shell = shellHost(db.databaseName)
 })
 
 afterAll(async () => {
@@ -185,14 +228,18 @@ describe('prod-counts.js', () => {
   it('stays ES5 (the legacy mongo shell)', () => {
     const code = script.replaceAll(/\/\*[\s\S]*?\*\//g, '').replaceAll(/\/\/.*$/gm, '')
     expect(code).not.toMatch(/=>|\b(let|const|class)\b|`|\.\.\.|,\s*\)/)
+    // The context has no post-ES5 built-in: a script that uses one fails.
+    for (const later of ['[1].includes(1)', "'ab'.startsWith('a')", 'Object.entries({})', 'new Map()']) {
+      expect(() => runScript(shell.host, db.databaseName, later)).toThrow(/is not a function|is not defined/)
+    }
   })
 
   it('prints the counts of each case', () => {
-    expect(runScript(shell.db)).toEqual([
+    expect(runScript(shell.host, db.databaseName)).toEqual([
       `KeepTrack counts, MongoDB 4.0.28, database ${db.databaseName}`,
       'DbRevision._id: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11',
       'count BlockedFile: 2',
-      'count ClientDocument: 9',
+      'count ClientDocument: 10',
       'count ClientFeedSubscription: 0',
       'count ClientFile: 2',
       'count ClientFileLink: 0',
@@ -202,36 +249,29 @@ describe('prod-counts.js', () => {
       'count Notification: 1',
       'count UploadedFile: 4',
       'count UserAccount: 1',
-      'ClientDocument.clientId: objectId 1, string 5, null 1, missing 1, other 1',
-      'ClientDocument.clientId string not 24 hex: 1',
-      'ClientDocument.clientId string with uppercase: 1',
-      'ClientDocument.clientId string by template clientLink: (no template) 1, NO_LINK 4',
+      'ClientDocument.clientId: objectId 1, string 6, null 1, missing 1, other 1',
+      'ClientDocument.clientId string not 24 hex: 2',
+      // The upper-case hex id only, not `PAS-UN-ID`.
+      'ClientDocument.clientId 24 hex with uppercase: 1',
+      'ClientDocument.clientId string by template clientLink: (no template) 1, NO_LINK 5',
       'ClientDocument.clientId string of an existing client file: 3',
-      'ClientDocument.formId: objectId 8, other 1',
+      'ClientDocument.formId: objectId 9, other 1',
       'ClientFile.createdOn: date 1, missing 1, null 0, string 0, other 0',
       'ClientFile.modifiedOn: date 1, missing 0, null 0, string 1, other 0',
-      'ClientDocument.createdOn: date 8, missing 0, null 1, string 0, other 0',
-      'ClientDocument.modifiedOn: date 9, missing 0, null 0, string 0, other 0',
-      'ClientDocument.documentDate: date 8, missing 1, null 0, string 0, other 0',
       'UserAccount.createdOn: date 1, missing 0, null 0, string 0, other 0',
       'UserAccount.modifiedOn: date 1, missing 0, null 0, string 0, other 0',
+      'FormShortcut.createdOn: date 0, missing 0, null 0, string 0, other 0',
+      'FormShortcut.modifiedOn: date 0, missing 0, null 0, string 0, other 0',
+      'ClientDocument.createdOn: date 9, missing 0, null 1, string 0, other 0',
+      'ClientDocument.modifiedOn: date 10, missing 0, null 0, string 0, other 0',
+      'ClientDocument.documentDate: date 9, missing 1, null 0, string 0, other 0',
       'UploadedFile.createdOn: date 4, missing 0, null 0, string 0, other 0',
       'UploadedFile.modifiedOn: date 4, missing 0, null 0, string 0, other 0',
       'UploadedFile.documentDate: date 3, missing 0, null 0, string 1, other 0',
       'ClientLink.createdOn: date 0, missing 0, null 0, string 0, other 0',
-      'ClientLink.modifiedOn: date 0, missing 0, null 0, string 0, other 0',
-      'ClientFeedSubscription.createdOn: date 0, missing 0, null 0, string 0, other 0',
-      'ClientFeedSubscription.modifiedOn: date 0, missing 0, null 0, string 0, other 0',
-      'ClientFeedSubscription.fromDate: date 0, missing 0, null 0, string 0, other 0',
       'Notification.createdOn: date 0, missing 0, null 0, string 1, other 0',
-      'Notification.modifiedOn: date 0, missing 1, null 0, string 0, other 0',
-      'BlockedFile.createdOn: date 2, missing 0, null 0, string 0, other 0',
-      'BlockedFile.modifiedOn: date 2, missing 0, null 0, string 0, other 0',
-      'FormShortcut.createdOn: date 0, missing 0, null 0, string 0, other 0',
-      'FormShortcut.modifiedOn: date 0, missing 0, null 0, string 0, other 0',
-      // initdb's system templates: the client form has no dates, the evolution note ISO strings.
-      'FormTemplate.createdOn: date 3, missing 1, null 0, string 1, other 0',
-      'FormTemplate.modifiedOn: date 3, missing 1, null 0, string 1, other 0',
+      'ClientFeedSubscription.createdOn: date 0, missing 0, null 0, string 0, other 0',
+      'ClientFeedSubscription.fromDate: date 0, missing 0, null 0, string 0, other 0',
       'UserAccount without passwordChangedOn: 1',
       'UploadedFile.uri not a string: 1',
       'UploadedFile.uri outside /public/uploaded-files/: 1',
@@ -244,7 +284,7 @@ describe('prod-counts.js', () => {
   })
 
   it('prints no stored value nor id of a record', () => {
-    const output = runScript(shell.db).join('\n')
+    const output = runScript(shell.host, db.databaseName).join('\n')
 
     expect(output).not.toMatch(/[0-9a-f]{24}/i)
     expect(output).not.toMatch(/fictif|fictive|pas-un-id|admin|autre|supprime/i)

@@ -5,7 +5,8 @@
   "type": "module",
   "files": [
     "dist",
-    ".env.example"
+    ".env.example",
+    "scripts/prod-counts.js"
   ],
   "scripts": {
     "check": "tsc",
