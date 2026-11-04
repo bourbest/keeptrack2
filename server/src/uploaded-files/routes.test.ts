@@ -318,9 +318,61 @@ describe('uploaded files', () => {
       expect(readFileSync(contentPath(file), 'utf8')).toBe('précédent')
       expect(readdirSync(path.dirname(contentPath(file)))).toEqual([path.basename(contentPath(file))])
       expect((await app().collections.uploadedFiles.findOne({ _id: file._id }))?.mimeType).toBeUndefined()
-      // At the limit: accepted.
-      const atLimit = await upload(admin, file, multipart(Buffer.alloc(MAX_BYTES, 1), 'gros.bin'))
-      expect(atLimit.statusCode).toBe(200)
+    })
+
+    it('accepts a content at the limit', async () => {
+      const file = testFile(leo._id, accounts.admin._id, 'juste.bin')
+      await app().collections.uploadedFiles.insertOne(file)
+      const response = await upload(admin, file, multipart(Buffer.alloc(MAX_BYTES, 1), 'juste.bin'))
+      expect(response.statusCode).toBe(200)
+      expect(readFileSync(contentPath(file))).toHaveLength(MAX_BYTES)
+    })
+
+    describe('bounded multipart: one `file` part, no field', () => {
+      const BOUNDARY = 'b0undary'
+      const filePart = (name: string, filename: string, content: string) =>
+        `--${BOUNDARY}\r\nContent-Disposition: form-data; name="${name}"; filename="${filename}"\r\n\r\n${content}\r\n`
+      const fieldPart = (name: string, value: string) =>
+        `--${BOUNDARY}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`
+
+      const send = async (...parts: string[]) => {
+        const file = testFile(leo._id, accounts.admin._id, 'limite.txt')
+        await app().collections.uploadedFiles.insertOne(file)
+        const response = await admin({
+          method: 'PUT',
+          url: `${fileUrl(file)}/content`,
+          headers: { 'content-type': `multipart/form-data; boundary=${BOUNDARY}` },
+          payload: `${parts.join('')}--${BOUNDARY}--\r\n`,
+        })
+        return { response, file }
+      }
+
+      const folderOf = (file: UploadedFileDoc) => readdirSync(path.dirname(contentPath(file)))
+
+      it('fields are dropped, whatever their size', async () => {
+        const { response, file } = await send(
+          fieldPart('name', 'x'.repeat(MAX_BYTES * 2)),
+          filePart('file', 'a.txt', 'a'),
+        )
+        expect(response.statusCode).toBe(200)
+        expect(readFileSync(contentPath(file), 'utf8')).toBe('a')
+      })
+
+      it('only the first file is written, the next ones discarded', async () => {
+        const { response, file } = await send(filePart('file', 'a.txt', 'a'), filePart('file', 'b.txt', 'b'))
+        expect(response.statusCode).toBe(200)
+        expect(readFileSync(contentPath(file), 'utf8')).toBe('a')
+        expect(folderOf(file).filter((name) => name.startsWith(file._id.toHexString()))).toEqual([
+          path.basename(contentPath(file)),
+        ])
+      })
+
+      it('a file part not named `file` → 400, nothing written', async () => {
+        const { response, file } = await send(filePart('document', 'a.txt', 'a'))
+        expect(response.statusCode).toBe(400)
+        expect(response.json()).toEqual({ message: 'No file in the request' })
+        expect(existsSync(contentPath(file))).toBe(false)
+      })
     })
 
     it('400 on a missing file or without a file part, 403 on a blocked client file, 404 on a malformed id', async () => {

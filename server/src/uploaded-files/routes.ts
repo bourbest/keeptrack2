@@ -59,8 +59,10 @@ export const uploadedFileRoutes =
     const { collections } = app
     const { uploadedFiles } = collections
     app.addHook('preValidation', requirePermission('clientFiles.readContent'))
-    // This scope only: the other routes take no multipart body.
-    await app.register(fastifyMultipart, { limits: { fileSize: maxUploadBytes, files: 1 } })
+    // This scope only: the other routes take no multipart body. One file part, no field (the frontend sends neither).
+    await app.register(fastifyMultipart, {
+      limits: { fileSize: maxUploadBytes, files: 1, fields: 0, parts: 2, fieldSize: 1024, headerPairs: 20 },
+    })
 
     /** The stored file, 404 when missing, 403 when its client file is blocked for the user. */
     const findFile = async (user: SessionUser, id: ObjectId) => {
@@ -123,7 +125,11 @@ export const uploadedFileRoutes =
         throw badRequest('Invalid file uri')
       }
       const part = request.isMultipart() ? await request.file({ throwFileSizeLimit: false }) : undefined
-      if (!part) throw badRequest('No file in the request')
+      // The mock's `file` part (what the frontend sends); another one is drained, so the request is read to its end.
+      if (part?.fieldname !== 'file') {
+        part?.file.resume()
+        throw badRequest('No file in the request')
+      }
       if (!(await saveUploadedFile(filePath, part.file))) {
         throw new HttpError(413, `File too large (${maxUploadBytes} bytes at most)`)
       }

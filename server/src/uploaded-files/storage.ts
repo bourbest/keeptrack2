@@ -4,6 +4,7 @@ import { mkdir, rename, rm, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import type { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import { setTimeout } from 'node:timers/promises'
 import type { FastifyBaseLogger } from 'fastify'
 import type { ObjectId } from 'mongodb'
 
@@ -49,7 +50,7 @@ export const uploadedFilePath = (uploadRoot: string, uri: unknown): string | nul
   return target
 }
 
-const isMissing = (error: unknown) => (error as NodeJS.ErrnoException | null)?.code === 'ENOENT'
+export const isMissing = (error: unknown) => (error as NodeJS.ErrnoException | null)?.code === 'ENOENT'
 
 /** Removes a file's content; an already missing one (a failed upload, a deletion run again) is not an error. */
 export const removeUploadedFile = async (filePath: string) => {
@@ -80,6 +81,34 @@ export const removeUploadedFiles = async (
   }
 }
 
+/** Windows: renaming over a file another process holds open (antivirus, indexer, a download in progress). */
+const TRANSIENT_RENAME_ERRORS = new Set(['EPERM', 'EACCES', 'EBUSY'])
+const RENAME_DELAYS_MS = [20, 50, 100, 200, 400, 800]
+
+/**
+ * `rename(from, to)`, `to` replaced; retried after a growing delay (1.6 s in all) while the target is held open, then
+ * the last error is thrown. `rename` and `delaysMs`: for the tests.
+ */
+export const replaceFile = async (
+  from: string,
+  to: string,
+  {
+    rename: renameFile = rename,
+    delaysMs = RENAME_DELAYS_MS,
+  }: { rename?: (from: string, to: string) => Promise<void>; delaysMs?: readonly number[] } = {},
+) => {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await renameFile(from, to)
+      return
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException | null)?.code
+      if (attempt >= delaysMs.length || !code || !TRANSIENT_RENAME_ERRORS.has(code)) throw error
+      await setTimeout(delaysMs[attempt])
+    }
+  }
+}
+
 /** A multipart file part (busboy): `truncated` once it went past the size limit, the rest discarded. */
 type FilePart = Readable & { truncated: boolean }
 
@@ -97,7 +126,7 @@ export const saveUploadedFile = async (filePath: string, content: FilePart): Pro
       await rm(partial, { force: true })
       return false
     }
-    await rename(partial, filePath)
+    await replaceFile(partial, filePath)
     return true
   } catch (error) {
     await rm(partial, { force: true })

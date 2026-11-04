@@ -2,8 +2,8 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
-import { afterAll, describe, expect, it } from 'vitest'
-import { removeUploadedFile, saveUploadedFile, uploadedFilePath } from './storage'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+import { removeUploadedFile, replaceFile, saveUploadedFile, uploadedFilePath } from './storage'
 
 const root = mkdtempSync(path.join(tmpdir(), 'kt-storage-'))
 
@@ -54,6 +54,44 @@ describe('removeUploadedFile', () => {
   it('throws anything else', async () => {
     // A directory cannot be unlinked (EPERM / EISDIR).
     await expect(removeUploadedFile(root)).rejects.toThrow()
+  })
+})
+
+describe('replaceFile', () => {
+  const failure = (code: string) => Object.assign(new Error(code), { code })
+  const delaysMs = [0, 0, 0]
+
+  it('retries while the target is held open (EPERM, EACCES, EBUSY), then renames', async () => {
+    const rename = vi
+      .fn<(from: string, to: string) => Promise<void>>()
+      .mockRejectedValueOnce(failure('EPERM'))
+      .mockRejectedValueOnce(failure('EACCES'))
+      .mockRejectedValueOnce(failure('EBUSY'))
+      .mockResolvedValueOnce()
+    await replaceFile('a', 'b', { rename, delaysMs })
+    expect(rename).toHaveBeenCalledTimes(4)
+  })
+
+  it('gives up after the last delay, with the last error', async () => {
+    const rename = vi.fn<(from: string, to: string) => Promise<void>>().mockRejectedValue(failure('EPERM'))
+    await expect(replaceFile('a', 'b', { rename, delaysMs })).rejects.toThrow('EPERM')
+    expect(rename).toHaveBeenCalledTimes(4)
+  })
+
+  it('throws any other error at once', async () => {
+    const rename = vi.fn<(from: string, to: string) => Promise<void>>().mockRejectedValue(failure('ENOENT'))
+    await expect(replaceFile('a', 'b', { rename, delaysMs })).rejects.toThrow('ENOENT')
+    expect(rename).toHaveBeenCalledTimes(1)
+  })
+
+  it('replaces an existing file', async () => {
+    const from = path.join(root, 'from.txt')
+    const to = path.join(root, 'to.txt')
+    writeFileSync(from, 'nouveau')
+    writeFileSync(to, 'ancien')
+    await replaceFile(from, to)
+    expect(readFileSync(to, 'utf8')).toBe('nouveau')
+    expect(existsSync(from)).toBe(false)
   })
 })
 

@@ -7,9 +7,7 @@ import { assertNotBlocked, currentUser, requirePermission } from '../auth/guards
 import type { Sessions } from '../auth/session'
 import { attachment } from '../content-disposition'
 import { notFound } from '../errors'
-import { UPLOADED_FILES_PREFIX, uploadedFilePath } from './storage'
-
-const isMissing = (error: unknown) => (error as NodeJS.ErrnoException | null)?.code === 'ENOENT'
+import { isMissing, UPLOADED_FILES_PREFIX, uploadedFilePath } from './storage'
 
 /** The recorded MIME type (added in 12.8); for an older file, the one of its `uri`'s extension. */
 const contentTypeOf = ({ mimeType, uri }: { mimeType?: string; uri: string }) =>

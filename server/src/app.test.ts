@@ -1,5 +1,5 @@
 import { ValidationError } from '@keeptrack/shared/document-validation'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -160,6 +160,10 @@ describe('STATIC_DIR', () => {
   writeFileSync(join(staticDir, 'index.html'), '<!doctype html><title>KeepTrack</title>')
   writeFileSync(join(staticDir, 'assets', 'index-abc123.js'), 'console.log(1)')
   const app = setupTestApp({ staticDir })
+
+  afterAll(() => {
+    rmSync(staticDir, { recursive: true, force: true })
+  })
 
   it('serves the hashed assets for good', async () => {
     const response = await app().inject({ method: 'GET', url: '/assets/index-abc123.js' })
