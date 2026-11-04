@@ -108,7 +108,9 @@ const route =
   (method: 'get' | 'post' | 'put' | 'delete') =>
   <Params extends PathParams = PathParams>(path: string, handler: Handler<Params>, options: RouteOptions = {}) => {
     const resolver: HttpResponseResolver<Params, DefaultBodyType> = async ({ request, params }) => {
-      await delay()
+      // A realistic latency (100–400 ms per call) for the developer; none under Playwright, as the real server on
+      // localhost: chained calls under every worker pushed a page past the assertions' 5 s.
+      if (!navigator.webdriver) await delay()
       try {
         const db = getDb()
         const user = userOf(db, readSession().userId)

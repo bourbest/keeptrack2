@@ -54,8 +54,11 @@ Enforced by `import-js/no-restricted-paths` (eslint-plugin-import-x run by oxlin
 | `shared/`                                                             | `src/`, `server/` (a leaf)                                                        |
 | `src/`                                                                | `server/` (HTTP only)                                                             |
 | `server/`                                                             | `src/` (move pure code to `shared/`)                                              |
+| `src/`, `shared/`, `server/`                                          | `tests/`                                                                          |
 
 A lint error on these rules means the code is in the wrong place: move it, never disable the rule.
+
+`tests/e2e/` is outside these zones: its server mode (`tests/e2e/server/`) is the only code that imports both `src/` (the mock's seed) and `server/` (`buildApp`, codecs, initdb), to start a worker's server and load the seed into its database (see [playwright](playwright.md)).
 
 ## Example
 
