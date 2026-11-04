@@ -64,6 +64,11 @@ interface WorkerFixtures {
    * simultaneous starts slowed the first tests of the run past their assertions' 5 s.
    */
   echauffement: void
+  /**
+   * Mock mode: the mock's database key and its seed (JSON), generated once per worker and written into each new
+   * context's localStorage: the page then neither loads faker nor seeds (both weighed on every test's startup).
+   */
+  seedMock: [key: string, database: string] | null
 }
 
 interface TestFixtures {
@@ -100,6 +105,17 @@ export const test = base.extend<Pages & TestFixtures, WorkerOptions & WorkerFixt
     const origin = new URL(serveurApi.url).origin
     await use({ ...state, origins: state.origins.map((entry) => ({ ...entry, origin })) } as never)
   },
+  seedMock: [
+    async ({ modeApi }, use) => {
+      if (modeApi === 'serveur') return use(null)
+      const [{ DB_STORAGE_KEY }, { createSeed }] = await Promise.all([
+        import('../../src/api/mock/db'),
+        import('../../src/api/mock/seed/seed'),
+      ])
+      await use([DB_STORAGE_KEY, JSON.stringify(createSeed())])
+    },
+    { scope: 'worker' },
+  ],
   echauffement: [
     async ({ browser, serveurApi }, use, workerInfo) => {
       const page = await browser.newPage({ baseURL: serveurApi?.url ?? workerInfo.project.use.baseURL })
@@ -131,10 +147,15 @@ export const test = base.extend<Pages & TestFixtures, WorkerOptions & WorkerFixt
     })
   },
   // French UI: i18next reads localStorage before the browser's language. Seeded only when absent, so a test may switch.
-  context: async ({ context }, use) => {
+  context: async ({ context, seedMock }, use) => {
     await context.addInitScript(() => {
       if (!localStorage.getItem('i18nextLng')) localStorage.setItem('i18nextLng', 'fr')
     })
+    if (seedMock) {
+      await context.addInitScript(([key, database]) => {
+        if (!localStorage.getItem(key)) localStorage.setItem(key, database)
+      }, seedMock)
+    }
     await use(context)
   },
   pageConnexion: async ({ page }, use) => {

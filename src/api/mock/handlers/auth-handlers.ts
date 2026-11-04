@@ -73,8 +73,8 @@ export const authHandlers = [
   ),
   mockApi.post(
     '/__mock/reset',
-    () => {
-      resetDb()
+    async () => {
+      await resetDb()
       return noContent()
     },
     { anonymous: true },

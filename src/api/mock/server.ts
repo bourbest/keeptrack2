@@ -1,3 +1,4 @@
+import { loadDb } from './db'
 import { accountHandlers } from './handlers/account-handlers'
 import { authHandlers } from './handlers/auth-handlers'
 import { clientHandlers } from './handlers/client-handlers'
@@ -20,5 +21,6 @@ export const startMockServer = async () => {
     // Vite's modules and assets go to the dev server.
     onUnhandledFrame: 'bypass',
   })
+  await loadDb()
   await network.enable()
 }
