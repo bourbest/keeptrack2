@@ -1,18 +1,14 @@
-import { readFile } from 'node:fs/promises'
-import type { Download } from '@playwright/test'
 import { expect, test } from './fixtures'
+import { extensionTableur, lireTableur } from './telechargements'
 
 // Fictitious seed data (src/api/mock/seed/seed.ts, form-templates.ts): 24 active templates, of which "Participant" (the
 // client file, never offered); "Ancien questionnaire" is archived. "Inscription à une activité" has 13 documents, all
 // within the last 400 days: 12 completed quick entries and 1 draft. Seed dates are relative to today: the periods used
-// here either hold every document or lie entirely in the future. The mock answers a CSV, not an Excel file.
+// here either hold every document or lie entirely in the future. The mock answers a CSV, the server an Excel file.
 // Accounts: intervenant (Camille Tremblay) may not make reports.
 const INSCRIPTION = 'Inscription à une activité'
 const TOUT = ['2000-01-01', '2099-12-31'] as const
 const MOT_DE_PASSE = 'ok'
-
-/** The file's lines: its header, then one per document. */
-const lignes = async (telechargement: Download) => (await readFile(await telechargement.path(), 'utf8')).split('\r\n')
 
 test.describe('Rapports', () => {
   test.beforeEach(async ({ pageApplication }) => {
@@ -39,13 +35,13 @@ test.describe('Rapports', () => {
     expect(noms).toEqual(noms.toSorted((a, b) => a.localeCompare(b, 'fr')))
   })
 
-  test('télécharge le rapport du modèle choisi, nommé d’après le modèle', async ({ pageRapports }) => {
+  test('télécharge le rapport du modèle choisi, nommé d’après le modèle', async ({ pageRapports, modeApi }) => {
     await pageRapports.choisirModele(INSCRIPTION)
 
     const telechargement = await pageRapports.generer()
 
-    expect(telechargement.suggestedFilename()).toBe(`${INSCRIPTION}.csv`)
-    expect((await lignes(telechargement))[0]).toContain('Id document;Date du document')
+    expect(telechargement.suggestedFilename()).toBe(`${INSCRIPTION}.${extensionTableur(modeApi)}`)
+    expect((await lireTableur(telechargement)).entete).toContain('Id document')
   })
 
   test('compte les documents de la période, brouillons compris', async ({ pageRapports }) => {
@@ -54,7 +50,7 @@ test.describe('Rapports', () => {
 
     const telechargement = await pageRapports.generer()
 
-    expect(await lignes(telechargement)).toHaveLength(1 + 13)
+    expect((await lireTableur(telechargement)).nombreDeLignes).toBe(1 + 13)
   })
 
   test('exclut les brouillons sur demande', async ({ pageRapports }) => {
@@ -64,7 +60,7 @@ test.describe('Rapports', () => {
 
     const telechargement = await pageRapports.generer()
 
-    expect(await lignes(telechargement)).toHaveLength(1 + 12)
+    expect((await lireTableur(telechargement)).nombreDeLignes).toBe(1 + 12)
   })
 
   test('ne garde aucun document hors de la période', async ({ pageRapports }) => {
@@ -73,7 +69,7 @@ test.describe('Rapports', () => {
 
     const telechargement = await pageRapports.generer()
 
-    expect(await lignes(telechargement)).toHaveLength(1)
+    expect((await lireTableur(telechargement)).nombreDeLignes).toBe(1)
   })
 
   test('garde le formulaire rempli pour le rapport suivant', async ({ pageRapports }) => {

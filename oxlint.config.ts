@@ -50,6 +50,8 @@ const boundaryZones = [
     from: 'src/**',
     message: 'The server keeps its own contract (zod schemas): move pure code to shared/.',
   },
+  // tests/e2e/ may import src/ and server/ (its server mode loads the mock's seed into the server's database).
+  ...['src', 'shared', 'server'].map((target) => ({ target, from: 'tests/**', message: 'Code never imports tests/.' })),
 ]
 
 // Ported from the ESLint config (presets expanded by @oxlint/migrate), plus oxlint's correctness category.

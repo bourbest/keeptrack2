@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { extensionTableur } from './telechargements'
 
 // The mock's fictitious seed accounts (src/api/mock/seed/accounts.ts), all with the same password.
 const MOT_DE_PASSE = 'ok'
@@ -124,10 +125,10 @@ test.describe('Liste des clients', () => {
     await expect(pageClients.liste.lignes).toHaveCount(17)
   })
 
-  test('exporte les clients actifs', async ({ pageClients }) => {
+  test('exporte les clients actifs', async ({ pageClients, modeApi }) => {
     const telechargement = await pageClients.exporter()
 
-    expect(telechargement.suggestedFilename()).toBe('participants.csv')
+    expect(telechargement.suggestedFilename()).toBe(`participants.${extensionTableur(modeApi)}`)
   })
 
   test('revient à la recherche en quittant un dossier ouvert depuis la liste', async ({

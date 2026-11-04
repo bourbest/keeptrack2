@@ -135,6 +135,9 @@ importers:
       eslint-plugin-import-x:
         specifier: ^4.10.2
         version: 4.17.1(@typescript-eslint/utils@8.71.2(eslint@10.13.0)(typescript@6.0.3))(eslint@10.13.0)
+      exceljs:
+        specifier: ^4.4.0
+        version: 4.4.0
       jsdom:
         specifier: ^30.1.3
         version: 30.1.3

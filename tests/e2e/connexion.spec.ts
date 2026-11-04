@@ -112,26 +112,16 @@ test.describe('Session au démarrage', () => {
 
     await expect(pageApplication.navigation.lien('Comptes')).toBeVisible()
   })
-
-  test('demande le mot de passe si la session a expiré entre-temps', async ({
-    page,
-    pageApplication,
-    dialogueReconnexion,
-  }) => {
-    await page.addInitScript(() => localStorage.setItem('keeptrack.mock-session', JSON.stringify({ userId: null })))
-
-    await pageApplication.ouvrir()
-    await dialogueReconnexion.seReconnecter(MOT_DE_PASSE)
-
-    await expect(dialogueReconnexion.dialogue).toBeHidden()
-    await expect(pageApplication.titre).toHaveText('Tableau de bord')
-  })
 })
 
+// The session ends (its cookie is gone, as the mock's "Simuler l'expiration de la session" does), the user still
+// signed in for the app: on reload, every call of the dashboard answers 401 and waits for the reconnection.
 test.describe('Expiration de la session', () => {
-  test.beforeEach(async ({ pageApplication }) => {
+  test.beforeEach(async ({ pageApplication, expirerLaSession }) => {
     await pageApplication.ouvrir()
-    await pageApplication.menuProfil.simulerExpirationDeSession()
+    await expect(pageApplication.titre).toHaveText('Tableau de bord')
+    await expirerLaSession()
+    await pageApplication.ouvrir()
   })
 
   test('demande le mot de passe de l’utilisateur connecté', async ({ dialogueReconnexion }) => {
@@ -140,11 +130,11 @@ test.describe('Expiration de la session', () => {
     )
   })
 
-  test('reprend les appels en attente après la reconnexion', async ({ dialogueReconnexion, notification }) => {
+  test('reprend les appels en attente après la reconnexion', async ({ dialogueReconnexion, pageTableauDeBord }) => {
     await dialogueReconnexion.seReconnecter(MOT_DE_PASSE)
 
     await expect(dialogueReconnexion.dialogue).toBeHidden()
-    await expect(notification.message).toHaveText('Session valide')
+    await expect(pageTableauDeBord.listeDossiersSuivis.lignes).toHaveCount(12)
   })
 
   test('garde le dialogue ouvert si le mot de passe est invalide', async ({ dialogueReconnexion }) => {

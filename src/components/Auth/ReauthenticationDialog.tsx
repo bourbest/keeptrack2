@@ -45,7 +45,15 @@ const ReauthenticationDialog = ({ user, login, close }: ReauthenticationDialogPr
                 />
                 <Typography variant="body2" color="text.secondary">
                   {t('auth.notMe')}{' '}
-                  <Link component="button" type="button" variant="body2" onClick={() => close(false)}>
+                  {/* The password keeps the focus: its blur would show "required" above the link, moving it from under
+                      the pointer before the click. */}
+                  <Link
+                    component="button"
+                    type="button"
+                    variant="body2"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => close(false)}
+                  >
                     {t('common.logout')}
                   </Link>
                 </Typography>
