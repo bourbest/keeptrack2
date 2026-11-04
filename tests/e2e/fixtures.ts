@@ -59,6 +59,11 @@ interface WorkerOptions {
 interface WorkerFixtures {
   /** Server mode: this worker's server (its port, its database); null with the mock. */
   serveurApi: ApiServer | null
+  /**
+   * Before the worker's first test, its browser starts and loads the app once. Under every worker, the browsers'
+   * simultaneous starts slowed the first tests of the run past their assertions' 5 s.
+   */
+  echauffement: void
 }
 
 interface TestFixtures {
@@ -95,6 +100,17 @@ export const test = base.extend<Pages & TestFixtures, WorkerOptions & WorkerFixt
     const origin = new URL(serveurApi.url).origin
     await use({ ...state, origins: state.origins.map((entry) => ({ ...entry, origin })) } as never)
   },
+  echauffement: [
+    async ({ browser, serveurApi }, use, workerInfo) => {
+      const page = await browser.newPage({ baseURL: serveurApi?.url ?? workerInfo.project.use.baseURL })
+      await page.goto('/login')
+      // The login page's title, in the browser's language: this page has none of the test options.
+      await page.getByRole('heading', { level: 1 }).waitFor()
+      await page.close()
+      await use()
+    },
+    { scope: 'worker', auto: true, timeout: 60_000 },
+  ],
   seed: [
     async ({ serveurApi }, use) => {
       await serveurApi?.reset()
