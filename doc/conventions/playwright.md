@@ -202,6 +202,8 @@ Quand tu trouves la cause, corrige le code ou le test, puis relance. Ne contourn
 
 **Isolation du mock.** La base du mock vit dans le localStorage (`keeptrack.mock-db.v*`) ; le `setup` la retire avant d’écrire le `storageState`, qui ne garde que les sessions (`keeptrack.session`, `keeptrack.mock-session`) et la langue. Au chargement, l’application relit l’utilisateur (`GET /me`) : un test peut altérer la session gardée par `page.addInitScript` (droits périmés, voir `connexion.spec.ts`). Chaque test (nouveau contexte) repart donc du seed : il peut créer, archiver, supprimer sans gêner les autres, en parallèle comme en `--repeat-each`.
 
+Sous Playwright (`navigator.webdriver`), le mock répond sans sa latence simulée (`src/api/mock/kit.ts`), comme le serveur en local : sous tous les workers, les appels enchaînés d'une page dépassaient parfois les 5 s d'une assertion.
+
 **Deux modes.** La même suite tourne contre le mock (défaut : `pnpm test:e2e`, `playwright.config.ts`) et contre le vrai serveur (`pnpm test:e2e:server`, `playwright.server.config.ts`, mêmes arguments). Un test lit le mode par l’option de worker `modeApi` (`'mock'` | `'serveur'`) ; ce qui diffère volontairement entre les deux se règle dans un helper ou une fixture, jamais par un `test.skip` :
 
 - Tableurs téléchargés (rapports, export des clients) : le mock répond un CSV, le serveur le xlsx de l’ancien serveur. `tests/e2e/telechargements.ts` : `extensionTableur(modeApi)` (`csv` | `xlsx`) pour le nom attendu, `lireTableur(telechargement)` (selon l’extension : découpage du CSV ou première feuille lue par `exceljs`) donne `entete` (cellules de la ligne 1) et `nombreDeLignes` (en-tête comprise).
