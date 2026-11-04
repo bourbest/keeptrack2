@@ -16,4 +16,4 @@ Read this index before writing code, then every convention whose "when to read" 
 | [Permissions and session](conventions/permissions.md) | Guarding a route, showing something by permission, or touching sign-in, sign-out or the session         |
 | [Toasts and dialogs](conventions/feedback.md)         | Confirming an action, opening a dialog, or telling the user that something succeeded or failed          |
 | [E2E tests](conventions/playwright.md)                | Writing an end to end test with playwright                                                              |
-| [Server](conventions/server.md)                       | Writing code in `server/`: a route, a Mongo read or write, an error, a setting, a test                  |
+| [Server](conventions/server.md)                       | Writing code in `server/`: a route, a Mongo read or write, an error, a setting, a test, the deployment  |

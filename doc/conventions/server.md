@@ -1,6 +1,6 @@
 # Server
 
-**When to read:** writing or changing code in `server/`: a route, a Mongo read or write, an error, a setting, a test.
+**When to read:** writing or changing code in `server/`: a route, a Mongo read or write, an error, a setting, a test; changing the deployment or the production counts.
 
 ## Rules
 
@@ -27,6 +27,7 @@
 | `src/testing/`               | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`, `testAccounts`, `signIn`, `testClient…`, `testDocument…`, `testFile`)                                                                           |
 | `src/initdb/`                | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)                                                                                                             |
 | `scripts/dev.ts`             | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode                                                                                                                     |
+| `scripts/prod-counts.js`     | Counts of the production database (legacy `mongo` shell, ES5, read-only, numbers only); its test `prod-counts.test.ts`                                                                                            |
 
 - Routes are registered under `API_PREFIX` (`/api`) by `apiRoutes` (`src/api.ts`): a module is a plugin factory taking what it needs (`authRoutes(sessions, { signInRateLimit })`), registered there with `await api.register(…)`. A handler gets the database from `app` (`app.collections`), never from a module-level singleton. A plugin with nothing to await takes the callback form `(scope, _options, done) => { …; done() }` (lint: `require-await`).
 - No `use` prefix on server functions: the frontend's React lint rules see the whole workspace.
@@ -84,6 +85,13 @@
 - The old mechanism: `DbRevision` (`_id` = revision number, `appliedOn` ISO string, `description`); the current revision is the highest `_id` (0 when empty), read once; each revision above it is applied in order, then recorded. Production (11) is left untouched.
 - A revision is history: never edit one that has run in production. A new index or data change is a new revision (`revisions/revision12.ts`, appended to `REVISIONS`), safe on a new database (revision 1 data) and on production's, writing the stored types of `db/collections.ts`.
 
+### Deployment and production counts
+
+- Procedure: [`doc/deploiement.md`](../deploiement.md). `pnpm release` builds both packages and writes `release/server` (`pnpm deploy` of this package, injected, hoisted: `dist/` and `.env.example` (`files`), production `node_modules/` flat, no symlink) and `release/web` (the front). It ends with a `pnpm install`: `pnpm deploy --prod` leaves the workspace recorded as a production install, and the next `pnpm` command would try to fix it by removing the dev dependencies. Production runs `node --env-file=.env dist/main.js` from `release/server` (`npm start`); `pnpm start` at the root runs the built server with `server/.env`.
+- A runtime dependency goes in `dependencies` (it ships in `release/server/node_modules`), pure JS only: the artifacts are built on any OS.
+- What production may hold that the code cannot handle (a legacy type, a missing field) is measured first: a line added to `scripts/prod-counts.js` and its test, run on production by the user, never production data copied here.
+- `scripts/prod-counts.js` runs in the legacy `mongo` 4.x shell: **ES5** (`var`, `function`, no trailing comma in a call: `.prettierrc.cjs` override), `count` and `aggregate().toArray()` only, nothing that writes (`$out`), nothing newer than MongoDB 4.0.0 (`$not` with a `$regex` string needs 4.0.7: subtract two counts instead). It **prints numbers and technical ids only** (revisions, collection names, enum values): never a name, a field value, nor the id of a client file, a document or an account. Its test runs it on a fictitious database through a synchronous stand-in for the shell's `db` (the driver in a worker thread, `Atomics.wait`) and checks every line.
+
 ### Tests
 
 - Vitest, `*.test.ts` next to the code. One `mongod` **4.0.28** per run (`globalSetup`, `mongodb-memory-server-core`, binary cached in `~/.cache/mongodb-binaries`); each test file gets its own database, dropped afterwards.
@@ -111,4 +119,4 @@ app.get('/client-files/:id', { schema: { params: z.object({ id: zObjectId }) } }
 
 ## Source
 
-KeepTrack-specific (steps 12.2 to 12.9). Decisions: `doc/plan/step-12.md`.
+KeepTrack-specific (steps 12.2 to 12.11). Decisions: `doc/plan/step-12.md`.
