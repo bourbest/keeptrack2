@@ -78,7 +78,7 @@ export const test = base.extend<Pages & TestFixtures, WorkerOptions & WorkerFixt
       if (modeApi === 'mock') return use(null)
       // Loaded in server mode only: the mock's workers never load the server.
       const { startApiServer } = await import('./server/api-server')
-      const server = await startApiServer(workerInfo.workerIndex)
+      const server = await startApiServer(workerInfo.parallelIndex)
       await use(server)
       await server.close()
     },
