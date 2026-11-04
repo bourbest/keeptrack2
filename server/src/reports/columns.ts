@@ -5,7 +5,7 @@ import { htmlToText } from './plain-text'
 // The old Excel report's columns (`api/controllers/ReportController.js`): the reported controls of a template, in the
 // order of its `fields`, one column each but a `checkbox-list` (one per choice) and an `address` (five).
 
-export type Lang = 'fr' | 'en'
+type Lang = 'fr' | 'en'
 
 /** A spreadsheet column: its header and the cell of a row (`null`: an empty cell). */
 export interface Column<Row> {
@@ -83,8 +83,7 @@ export const toCell = (value: unknown): Cell => {
 }
 
 /** A template's reported controls (the old `REPORTABLE_CONTROL_TYPES`), in the order of its `fields`. */
-export const reportedNodes = (fields: readonly StoredNode[]) =>
-  fields.filter((node) => REPORTED_TYPES.has(node.controlType))
+const reportedNodes = (fields: readonly StoredNode[]) => fields.filter((node) => REPORTED_TYPES.has(node.controlType))
 
 /** The reported `checkbox-list` nodes with an archived choice: their columns depend on the values present. */
 export const nodesWithArchivedChoices = (fields: readonly StoredNode[]) =>

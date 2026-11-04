@@ -49,13 +49,15 @@ export const sendWorkbook = async <Row>(reply: FastifyReply, { filename, sheetNa
   const write = async () => {
     const sheet = workbook.addWorksheet(sheetName)
     sheet.addRow(columns.map((column) => column.header)).commit()
-    for (let next = first; !next.done; next = await iterator.next()) {
-      // Closed by Fastify when the client went away: the cursor is closed.
-      if (body.destroyed) {
-        await iterator.return?.()
-        return
+    try {
+      for (let next = first; !next.done; next = await iterator.next()) {
+        // Closed by Fastify when the client went away.
+        if (body.destroyed) return
+        sheet.addRow(columns.map((column) => column.value(next.value))).commit()
       }
-      sheet.addRow(columns.map((column) => column.value(next.value))).commit()
+    } finally {
+      // The cursor is closed whatever ends the loop: the last row, a client gone, a row that fails to write.
+      await iterator.return?.()
     }
     sheet.commit()
     await workbook.commit()

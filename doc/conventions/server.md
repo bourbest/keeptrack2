@@ -6,27 +6,27 @@
 
 ### Layout
 
-| Path                         | Holds                                                                                                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.ts`                | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else                                                               |
-| `src/app.ts`                 | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes                                                  |
-| `src/api.ts`                 | `apiRoutes(config, sessions)`: the `/api` scope, its session hook, every domain module registered in it                                               |
-| `src/auth/`                  | `session.ts` (JWT cookie, recheck, `requireSession`), `guards.ts` (permissions, blocked files), `passwords.ts`                                        |
-| `src/config.ts`              | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`                                                     |
-| `src/errors.ts`              | `HttpError` and its helpers, the error handler, the JSON 404                                                                                          |
-| `src/lists.ts`               | Lists and batches: `pageOptions`, `findPage`, `archivedFilter`, `startsWith`, `zBooleanParam`, `idsFromBody`, `setArchived`                           |
-| `src/schemas.ts`             | Route schemas shared by the modules: `idParams`, `requiredText`                                                                                       |
-| `src/sanitize-html.ts`       | `sanitizeHtml`: stored HTML (paragraph labels, rich text values) on write                                                                             |
-| `src/static.ts`              | `STATIC_DIR` and the SPA fallback                                                                                                                     |
-| `src/db/`                    | `collections.ts` (stored types, `collectionsOf`), `convert.ts` (`idForms`, `objectIdOf`, `isStorableKey`…), `codecs.ts`, `mongo.ts`                   |
-| `src/<domain>/`              | One module per domain (`accounts/`, `clients/`, `documents/`…): `routes.ts` and its test, rules                                                       |
-| `src/notifications/`         | `routes.ts` (the user's own); `notify.ts`: `notifyFollowers` (created by a change), `deleteNotificationsOf` (with their target)                       |
-| `src/uploaded-files/`        | `routes.ts` (metadata, upload), `content.ts` (contents under their `uri`, outside `/api`), `storage.ts` (paths, write, removal)                       |
-| `src/reports/`               | Excel files: `routes.ts` (`/reports/generate`, `/reports/client-list`), `columns.ts` (a template's columns and cells), `workbook.ts` (`sendWorkbook`) |
-| `src/content-disposition.ts` | `attachment(filename)`: `Content-Disposition` of a download (`filename*=UTF-8''…`, RFC 5987)                                                          |
-| `src/testing/`               | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`, `testAccounts`, `signIn`, `testClient…`, `testDocument…`, `testFile`)               |
-| `src/initdb/`                | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)                                                 |
-| `scripts/dev.ts`             | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode                                                         |
+| Path                         | Holds                                                                                                                                                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`                | Reads the config, builds the app, listens, closes on `SIGINT` / `SIGTERM`. Nothing else                                                                                                                           |
+| `src/app.ts`                 | `buildApp(config)`: Fastify, zod type provider, error handler, helmet, cookie, Mongo, static, routes                                                                                                              |
+| `src/api.ts`                 | `apiRoutes(config, sessions)`: the `/api` scope, its session hook, every domain module registered in it                                                                                                           |
+| `src/auth/`                  | `session.ts` (JWT cookie, recheck, `requireSession`), `guards.ts` (permissions, blocked files), `passwords.ts`                                                                                                    |
+| `src/config.ts`              | The environment variables (zod), `loadConfig(env)`; in `src/`, only `main.ts` reads `process.env`                                                                                                                 |
+| `src/errors.ts`              | `HttpError` and its helpers, the error handler, the JSON 404                                                                                                                                                      |
+| `src/lists.ts`               | Lists and batches: `pageOptions`, `findPage`, `archivedFilter`, `startsWith`, `zBooleanParam`, `idsFromBody`, `setArchived`                                                                                       |
+| `src/schemas.ts`             | Route schemas shared by the modules: `idParams`, `requiredText`                                                                                                                                                   |
+| `src/sanitize-html.ts`       | `sanitizeHtml`: stored HTML (paragraph labels, rich text values) on write                                                                                                                                         |
+| `src/static.ts`              | `STATIC_DIR` and the SPA fallback                                                                                                                                                                                 |
+| `src/db/`                    | `collections.ts` (stored types, `collectionsOf`), `convert.ts` (`idForms`, `objectIdOf`, `isStorableKey`…), `codecs.ts`, `mongo.ts`                                                                               |
+| `src/<domain>/`              | One module per domain (`accounts/`, `clients/`, `documents/`…): `routes.ts` and its test, rules                                                                                                                   |
+| `src/notifications/`         | `routes.ts` (the user's own); `notify.ts`: `notifyFollowers` (created by a change), `deleteNotificationsOf` (with their target)                                                                                   |
+| `src/uploaded-files/`        | `routes.ts` (metadata, upload), `content.ts` (contents under their `uri`, outside `/api`), `storage.ts` (paths, write, removal)                                                                                   |
+| `src/reports/`               | Excel files: `routes.ts` (`/reports/generate`, `/reports/client-list`), `columns.ts` (a template's columns and cells), `plain-text.ts` (`htmlToText`: rich text as a cell's text), `workbook.ts` (`sendWorkbook`) |
+| `src/content-disposition.ts` | `attachment(filename)`: `Content-Disposition` of a download (`filename*=UTF-8''…`, RFC 5987)                                                                                                                      |
+| `src/testing/`               | Test infrastructure (`mongod` 4.0, `setupTestApp`, `setupTestDb`, `testAccounts`, `signIn`, `testClient…`, `testDocument…`, `testFile`)                                                                           |
+| `src/initdb/`                | `initdb.ts` (`runInitDb(db, log)`, the chain), `revisions/` (one file each), `data/`, `main.ts` (CLI)                                                                                                             |
+| `scripts/dev.ts`             | `pnpm dev:server`: local `mongod` with persistent data, initdb, then the server in watch mode                                                                                                                     |
 
 - Routes are registered under `API_PREFIX` (`/api`) by `apiRoutes` (`src/api.ts`): a module is a plugin factory taking what it needs (`authRoutes(sessions, { signInRateLimit })`), registered there with `await api.register(…)`. A handler gets the database from `app` (`app.collections`), never from a module-level singleton. A plugin with nothing to await takes the callback form `(scope, _options, done) => { …; done() }` (lint: `require-await`).
 - No `use` prefix on server functions: the frontend's React lint rules see the whole workspace.
