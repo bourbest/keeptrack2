@@ -1,0 +1,45 @@
+# Étape 14 — Retrait du mock MSW
+
+[← plan](../../plan.md)
+
+(2026-11-28). Décision de l'utilisateur : le serveur de l'étape 12 devient le seul backend, en dev comme en E2E ; le mock MSW (`src/api/mock/`) disparaît. Seed fictif déplacé côté serveur, déterministe, jamais livré. Aucun comportement du serveur ni de l'UI ne change, sauf la disparition des outils du mock.
+
+## Réalisé
+
+- **Seed** : `server/src/testing/seed/` (`accounts.ts`, `form-templates.ts`, `seed.ts`, `seed.test.ts`). `seedEntities(now)` écrit les entités telles que l'API les envoie (types `Entity<…Doc>` du serveur, faker `fr_CA`, graine fixe `20261025`, dates relatives à `now`) ; `createSeed(now)` les stocke par les codecs (`valuesToDb`, `clientId` selon le `clientLink`, `fullName`, un hash bcrypt par mot de passe, formulaire client sans dates comme initdb, comptes sans `passwordChangedOn`) ; `loadSeed(collections, seed)` vide et remplit toutes les collections sauf `DbRevision`. Contrôle unique avant suppression du mock : pour une même date, les documents stockés sont identiques à ceux de l'ancienne conversion (`seed-to-db.ts` sur le seed du mock), les 11 collections, hash exclus. `@faker-js/faker` en devDependency de `server/`, retiré de la racine avec `msw`.
+- **Dev** : `pnpm dev` = `pnpm run "/^dev:(server|web)$/"` (serveur et Vite en parallèle, sortie préfixée) ; `dev:web` = `vite` (proxy `/api`, `/public/uploaded-files` vers `127.0.0.1:5050`, sans mode) ; `dev:server` charge le seed quand initdb vient d'appliquer la révision 1 (base neuve) ; `pnpm dev:reset` (`server/scripts/dev-reset.ts`) remet la base au seed et vide `uploaded-files/`, sur le `mongod` d'un `dev:server` en cours ou sur un `mongod` démarré pour l'occasion. Chemins et port communs : `server/scripts/dev-db.ts`. `dev:backend`, `.env.backend` supprimés.
+- **E2E** : une seule suite, `pnpm test:e2e`, contre le serveur ; `playwright.config.ts` fusionné (le `globalSetup` construit `dist-e2e/` par `pnpm build:e2e`, plus de `webServer`). Fixtures : `modeApi`, `seedMock`, branche mock d'`expirerLaSession` retirés ; `serveurApi` toujours présent (import statique) ; `api-server.ts` génère le seed par `createSeed()` une fois par worker et le recharge par `loadSeed` ; `seed-to-db.ts` supprimé. `telechargements.ts` : `lireTableur` xlsx seulement, `extensionTableur` retiré. `build:e2e:server`, `preview:e2e`, `.env.e2e-server`, `dist-e2e-server`, `playwright.server.config.ts`, plugin `uncompressedPreview` retirés.
+- **Front** : `src/api/mock/`, `src/api/mock-mode.ts`, `VITE_API_MOCK` (env, `vite-env.d.ts`, `main.tsx`), plugin `msw/vite`, entrées « Simuler l'expiration » / « Réinitialiser les données mock » de `ProfileMenu`, `useExpireMockSession` / `useResetMockData`, indice « Données simulées » de la page de connexion, leurs clés `en` / `fr`. Zone de lint `virtual:msw` retirée.
+- **Tests unitaires** : `mock-rules.test.ts` supprimé, ses règles couvertes côté serveur (tableau ci-dessous). Tests du front sur des fixtures locales `src/api/fixtures/` (`form-templates.ts` : copie des modèles du seed ; `clients.ts` : 6 dossiers du seed, choisis pour leur variété ; `accounts.ts` : `intervenant`, `coordo`).
+- **Doc** : `CLAUDE.md`, `README.md`, `env.md`, `data-fetching.md`, `permissions.md`, `playwright.md`, `server.md`, `structure.md`, `deploiement.md`.
+
+| Règle de `mock-rules.test.ts`                                   | Couverture serveur                                                                                                |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Candidats à la purge : inchangés depuis 7 ans                   | `clients/cascade.test.ts` (existant)                                                                              |
+| … actifs et archivés                                            | `clients/cascade.test.ts` « lists the archived client files as well as the active ones » (**ajout**) ; présence dans le seed : `seed.test.ts` (**ajout**) |
+| Suppression d'un dossier : tout ce qui y est rattaché           | `clients/cascade.test.ts` (existant)                                                                              |
+| Cas de notifications du seed (créé puis modifié, orphelines, auteur non notifié) | `testing/seed/seed.test.ts` (**ajout**)                                                          |
+| Valeurs du seed acceptées par leur modèle                       | `testing/seed/seed.test.ts` (**ajout**)                                                                           |
+| Modèles du seed valides                                         | `testing/seed/seed.test.ts` (**ajout**)                                                                           |
+
+Ajouts sans équivalent dans le mock : seed reproductible, types stockés (ObjectId, Date, `fullName`, `clientId`, hash, formulaire client sans dates), `loadSeed` répété sans toucher `DbRevision`.
+
+Vérifications : `pnpm install`, `check`, `lint`, `test` (front 163, `shared/` 4, serveur 414), `build`, `prettier --check .` ; `pnpm test:e2e` deux fois de suite, 236 verts ; `pnpm dev` sur une base neuve (initdb, « seed loaded », `POST /api/authenticate` `admin` / `ok` et `intervenant` / `ok` par le proxy Vite → 200, `pnpm dev:reset` sur le serveur en cours) ; `dist/`, `server/dist/` et `release/` sans faker, seed ni msw.
+
+## Décisions
+
+- `[14]` Seed sous `server/src/testing/seed/` (avec l'infrastructure de test), pas `server/seed/` : même dossier `src/` (tsconfig, lint, vitest), hors des entrées `tsdown`. Impact : rien à configurer ; un import du seed depuis `src/main.ts` le ferait entrer dans le bundle (vérifié absent).
+- `[14]` Seed écrit en entités du serveur (`Entity<…Doc>`) puis stocké par les codecs, plutôt que des documents BSON écrits à la main : même chemin que les routes, ordre des tirages faker inchangé (ids, noms et contenus identiques, specs inchangées). Écarté : générer directement des `ObjectId` / `Date` (réécriture du générateur, risque de dériver du seed des specs).
+- `[14]` Fixtures du front copiées (`src/api/fixtures/form-templates.ts` = modèles du seed) plutôt que partagées par `shared/` : consigne (fixtures locales à `src/`) et `shared/` réservé au code que les deux exécutent. Impact : deux copies des modèles fictifs à tenir alignées si l'une change (aucun test ne compare les deux).
+- `[14]` « Accepte chaque dossier du seed » (`client-field-schemas.test.ts`) et l'aller-retour des dossiers (`client-api.test.ts`) portent sur 6 dossiers figés au lieu des 150 générés : faker quitte la racine. Écarté : garder faker à la racine pour régénérer le seed dans les tests du front. Impact : un changement du générateur qui produirait une valeur refusée par les schémas du front n'est plus vu en unitaire (l'E2E édite des dossiers du seed).
+- `[14]` Base de dev « neuve » = initdb vient d'appliquer la révision 1. Le seed remplace alors le compte `admin` / `admin` d'initdb par les comptes du seed (`admin` / `ok`). Écarté : seeder quand une collection est vide (ambigu après une purge). Impact : une base créée avant l'étape 14 garde ses données ; `pnpm dev:reset` la met au seed.
+- `[14]` `pnpm dev:reset` en commande à part, utilisable serveur en marche (connexion au `mongod` de `dev:server`) ou arrêté (démarre un `mongod` sur `server/.dev-data`), plutôt qu'une option de `dev:server` ou une route : aucune route de dev dans le serveur. Les sessions restent valides (ids fixes, pas de `passwordChangedOn`) ; l'app ouverte garde son cache TanStack jusqu'au rechargement. Un `UPLOAD_ROOT` surchargé à la main n'est pas vidé.
+- `[14]` `pnpm dev` par `pnpm run` sur une expression régulière (scripts lancés en parallèle par pnpm), sans outil ajouté. Vite démarre avant l'API : les premiers appels peuvent échouer (502) pendant initdb, un rechargement suffit.
+- `[14]` `E2E_DEV_SERVER` retiré : chaque worker a son serveur et son port ; un Vite unique ne viserait qu'un serveur, et le build groupé démarrait déjà plus vite sous tous les workers. Écarté : un Vite par worker. Impact : itérer sur une spec reconstruit le front (~5 s).
+- `[14]` Indice « Données simulées : mot de passe « ok » … » de la page de connexion retiré : outil du mock, affiché aussi en production. Comptes de dev documentés dans `README.md` et `permissions.md`.
+- `[14]` Commentaires « as the mock » du serveur gardés : ils désignent l'origine du contrat ; `server.md` le précise. Ceux qui décrivaient un comportement actuel du mock (`http.ts`, `AccountForm-hooks.ts`) corrigés.
+- `[14]` `no-empty-pattern` désactivé sur la fixture `serveurApi` (`async ({}, use, workerInfo)`) : Playwright lit les dépendances d'une fixture dans ce motif et refuse un autre paramètre.
+
+## Journal
+
+- 2026-11-28 : implémentation en un commit ; seed comparé à l'ancienne conversion avant suppression (identique) ; E2E 236 verts au premier lancement complet contre le seul serveur, aucune spec alignée au-delà des branches de mode (noms `.xlsx`, `lireTableur`, commentaires de chemins du seed).

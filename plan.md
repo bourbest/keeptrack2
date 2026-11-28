@@ -11,7 +11,7 @@ Document vivant, mis à jour à chaque session. Chaque étape fait l'objet d'un 
 - Les choix techno se font par **spikes** : prototype jetable comparant les candidats, puis décision consignée au journal.
 - Avancer par sessions de travail : brainstorm d'une étape → spikes si besoin → décisions → implémentation.
 - Tout ce qu'une étape révèle sur l'ancien backend (trou, bogue, contrat à revoir) va dans [`doc/plan/backend.md`](doc/plan/backend.md), traité à l'étape 12.
-- Focus frontend ; le backend reste mocké (`src/api/mock/`) tant qu'on n'a pas décidé autrement.
+- Focus frontend ; le backend reste mocké (`src/api/mock/`) tant qu'on n'a pas décidé autrement. *(Révolu : serveur réécrit à l'étape 12, mock retiré à l'étape 14.)*
 
 ## Contexte de départ
 
@@ -68,6 +68,7 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 11. ✅ [**Rapports et mon compte**](doc/plan/step-11.md) : rapport téléchargé dans l'app (erreur en page), « Participant » retiré de la liste, case « Exclure les brouillons », mot de passe en page avec refus sur le champ.
 12. ✅ [**Backend**](doc/plan/step-12.md) : réécriture du serveur (Node 24, Fastify 5, zod, driver `mongodb` 6.16), contrat et schéma Mongo inchangés, cookie JWT sans CSRF, initdb porté, E2E dans les deux modes (mock et serveur), procédure de déploiement et script de comptage ; le mock fait foi, points de [`backend.md`](doc/plan/backend.md) invisibles pour le front traités. Prod : Windows Server 2019, Node 24, service WinSW ; comptage à lancer sur la prod avant la bascule (`doc/deploiement.md`).
 13. ✅ **Exception `minimumReleaseAge` retirée** pour `@hookform/resolvers@6.0.0` dans `pnpm-workspace.yaml` (2026-11-28 ; lockfile inchangé, `pnpm check` vert).
+14. ✅ [**Retrait du mock MSW**](doc/plan/step-14.md) : le serveur devient le seul backend en dev (`pnpm dev` : API + Vite, seed fictif chargé sur une base neuve, `pnpm dev:reset`) et en E2E (une suite, `pnpm test:e2e`), seed déplacé dans `server/src/testing/seed/`.
 
 ## Décisions ouvertes (à brainstormer)
 
