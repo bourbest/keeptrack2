@@ -109,8 +109,8 @@ const fieldSchemas: Record<ControlType, yup.AnyObjectSchema> = {
   paragraph: yup.object({}),
   address: yup.object({}),
   table: yup.object({
-    columns: yup.array(yup.object({ label: yup.string().default(''), width: optionalInteger(1) })).default([]),
-    lines: yup.array(yup.object({ label: yup.string().default('') })).default([]),
+    columns: yup.array(yup.object({ label: yup.string(), width: optionalInteger(1) })),
+    lines: yup.array(yup.object({ label: yup.string() })),
   }),
 }
 
