@@ -65,9 +65,93 @@ const errorsOf = (run: () => unknown) => {
   return undefined
 }
 
+// One case = a control (type and rules) + a value + the expected error, or `undefined` when the value is accepted.
+// A case without value sends no value at all. Extend these tables rather than adding single tests.
+type Control = Partial<StoredNode> & { controlType: string }
+type ValueCase = [name: string, control: Control, value: unknown, error?: string]
+type TransformCase = [name: string, control: Control, values: Record<string, unknown>, stored: object]
+
+const withControl = (control: Control) => ({ fields: [node(control.id ?? 'f', control.controlType, control)] })
+
+const valueCases: ValueCase[] = [
+  ...['grid', 'title', 'paragraph', 'file'].map((controlType): ValueCase => [
+    `${controlType} is not an input: never required`,
+    { controlType, required: true },
+    undefined,
+  ]),
+  ['input: undefined is empty', { controlType: 'input', required: true }, undefined, 'required'],
+  ['input: null is empty', { controlType: 'input', required: true }, null, 'required'],
+  ['input: empty string is empty', { controlType: 'input', required: true }, '', 'required'],
+  ['input: blank string is empty', { controlType: 'input', required: true }, '   ', 'required'],
+  ['input: text is not empty', { controlType: 'input', required: true }, ' x ', undefined],
+  ['input: a number is not a string', { controlType: 'input', required: true }, 0, 'isOfTypeString'],
+  ['input: optional and undefined', { controlType: 'input' }, undefined, undefined],
+  ['input: optional and null', { controlType: 'input' }, null, undefined],
+  ['input: optional and blank', { controlType: 'input' }, '  ', undefined],
+  ['input: optional and not a string', { controlType: 'input' }, 5, 'isOfTypeString'],
+  ['input: maxLength null means no limit', { controlType: 'input', maxLength: null }, 'x'.repeat(5000), undefined],
+  ['input: maxLength empty means no limit', { controlType: 'input', maxLength: '' }, 'x'.repeat(5000), undefined],
+  [
+    'input: nested id, parent missing',
+    { controlType: 'input', id: 'phone.value', required: true },
+    undefined,
+    'required',
+  ],
+  ['checkbox: true', { controlType: 'checkbox' }, true, undefined],
+  ['checkbox: false', { controlType: 'checkbox' }, false, undefined],
+  ['checkbox: undefined', { controlType: 'checkbox' }, undefined, undefined],
+  ['checkbox: a string', { controlType: 'checkbox' }, 'true', 'isOfTypeBool'],
+  ['checkbox: null', { controlType: 'checkbox' }, null, 'isOfTypeBool'],
+  ['date: empty and optional', { controlType: 'date' }, '', undefined],
+  ['date: null and optional', { controlType: 'date' }, null, undefined],
+  ['date: empty and required', { controlType: 'date', required: true }, '', 'required'],
+  ['date: invalid', { controlType: 'date' }, 'not a date', 'isOfTypeDate'],
+  ['checkbox-list: not an array', { controlType: 'checkbox-list' }, 'x', 'isOfTypeArray'],
+  ['checkbox-list: missing', { controlType: 'checkbox-list', choices: [choice('1', 'A')] }, undefined, undefined],
+  ['checkbox-list: known choice', { controlType: 'checkbox-list', choices: [choice('1', 'A')] }, ['1'], undefined],
+  [
+    'checkbox-list: known and unknown choices',
+    { controlType: 'checkbox-list', choices: [choice('1', 'A')] },
+    ['1', '2'],
+    'oneOf',
+  ],
+  ['checkbox-list: unknown choice', { controlType: 'checkbox-list', choices: [choice('1', 'A')] }, ['2'], 'oneOf'],
+]
+
+// The stored result: date fields transformed, other values kept as sent.
+const transformCases: TransformCase[] = [
+  ['a date becomes UTC midnight', { controlType: 'date' }, { f: '2025-06-01' }, { f: '2025-06-01T00:00:00.000Z' }],
+  ['an empty date is null', { controlType: 'date' }, { f: '' }, { f: null }],
+  ['a null date is null', { controlType: 'date' }, { f: null }, { f: null }],
+  ['an absent date stays absent', { controlType: 'date' }, {}, {}],
+  ['other values are kept', { controlType: 'input' }, { f: ' x ', g: 1 }, { f: ' x ', g: 1 }],
+]
+
+// One case = a template tweak (a control replaced, or top-level properties) + the expected errors by path.
+const templateCases: [name: string, tweak: Control | Record<string, unknown>, errors?: Record<string, string>][] = [
+  ['a valid template', {}, undefined],
+  ['maxLength null means no limit', { id: 'c12', controlType: 'input', maxLength: null }, undefined],
+  ['maxLength empty means no limit', { id: 'c12', controlType: 'input', maxLength: '' }, undefined],
+  [
+    'maxLength 0 is out of range',
+    { id: 'c12', controlType: 'input', maxLength: 0 },
+    { 'fields.c12': 'maxLength.withinRange' },
+  ],
+]
+
 describe('validation of document values', () => {
   it('accepts valid values and stores date fields as UTC midnight', () => {
-    expect(validateValues(template, validValues).c6).toBe('2025-06-01T00:00:00.000Z')
+    expect(validateValues(template, validValues)).toEqual({ ...validValues, c6: '2025-06-01T00:00:00.000Z' })
+  })
+
+  it.each(valueCases)('%s', (_name, control, value, error) => {
+    const id = control.id ?? 'f'
+    const values = value === undefined ? {} : { [id]: value }
+    expect(errorsOf(() => validateValues(withControl(control), values))).toEqual(error ? { [id]: error } : undefined)
+  })
+
+  it.each(transformCases)('stores: %s', (_name, control, values, stored) => {
+    expect(validateValues(withControl(control), values)).toEqual(stored)
   })
 
   it('rejects required, length, choice and date bound violations', () => {
@@ -85,6 +169,14 @@ describe('validation of document values', () => {
 
   it('accepts an archived choice already stored', () => {
     expect(errorsOf(() => validateValues(template, { ...validValues, c5: '3' }))).toBeUndefined()
+  })
+
+  it.each(templateCases)('template: %s', (_name, tweak, errors) => {
+    const fields =
+      'controlType' in tweak
+        ? template.fields.map((f) => (f.id === tweak.id ? { ...f, ...tweak } : f))
+        : template.fields
+    expect(errorsOf(() => validateTemplate({ ...template, fields }))).toEqual(errors)
   })
 
   it('checks the template structure', () => {
