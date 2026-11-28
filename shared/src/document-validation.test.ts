@@ -197,6 +197,76 @@ const templateCases: [name: string, tweak: Control | Record<string, unknown>, er
         ],
       ] as typeof templateCases,
   ),
+  ...['input', 'date'].map(
+    (type) =>
+      [
+        `${type}: labels missing`,
+        { id: 'c12', controlType: type, labels: undefined },
+        { 'fields.c12': 'labels.required' },
+      ] as (typeof templateCases)[number],
+  ),
+  ...['radio-list', 'checkbox-list', 'combobox'].flatMap((type) => {
+    const withChoices = (...choices: unknown[]) => ({ id: 'c12', controlType: type, choices })
+    const err = (code: string) => ({ 'fields.c12': code })
+    const l = (fr: string, en: string) => ({ id: '2', labels: labels(fr, en) })
+    return [
+      [`${type}: two choices are enough`, withChoices(choice('1', 'A'), choice('2', 'B')), undefined],
+      [`${type}: no choices`, { id: 'c12', controlType: type }, err('commonErrors.notEnoughRows')],
+      [`${type}: one choice`, withChoices(choice('1', 'A')), err('commonErrors.notEnoughRows')],
+      [
+        `${type}: french choice label required`,
+        withChoices(choice('1', 'A'), l('', 'B')),
+        err('choices.labels.required'),
+      ],
+      [
+        `${type}: english choice label required`,
+        withChoices(choice('1', 'A'), l('B', '')),
+        err('choices.labels.required'),
+      ],
+      [`${type}: choice labels missing`, withChoices(choice('1', 'A'), { id: '2' }), err('choices.labels.required')],
+      [`${type}: first choice unlabeled`, withChoices(l('', ''), choice('1', 'A')), err('choices.labels.required')],
+      [
+        `${type}: duplicate french label`,
+        withChoices(choice('1', 'A'), l('A', 'B')),
+        err('formTemplates.duplicateFrenchLabel'),
+      ],
+      [
+        `${type}: duplicate french label after trim`,
+        withChoices(choice('1', 'A'), l(' A ', 'B')),
+        err('formTemplates.duplicateFrenchLabel'),
+      ],
+      [
+        `${type}: duplicate english label`,
+        withChoices(choice('1', 'A'), l('B', 'A')),
+        err('formTemplates.duplicateEnglishLabel'),
+      ],
+      [
+        `${type}: duplicate english label after trim`,
+        withChoices(choice('1', 'A'), l('B', ' A ')),
+        err('formTemplates.duplicateEnglishLabel'),
+      ],
+      [
+        `${type}: duplicate value`,
+        withChoices(choice('1', 'A'), { id: '1', labels: labels('B', 'B') }),
+        err('formTemplates.duplicateValue'),
+      ],
+      [
+        `${type}: duplicate value after trim`,
+        withChoices(choice('1', 'A'), { id: ' 1 ', labels: labels('B', 'B') }),
+        err('formTemplates.duplicateValue'),
+      ],
+      [
+        `${type}: numeric values`,
+        withChoices({ id: 1, labels: labels('A', 'A') }, { id: 2, labels: labels('B', 'B') }),
+        undefined,
+      ],
+      [
+        `${type}: numeric duplicate value`,
+        withChoices({ id: 1, labels: labels('A', 'A') }, { id: 1, labels: labels('B', 'B') }),
+        err('formTemplates.duplicateValue'),
+      ],
+    ] as typeof templateCases
+  }),
   ['paragraph: no label needed', { id: 'c12', controlType: 'paragraph', labels: undefined }, undefined],
   [
     'maxLength 0 is out of range',
