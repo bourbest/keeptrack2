@@ -35,3 +35,7 @@ tests/e2e/.auth/
 # Server: local settings and the dev backend data (pnpm dev:server)
 server/.env
 server/.dev-data/
+
+# StrykerJS: sandboxes and reports (pnpm mutate)
+.stryker-tmp/
+reports/

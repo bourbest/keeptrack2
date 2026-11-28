@@ -15,7 +15,8 @@
     "dev": "tsx scripts/dev.ts",
     "dev:reset": "tsx scripts/dev-reset.ts",
     "start": "node --env-file=.env dist/main.js",
-    "initdb": "tsx --env-file-if-exists=.env src/initdb/main.ts"
+    "initdb": "tsx --env-file-if-exists=.env src/initdb/main.ts",
+    "mutate": "stryker run"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
@@ -37,6 +38,8 @@
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/html-to-text": "^9.0.4",
     "@types/node": "catalog:",
     "@types/sanitize-html": "^2.16.2",
