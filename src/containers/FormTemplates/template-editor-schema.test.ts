@@ -217,6 +217,9 @@ describe('templateEditorSchema', () => {
     const template = newTemplate('Test')
     const grids = [{ ...template.grids[0], columnCount: 5 as never }]
     expect(errorsOf({ ...template, grids })).toEqual({ 'grids[0].columnCount': ['validation.max'] })
+    const columns = (columnCount: number) => [{ ...template.grids[0], columnCount: columnCount as never }]
+    expect(errorsOf({ ...template, grids: columns(0) })).toEqual({ 'grids[0].columnCount': ['validation.min'] })
+    expect(errorsOf({ ...template, grids: columns(4) })).toEqual({})
   })
 })
 

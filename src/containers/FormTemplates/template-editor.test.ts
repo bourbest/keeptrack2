@@ -103,6 +103,61 @@ describe('newField / newTemplate', () => {
     ])
   })
 
+  it('gives each control type exactly its own properties', () => {
+    const base = {
+      id: expect.any(String) as string,
+      labels: { fr: 'Nouveau champ', en: 'New field' },
+      isSystem: false,
+      lockLabels: false,
+      lockRequired: false,
+      lockChoiceValues: false,
+      lockMaxLength: false,
+      lockMinValue: false,
+      lockMaxValue: false,
+    }
+    expect(newField('input', [])).toEqual({ ...base, controlType: 'input', required: false, maxLength: null })
+    expect(newField('textarea', [])).toEqual({
+      ...base,
+      controlType: 'textarea',
+      required: false,
+      maxLength: null,
+      minHeight: 200,
+    })
+    expect(newField('rich-text', [])).toEqual({ ...base, controlType: 'rich-text', required: false, minHeight: 200 })
+    expect(newField('checkbox', [])).toEqual({ ...base, controlType: 'checkbox' })
+    expect(newField('paragraph', [])).toEqual({ ...base, controlType: 'paragraph' })
+    expect(newField('address', [])).toEqual({ ...base, controlType: 'address', required: false })
+    expect(newField('title', [])).toEqual({ ...base, controlType: 'title', headerLevel: 1 })
+    const choices = [
+      { id: '1', labels: { fr: 'Pommes', en: 'Apples' }, isArchived: false, isSystem: false },
+      { id: '2', labels: { fr: 'Bananes', en: 'Bananas' }, isArchived: false, isSystem: false },
+      { id: '3', labels: { fr: 'Oranges', en: 'Oranges' }, isArchived: false, isSystem: false },
+    ]
+    for (const controlType of ['checkbox-list', 'radio-list', 'combobox'] as const)
+      expect(newField(controlType, [])).toEqual({ ...base, controlType, required: false, choices })
+    expect(newField('date', [])).toEqual({
+      ...base,
+      controlType: 'date',
+      required: false,
+      minValue: null,
+      maxValue: null,
+      useCurrentDateAsDefaultValue: false,
+    })
+    expect(newField('table', [])).toEqual({
+      ...base,
+      controlType: 'table',
+      labels: { fr: '', en: '' },
+      columns: [
+        { id: 'c1', label: 'titre colonne 1', width: 100, isArchived: false },
+        { id: 'c2', label: 'titre colonne 2', width: 100, isArchived: false },
+      ],
+      lines: [
+        { id: 'L1', label: 'ligne 1', isArchived: false },
+        { id: 'L2', label: 'ligne 2', isArchived: false },
+      ],
+    })
+  })
+
   it('creates a linked template without draft, one section', () => {
     const template = newTemplate('Nouveau formulaire')
     expect(template).toMatchObject({
