@@ -273,6 +273,57 @@ const templateCases: [name: string, tweak: Control | Record<string, unknown>, er
     { id: 'c12', controlType: 'input', maxLength: 0 },
     { 'fields.c12': 'maxLength.withinRange' },
   ],
+  ...(
+    [
+      ['grid columnCount 0', 'grid', 'columnCount', 0, 'columnCount.withinRange'],
+      ['grid columnCount 1', 'grid', 'columnCount', 1, undefined],
+      ['grid columnCount 4', 'grid', 'columnCount', '4', undefined],
+      ['grid columnCount 5', 'grid', 'columnCount', 5, 'columnCount.withinRange'],
+      ['grid columnCount 2.5', 'grid', 'columnCount', 2.5, 'columnCount.withinRange'],
+      ['grid columnCount null', 'grid', 'columnCount', null, undefined],
+      ['non-grid ignores columnCount', 'input', 'columnCount', 9, undefined],
+      ['maxLength 1', 'input', 'maxLength', 1, undefined],
+      ['maxLength 4096', 'input', 'maxLength', '4096', undefined],
+      ['maxLength 4097', 'input', 'maxLength', 4097, 'maxLength.withinRange'],
+      ['maxLength 1.5', 'input', 'maxLength', 1.5, 'maxLength.withinRange'],
+      ['minHeight 99', 'rich-text', 'minHeight', 99, 'minHeight.withinRange'],
+      ['minHeight 100', 'rich-text', 'minHeight', 100, undefined],
+      ['minHeight 1024', 'rich-text', 'minHeight', 1024, undefined],
+      ['minHeight 1025', 'rich-text', 'minHeight', 1025, 'minHeight.withinRange'],
+    ] as const
+  ).map(
+    ([name, type, key, value, code]) =>
+      [
+        `${name}`,
+        { id: 'c12', controlType: type, [key]: value },
+        code && { 'fields.c12': code },
+      ] as (typeof templateCases)[number],
+  ),
+  ...(
+    [
+      ['clientLink', 'NO_LINK', 'MANDATORY'],
+      ['documentDate', 'USE_CREATION_DATE', 'SET_BY_USER'],
+      ['documentStatus', 'NO_DRAFT', 'USE_DRAFT'],
+    ] as const
+  ).flatMap(
+    ([key, a, b]) =>
+      [
+        [`${key} ${a}`, { [key]: a }, undefined],
+        [`${key} ${b}`, { [key]: b }, undefined],
+        [`${key} unknown`, { [key]: 'OTHER' }, { [key]: 'oneOf' }],
+        [`${key} missing`, { [key]: undefined }, { [key]: 'oneOf' }],
+      ] as typeof templateCases,
+  ),
+  ['documentDateLabels french missing', { documentDateLabels: labels('', 'Date') }, { documentDateLabels: 'required' }],
+  [
+    'documentDateLabels english missing',
+    { documentDateLabels: labels('Date', '') },
+    { documentDateLabels: 'required' },
+  ],
+  ['documentDateLabels both missing', { documentDateLabels: labels('', '') }, { documentDateLabels: 'required' }],
+  ['documentDateLabels undefined', { documentDateLabels: undefined }, { documentDateLabels: 'required' }],
+  ['fields not an array', { fields: 'x' }, { fields: 'isOfTypeArray' }],
+  ['fields missing', { fields: undefined }, { fields: 'isOfTypeArray' }],
 ]
 
 describe('validation of document values', () => {
@@ -308,11 +359,11 @@ describe('validation of document values', () => {
   })
 
   it.each(templateCases)('template: %s', (_name, tweak, errors) => {
-    const fields =
+    const candidate =
       'controlType' in tweak
-        ? template.fields.map((f) => (f.id === tweak.id ? { ...f, ...tweak } : f))
-        : template.fields
-    expect(errorsOf(() => validateTemplate({ ...template, fields }))).toEqual(errors)
+        ? { ...template, fields: template.fields.map((f) => (f.id === tweak.id ? { ...f, ...tweak } : f)) }
+        : { ...template, ...tweak }
+    expect(errorsOf(() => validateTemplate(candidate))).toEqual(errors)
   })
 
   it('checks the template structure', () => {
