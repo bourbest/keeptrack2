@@ -190,6 +190,61 @@ describe('form template conversion', () => {
     for (const node of dto.fields) expect(back.fields.find((n) => n.id === node.id)).toEqual(node)
   })
 
+  it('sends back the other flag values: archived template, user grid, title level, default date', () => {
+    const labels = { fr: 'F', en: 'E' }
+    const locks = {
+      lockLabels: true,
+      lockRequired: true,
+      lockChoiceValues: true,
+      lockMaxLength: true,
+      lockMinValue: true,
+      lockMaxValue: true,
+    }
+    const dto = {
+      id: 't2',
+      name: 'T2',
+      isArchived: true,
+      isSystem: false,
+      clientLink: 'MANDATORY' as const,
+      documentDate: 'SET_BY_USER' as const,
+      documentStatus: 'USE_DRAFT' as const,
+      documentDateLabels: labels,
+      preventShortcut: true,
+      createdOn: '2024-03-01T20:00:00.000Z',
+      modifiedOn: '2024-03-02T20:00:00.000Z',
+      fields: [
+        { id: 'g1', controlType: 'grid', columnCount: 3, order: 0, parentId: 'c0', isSystem: false },
+        {
+          id: 'title',
+          controlType: 'title',
+          parentId: 'g1',
+          order: 0,
+          isSystem: true,
+          labels,
+          ...locks,
+          headerLevel: 3,
+        },
+        {
+          id: 'date',
+          controlType: 'date',
+          parentId: 'g1',
+          order: 1,
+          isSystem: false,
+          labels,
+          ...locks,
+          required: true,
+          minValue: null,
+          maxValue: null,
+          useCurrentDateAsDefaultValue: true,
+        },
+      ],
+    }
+    const back = toFormTemplateDto(toFormTemplate(dto))
+
+    expect({ ...back, fields: [] }).toEqual({ ...dto, fields: [] })
+    for (const node of dto.fields) expect(back.fields.find((n) => n.id === node.id)).toEqual(node)
+  })
+
   it('reads a label that is not a string as empty', () => {
     const dto = {
       ...seedFormTemplates[0],
