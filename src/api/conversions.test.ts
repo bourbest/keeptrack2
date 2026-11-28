@@ -181,6 +181,7 @@ describe('notifications', () => {
       dto('CLIENT_DOCUMENT_MODIFIED', EVOLUTIVE_NOTE_FORM_ID, 'c1', 'n2'),
       dto('CLIENT_DOCUMENT_MODIFIED', CLIENT_FORM_ID, 'c1', 'd1'),
       { ...dto('CLIENT_DOCUMENT_MODIFIED', CLIENT_FORM_ID, 'c1', 'd1'), id: 'again' },
+      dto('CLIENT_DOCUMENT_CREATED', CLIENT_FORM_ID, 'c1', 'd2'),
       dto('CLIENT_FILE_CREATED', null, 'c1', 'f1'),
       dto('CLIENT_LINK_CREATED', null, 'c1', 'l1'),
       { ...dto('CLIENT_LINK_CREATED', null, 'c2', 'l1'), id: 'other end' },
@@ -190,13 +191,13 @@ describe('notifications', () => {
     expect(counts.byClient.get('c1')).toEqual({
       newNotes: 1,
       updatedNotes: 1,
-      newDocuments: 0,
+      newDocuments: 1,
       updatedDocuments: 1,
       newFiles: 1,
       newLinks: 1,
     })
     expect(counts.byClient.get('c2')).toMatchObject({ newLinks: 1 })
-    expect(counts.byClientSubject.get('c1')).toEqual({ note: 2, document: 1, file: 1, link: 1 })
+    expect(counts.byClientSubject.get('c1')).toEqual({ note: 2, document: 2, file: 1, link: 1 })
     expect(counts.byTarget.get('n1')).toMatchObject({ subject: 'note', status: 'created' })
     expect(counts.byTarget.get('n1')?.notificationIds).toHaveLength(2)
     expect(counts.byTarget.get('d1')?.status).toBe('modified')

@@ -64,6 +64,7 @@ describe('getPreviewType', () => {
     expect(getPreviewType('dessin.svg')).toBeNull()
     expect(getPreviewType('page.html')).toBeNull()
     expect(getPreviewType('sans-extension')).toBeNull()
+    expect(getPreviewType('pdf')).toBeNull()
   })
 })
 

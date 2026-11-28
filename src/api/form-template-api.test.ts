@@ -62,6 +62,21 @@ describe('form template conversion', () => {
     expect(back.fields.filter((node) => node.parentId === 'c11').map((node) => node.order)).toEqual([0, 1, 2, 3])
   })
 
+  it('treats only a section under the root as a grid, and only a known control in a grid as a field', () => {
+    const strayNodes = [
+      { id: 'stray-input', controlType: 'input', order: 9, parentId: 'c0' },
+      { id: 'stray-grid', controlType: 'grid', order: 9, parentId: 'c1' },
+      { id: 'stray-unknown', controlType: 'unknown-control', order: 9, parentId: 'c1' },
+    ]
+    const dto = { ...meetingTemplate, fields: [...meetingTemplate.fields, ...strayNodes] }
+    const template = toFormTemplate(dto)
+
+    expect(template.grids.map((grid) => grid.id)).toEqual(toFormTemplate(meetingTemplate).grids.map((grid) => grid.id))
+    for (const { id } of strayNodes) expect(fieldsById(template).has(id), id).toBe(false)
+    const back = toFormTemplateDto(template)
+    for (const node of strayNodes) expect(back.fields.find((n) => n.id === node.id)).toEqual(node)
+  })
+
   it('creates a template without id nor timestamps', () => {
     const { id: _id, createdOn: _c, modifiedOn: _m, ...unsaved } = toFormTemplate(meetingTemplate)
     const dto = toFormTemplateDto(unsaved)

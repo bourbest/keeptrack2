@@ -13,7 +13,18 @@ const isValidEmail = (value: string) => clientFieldSchemas.email.isValidSync(val
 
 describe('clientFieldSchemas', () => {
   it('accepts a phone number with optional dashes, a leading 1 and an extension', () => {
-    for (const value of ['', '418-555-1234', '4185551234', '1-418-555-1234', '418-555-1234 poste 12', '4185551234 #3'])
+    for (const value of [
+      '',
+      '418-555-1234',
+      '4185551234',
+      '1-418-555-1234',
+      '418-555-1234 poste 12',
+      '4185551234 #3',
+      '418-555-1234 ext 12',
+      '418-555-1234 ext. 12',
+      '4185551234#3',
+      '14185551234',
+    ])
       expect(isValidPhone(value), value).toBe(true)
     for (const value of [
       '555-1234',
@@ -22,13 +33,17 @@ describe('clientFieldSchemas', () => {
       '(418) 555-1234',
       '418 555 1234',
       '418-555-1234 poste',
+      'x418-555-1234',
+      '418-555-1234 poste 12 x',
     ])
       expect(isValidPhone(value), value).toBe(false)
   })
 
   it('requires a dot in the email domain, empty being allowed', () => {
-    for (const value of ['', 'a@b.ca', 'jean.tremblay+kt@hotmail.com']) expect(isValidEmail(value), value).toBe(true)
-    for (const value of ['a@b', 'a b@c.ca', 'a@b..ca', '@b.ca']) expect(isValidEmail(value), value).toBe(false)
+    for (const value of ['', 'a@b.ca', 'a@mail.b.ca', 'a@x.y.ca', 'jean.tremblay+kt@hotmail.com'])
+      expect(isValidEmail(value), value).toBe(true)
+    for (const value of ['a@b', 'a b@c.ca', 'a@b..ca', '@b.ca', 'a@b.ca!'])
+      expect(isValidEmail(value), value).toBe(false)
   })
 
   it('reports a bad phone number or email with its i18n key', () => {

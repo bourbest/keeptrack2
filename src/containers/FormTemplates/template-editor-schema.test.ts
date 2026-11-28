@@ -235,4 +235,12 @@ describe('nodeIdsInError', () => {
     expect(hasPropertyErrors(errors)).toBe(false)
     expect(hasPropertyErrors({ documentDateLabels: { fr: { type: 'required' } } })).toBe(true)
   })
+
+  it('has no section or field in error without any grid error', () => {
+    expect(nodeIdsInError({}, meeting.grids)).toEqual(new Set())
+  })
+
+  it.each(['clientLink', 'usesDraft', 'documentDate'] as const)('flags a %s error as a property error', (key) => {
+    expect(hasPropertyErrors({ [key]: { type: 'required' } })).toBe(true)
+  })
 })
