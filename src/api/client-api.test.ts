@@ -40,4 +40,47 @@ describe('client conversion', () => {
     expect(client.values.customField).toBe('kept')
     expect(client.acceptPublipostageModifiedOn).toBeNull()
   })
+
+  it('gives a client without any system value the empty ones, never undefined', () => {
+    const client = toClient({ id: 'x', createdOn: '2020-01-01T00:00:00.000Z', modifiedOn: '2020-01-01T00:00:00.000Z' })
+    expect(client.values).toEqual({
+      firstName: '',
+      lastName: '',
+      gender: '',
+      pronoun: '',
+      birthDate: null,
+      originId: '',
+      clientTypeId: '',
+      notes: '',
+      email: '',
+      acceptPublipostage: false,
+      mainPhoneNumber: { value: '', messageOption: '' },
+      alternatePhoneNumber: { value: '', messageOption: '' },
+      address: { civicNumber: '', streetName: '', app: '', city: '', postalCode: '' },
+    })
+  })
+
+  it('completes a partial address, keeping the given parts', () => {
+    const client = toClient({
+      id: 'x',
+      createdOn: '2020-01-01T00:00:00.000Z',
+      modifiedOn: '2020-01-01T00:00:00.000Z',
+      address: { city: 'Lévis' },
+    })
+    expect(client.values.address).toEqual({ civicNumber: '', streetName: '', app: '', city: 'Lévis', postalCode: '' })
+  })
+
+  it('keeps the metadata out of the values', () => {
+    const client = toClient({
+      id: 'x',
+      isArchived: true,
+      createdOn: '2020-01-01T00:00:00.000Z',
+      modifiedOn: '2020-01-02T00:00:00.000Z',
+      acceptPublipostageModifiedOn: '2020-01-03T00:00:00.000Z',
+      customField: 'kept',
+    })
+    for (const key of ['id', 'isArchived', 'createdOn', 'modifiedOn', 'acceptPublipostageModifiedOn'])
+      expect(client.values, key).not.toHaveProperty(key)
+    expect(client.values.customField).toBe('kept')
+  })
 })
