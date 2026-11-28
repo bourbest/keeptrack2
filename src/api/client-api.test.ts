@@ -83,4 +83,11 @@ describe('client conversion', () => {
       expect(client.values, key).not.toHaveProperty(key)
     expect(client.values.customField).toBe('kept')
   })
+
+  it('reads the archived flag, false when absent', () => {
+    const base = { id: 'x', createdOn: '2020-01-01T00:00:00.000Z', modifiedOn: '2020-01-01T00:00:00.000Z' }
+    expect(toClient({ ...base, isArchived: true }).isArchived).toBe(true)
+    expect(toClient({ ...base, isArchived: false }).isArchived).toBe(false)
+    expect(toClient(base).isArchived).toBe(false)
+  })
 })

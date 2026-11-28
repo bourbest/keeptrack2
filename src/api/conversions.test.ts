@@ -50,6 +50,17 @@ describe('document conversion', () => {
     expect(document).toMatchObject({ status: 'draft', documentDate: '2024-03-01' })
     expect(toClientDocumentDto(document)).toEqual(dto)
   })
+
+  it('keeps only unknown attributes in the passthrough', () => {
+    expect(toClientDocument(dto).passthrough).toEqual({ intervenantId: 'legacy' })
+  })
+
+  it('round-trips a complete, archived document', () => {
+    const complete = { ...dto, status: 'COMPLETE' as const, isArchived: true }
+    const document = toClientDocument(complete)
+    expect(document).toMatchObject({ status: 'complete', isArchived: true })
+    expect(toClientDocumentDto(document)).toEqual(complete)
+  })
 })
 
 describe('account conversion', () => {
