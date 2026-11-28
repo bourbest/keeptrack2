@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { ClientFeedSubscriptionDoc, NotificationDoc } from '../db/collections'
 import { type Inject, signIn, testAccounts } from '../testing/accounts'
 import { T0, testClient, testClientForm } from '../testing/clients'
+import { testMeetingForm } from '../testing/documents'
 import { setupTestApp } from '../testing/test-app'
 
 const uploadRoot = mkdtempSync(path.join(tmpdir(), 'kt-clients-'))
@@ -65,7 +66,8 @@ describe('client files', () => {
   beforeAll(async () => {
     const { userAccounts, clientFiles, formTemplates, blockedFiles } = app().collections
     await userAccounts.insertMany(Object.values(accounts))
-    await formTemplates.insertOne(testClientForm())
+    // Another template first: the client form is read by its id, not as the first one.
+    await formTemplates.insertMany([testMeetingForm(), testClientForm()])
     await clientFiles.insertMany([blocked, camille, leo, zoe])
     await blockedFiles.insertOne({
       _id: new ObjectId(),
@@ -321,8 +323,14 @@ describe('client files', () => {
       const client = testClient('Éva', 'Pelletier')
       const { clientFiles, clientFeedSubscriptions, notifications } = app().collections
       await clientFiles.insertOne(client)
-      await clientFeedSubscriptions.insertOne(subscription(accounts.admin._id, client._id))
-      await notifications.insertOne(notification(accounts.admin._id, client._id))
+      await clientFeedSubscriptions.insertMany([
+        subscription(accounts.admin._id, client._id),
+        subscription(accounts.admin._id, leo._id),
+      ])
+      await notifications.insertMany([
+        notification(accounts.admin._id, client._id),
+        notification(accounts.admin._id, leo._id),
+      ])
       const ids = [client._id.toHexString(), blocked._id.toHexString()]
       const archive = await intervenant({ method: 'POST', url: '/api/client-files/archive', payload: ids })
       expect(archive.statusCode).toBe(204)
@@ -330,6 +338,9 @@ describe('client files', () => {
       expect((await stored(blocked._id))?.isArchived).toBe(false)
       expect(await clientFeedSubscriptions.countDocuments({ clientId: client._id })).toBe(0)
       expect(await notifications.countDocuments({ clientId: client._id })).toBe(0)
+      // Another client file's followers keep following it.
+      expect(await clientFeedSubscriptions.countDocuments({ clientId: leo._id })).toBe(1)
+      expect(await notifications.countDocuments({ clientId: leo._id })).toBe(1)
       const restore = await intervenant({ method: 'POST', url: '/api/client-files/restore', payload: ids })
       expect(restore.statusCode).toBe(204)
       expect((await stored(client._id))?.isArchived).toBe(false)

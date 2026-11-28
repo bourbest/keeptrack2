@@ -64,15 +64,28 @@ describe('client files deletion', () => {
   let saisie: Inject
   let coordo: Inject
 
-  /** A client file with everything that can be tied to it, and a neighbour linked to it. */
+  /**
+   * A client file with everything that can be tied to it, linked at both ends of a link; a neighbour linked to it and
+   * to a third client file, with its own uploaded file, blocked entry and subscription, which must survive.
+   */
   const insertGraph = async (fields: Partial<ClientFileDoc> = {}) => {
     const c = app().collections
     const client = testClient('Camille', 'Tremblay', fields)
     const neighbour = testClient('Léo', 'Gagnon')
+    const third = testClient('Zoé', 'Roy')
     const files = [uploadedFile(client._id), uploadedFile(client._id, { onDisk: false })]
+    const neighbourFile = uploadedFile(neighbour._id)
     const documents = [document(client._id), document(client._id.toHexString())]
     const neighbourDocument = document(neighbour._id)
-    const link = { _id: new ObjectId(), clientId1: neighbour._id, clientId2: client._id, createdOn: T0, modifiedOn: T0 }
+    const linkOf = (clientId1: ObjectId, clientId2: ObjectId) => ({
+      _id: new ObjectId(),
+      clientId1,
+      clientId2,
+      createdOn: T0,
+      modifiedOn: T0,
+    })
+    const link = linkOf(neighbour._id, client._id)
+    const neighbourLink = linkOf(neighbour._id, third._id)
     const notification = (clientId: ObjectId, targetId: ObjectId) => ({
       _id: new ObjectId(),
       type: 'CLIENT_LINK_CREATED' as const,
@@ -85,22 +98,25 @@ describe('client files deletion', () => {
       createdOn: T0,
       modifiedOn: T0,
     })
-    await c.clientFiles.insertMany([client, neighbour])
-    await c.uploadedFiles.insertMany(files)
+    await c.clientFiles.insertMany([client, neighbour, third])
+    await c.uploadedFiles.insertMany([...files, neighbourFile])
     await c.clientDocuments.insertMany([...documents, neighbourDocument])
-    await c.clientLinks.insertOne(link)
+    await c.clientLinks.insertMany([link, linkOf(client._id, third._id), neighbourLink])
     await c.notifications.insertMany([
       notification(client._id, documents[0]._id),
       notification(neighbour._id, link._id),
       notification(neighbour._id, neighbourDocument._id),
+      notification(neighbour._id, neighbourLink._id),
     ])
-    await c.blockedFiles.insertOne({
-      _id: new ObjectId(),
-      userId: accounts.coordo._id,
-      clientId: client._id,
-      createdOn: T0,
-      modifiedOn: T0,
-    })
+    await c.blockedFiles.insertMany(
+      [client._id, neighbour._id].map((clientId) => ({
+        _id: new ObjectId(),
+        userId: accounts.coordo._id,
+        clientId,
+        createdOn: T0,
+        modifiedOn: T0,
+      })),
+    )
     await c.clientFeedSubscriptions.insertMany(
       [client._id, neighbour._id].map((clientId) => ({
         _id: new ObjectId(),
@@ -112,7 +128,7 @@ describe('client files deletion', () => {
         modifiedOn: T0,
       })),
     )
-    return { client, neighbour, files, neighbourDocument }
+    return { client, neighbour, files, neighbourFile, neighbourDocument, neighbourLink }
   }
 
   /** What remains tied to the client file (its neighbour's own data apart). */
@@ -147,7 +163,7 @@ describe('client files deletion', () => {
 
   describe('DELETE /client-files', () => {
     it('deletes the client files and everything tied to them, contents on disk included', async () => {
-      const { client, neighbour, files, neighbourDocument } = await insertGraph()
+      const { client, neighbour, files, neighbourFile, neighbourDocument, neighbourLink } = await insertGraph()
       const response = await intervenant({
         method: 'DELETE',
         url: '/api/client-files',
@@ -157,15 +173,20 @@ describe('client files deletion', () => {
       expect(await remainsOf(client._id)).toEqual(NOTHING)
       expect(existsSync(contentOf(files[0]))).toBe(false)
       const c = app().collections
-      // The neighbour keeps its own data; the notification about the deleted link goes.
+      // The neighbour keeps its own data (its file on disk, its link to the third one); the notification about the
+      // deleted link goes.
       expect(await c.clientFiles.countDocuments({ _id: neighbour._id })).toBe(1)
       expect(await c.clientDocuments.countDocuments({ _id: neighbourDocument._id })).toBe(1)
+      expect(await c.uploadedFiles.countDocuments({ _id: neighbourFile._id })).toBe(1)
+      expect(existsSync(contentOf(neighbourFile))).toBe(true)
+      expect(await c.clientLinks.find({ clientId1: neighbour._id }).toArray()).toEqual([neighbourLink])
       expect(
         await c.notifications
           .find({ clientId: neighbour._id })
           .map(({ targetId }) => targetId)
           .toArray(),
-      ).toEqual([neighbourDocument._id])
+      ).toEqual([neighbourDocument._id, neighbourLink._id])
+      expect(await c.blockedFiles.countDocuments({ clientId: neighbour._id })).toBe(1)
       expect(await c.clientFeedSubscriptions.countDocuments({ clientId: neighbour._id })).toBe(1)
     })
 
@@ -185,7 +206,7 @@ describe('client files deletion', () => {
         ...NOTHING,
         client: 1,
         notifications: 1,
-        links: 1,
+        links: 2,
         blocked: 1,
         subscriptions: 1,
       })

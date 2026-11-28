@@ -1,6 +1,6 @@
 import { compare, hashSync } from 'bcryptjs'
 import type { InjectOptions, LightMyRequestResponse } from 'fastify'
-import { decodeJwt } from 'jose'
+import { decodeJwt, SignJWT } from 'jose'
 import { ObjectId } from 'mongodb'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { type App, buildApp } from '../app'
@@ -236,6 +236,17 @@ describe('auth', () => {
       expect(response.statusCode).toBe(401)
       expect(cookieOf(response)).toMatchObject({ value: '', path: '/', httpOnly: true, sameSite: 'Strict' })
       expect(cookieOf(response)?.expires?.getTime()).toBe(0)
+    })
+
+    it('refuses a token signed with the secret but another algorithm', async () => {
+      const token = await sessionOf(app, 'saisie')
+      const resigned = await new SignJWT(decodeJwt(token))
+        .setProtectedHeader({ alg: 'HS512' })
+        .sign(new TextEncoder().encode(config.jwtSecret))
+
+      const response = await app.inject(withSession(resigned, { method: 'GET', url: '/probe/whoami' }))
+
+      expect(response.statusCode).toBe(401)
     })
 
     it('ends SESSION_HOURS after the sign-in', async () => {

@@ -30,7 +30,9 @@ describe('toDate', () => {
   })
 
   it('refuses an invalid date with a 400', () => {
-    expect(() => toDate('not a date')).toThrow(HttpError)
+    expect(() => toDate('not a date')).toThrow(
+      expect.objectContaining({ status: 400, message: 'Invalid date' }) as HttpError,
+    )
     expect(() => toDate(true)).toThrow(HttpError)
   })
 })

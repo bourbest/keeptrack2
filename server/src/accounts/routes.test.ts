@@ -311,6 +311,16 @@ describe('accounts', () => {
       expect(response.cookies.find(({ name }) => name === SESSION_COOKIE)?.value).toBeTruthy()
     })
 
+    it("keeps the manager's own session when changing another account's password", async () => {
+      const response = await put(admin, others[1]._id, {
+        ...newAccount({ username: 'elodie', password: 'autre-neuf', confirmPassword: 'autre-neuf' }),
+      })
+      expect(response.statusCode).toBe(200)
+      // No cookie: a reissued one would carry the edited account's identity.
+      expect(response.cookies.find(({ name }) => name === SESSION_COOKIE)).toBeUndefined()
+      expect((await admin({ method: 'GET', url: '/api/me' })).json()).toMatchObject({ user: { username: 'admin' } })
+    })
+
     it('refuses to remove the manager’s own right to manage accounts', async () => {
       const response = await put(admin, accounts.admin._id, newAccount({ roles: ['formsManager'] }))
       expect(response.statusCode).toBe(400)

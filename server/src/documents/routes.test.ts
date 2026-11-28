@@ -191,6 +191,12 @@ describe('client documents', () => {
       expect(response.json()).toMatchObject({ id: hex(docs.leoRegistration._id), clientId: hex(leo._id) })
     })
 
+    it('with clientFiles.readContent: anyone’s', async () => {
+      const response = await get(intervenant, docs.adminMeeting._id)
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toMatchObject({ id: hex(docs.adminMeeting._id), ownerId: hex(adminAccount._id) })
+    })
+
     it('without clientFiles.readContent: the user’s own only', async () => {
       expect((await get(saisie, docs.saisieMeeting._id)).statusCode).toBe(200)
       const response = await get(saisie, docs.adminMeeting._id)
@@ -391,12 +397,17 @@ describe('client documents', () => {
         modifiedOn: expect.any(Date) as Date,
       })
       expect(after!.modifiedOn.getTime()).toBeGreaterThan(T0.getTime())
+      // The changed document, as stored: the frontend puts it in its cache.
       expect(response.json()).toMatchObject({
         ownerId: hex(saisieAccount._id),
         authorName: 'Prénom Auteur',
         createdOn: T0.toISOString(),
         isArchived: false,
         legacyStored: 'stays',
+        status: 'COMPLETE',
+        documentDate: '2024-06-03T00:00:00.000Z',
+        values: { c2: 'Retour au travail', c3: '2024-06-02T00:00:00.000Z' },
+        modifiedOn: after!.modifiedOn.toISOString(),
       })
     })
 

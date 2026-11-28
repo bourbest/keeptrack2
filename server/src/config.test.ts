@@ -63,6 +63,24 @@ describe('loadConfig', () => {
     expect(load).toThrow(/PORT[\s\S]*MONGO_URL[\s\S]*MONGO_DB[\s\S]*JWT_SECRET[\s\S]*HTTPS_ONLY[\s\S]*UPLOAD_ROOT/)
   })
 
+  it('says what each invalid variable needs, one line each', () => {
+    const load = () =>
+      loadConfig({
+        ...required,
+        MONGO_URL: 'http://localhost:27017',
+        JWT_SECRET: 'short',
+        UPLOAD_ROOT: join(tmpdir(), 'no-such-dir-kt'),
+      })
+    expect(load).toThrow(
+      [
+        'Invalid configuration:',
+        '  MONGO_URL: must start with mongodb:// or mongodb+srv://',
+        '  JWT_SECRET: must be at least 32 characters',
+        '  UPLOAD_ROOT: must be an existing directory',
+      ].join('\n'),
+    )
+  })
+
   it('refuses a missing directory', () => {
     expect(() => loadConfig({ ...required, UPLOAD_ROOT: join(tmpdir(), 'no-such-dir-kt') })).toThrow(/UPLOAD_ROOT/)
   })
