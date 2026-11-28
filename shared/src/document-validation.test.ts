@@ -115,6 +115,19 @@ const valueCases: ValueCase[] = [
   ['date: null and optional', { controlType: 'date' }, null, undefined],
   ['date: empty and required', { controlType: 'date', required: true }, '', 'required'],
   ['date: invalid', { controlType: 'date' }, 'not a date', 'isOfTypeDate'],
+  ...[
+    ['below minValue', '2019-12-31', 'isGte'],
+    ['on minValue', '2020-01-01', undefined],
+    ['on maxValue', '2030-12-31', undefined],
+    ['above maxValue', '2031-01-01', 'isLte'],
+  ].map(([where, value, error]): ValueCase => [
+    `date: ${where}`,
+    { controlType: 'date', minValue: '2020-01-01', maxValue: '2030-12-31' },
+    value,
+    error,
+  ]),
+  ['input: maxLength reached', { controlType: 'input', maxLength: 3 }, 'abc', undefined],
+  ['input: maxLength exceeded', { controlType: 'input', maxLength: 3 }, 'abcd', 'maxLength'],
   ['checkbox-list: not an array', { controlType: 'checkbox-list' }, 'x', 'isOfTypeArray'],
   ['checkbox-list: missing', { controlType: 'checkbox-list', choices: [choice('1', 'A')] }, undefined, undefined],
   ['checkbox-list: known choice', { controlType: 'checkbox-list', choices: [choice('1', 'A')] }, ['1'], undefined],
@@ -169,6 +182,22 @@ const templateCases: [name: string, tweak: Control | Record<string, unknown>, er
   ['a valid template', {}, undefined],
   ['maxLength null means no limit', { id: 'c12', controlType: 'input', maxLength: null }, undefined],
   ['maxLength empty means no limit', { id: 'c12', controlType: 'input', maxLength: '' }, undefined],
+  ...['input', 'checkbox', 'textarea', 'rich-text', 'radio-list', 'checkbox-list', 'combobox', 'date'].flatMap(
+    (type) =>
+      [
+        [
+          `${type}: french label required`,
+          { id: 'c12', controlType: type, labels: labels('', 'x') },
+          { 'fields.c12': 'labels.required' },
+        ],
+        [
+          `${type}: english label required`,
+          { id: 'c12', controlType: type, labels: labels('x', '') },
+          { 'fields.c12': 'labels.required' },
+        ],
+      ] as typeof templateCases,
+  ),
+  ['paragraph: no label needed', { id: 'c12', controlType: 'paragraph', labels: undefined }, undefined],
   [
     'maxLength 0 is out of range',
     { id: 'c12', controlType: 'input', maxLength: 0 },
