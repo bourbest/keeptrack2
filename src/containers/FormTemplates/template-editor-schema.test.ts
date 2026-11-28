@@ -30,16 +30,17 @@ const editorValues = ({
   grids,
 })
 
-/** Errors by path, with their i18n key. */
+/** Errors by path, with their i18n keys. */
 const errorsOf = (values: TemplateEditorValues) => {
   try {
     templateEditorSchema.validateSync(values, { abortEarly: false })
     return {}
   } catch (error) {
     if (!(error instanceof ValidationError)) throw error
-    return Object.fromEntries(
-      error.inner.map((inner) => [inner.path ?? '', (inner.message as unknown as { key: string }).key]),
-    )
+    const errors: Record<string, string[]> = {}
+    for (const inner of error.inner)
+      (errors[inner.path ?? ''] ??= []).push((inner.message as unknown as { key: string }).key)
+    return errors
   }
 }
 
@@ -86,7 +87,10 @@ describe('templateEditorSchema', () => {
 
   it('requires the name and the date labels', () => {
     const template = { ...newTemplate('  '), documentDateLabels: { fr: '', en: 'Date' } }
-    expect(errorsOf(template)).toEqual({ name: 'validation.required', 'documentDateLabels.fr': 'validation.required' })
+    expect(errorsOf(template)).toEqual({
+      name: ['validation.required'],
+      'documentDateLabels.fr': ['validation.required'],
+    })
   })
 
   it('requires labels except on addresses and tables', () => {
@@ -94,37 +98,57 @@ describe('templateEditorSchema', () => {
       field.labels = { fr: '', en: ' ' }
     }
     expect(fieldErrors(newField('input', []), empty)).toEqual({
-      'labels.fr': 'validation.required',
-      'labels.en': 'validation.required',
+      'labels.fr': ['validation.required'],
+      'labels.en': ['validation.required'],
     })
-    expect(fieldErrors(newField('rich-text', []), empty)).toHaveProperty(['labels.fr'])
     expect(fieldErrors(newField('title', []), empty)).toHaveProperty(['labels.fr'])
     expect(fieldErrors(newField('address', []), empty)).toEqual({})
     expect(fieldErrors(newField('table', []), empty)).toEqual({})
   })
+
+  it.each(['checkbox', 'textarea', 'rich-text', 'radio-list', 'checkbox-list', 'combobox', 'date'] as const)(
+    'requires the labels of a %s',
+    (type) => {
+      expect(
+        fieldErrors(newField(type, []), (field) => {
+          field.labels = { fr: '', en: ' ' }
+        }),
+      ).toEqual({ 'labels.fr': ['validation.required'], 'labels.en': ['validation.required'] })
+    },
+  )
 
   it('reads paragraph labels as rich text', () => {
     expect(
       fieldErrors(newField('paragraph', []), (field) => {
         field.labels = { fr: '<p></p>', en: '<p>Texte</p>' }
       }),
-    ).toEqual({ 'labels.fr': 'validation.required' })
+    ).toEqual({ 'labels.fr': ['validation.required'] })
   })
 
   it('bounds maxLength and minHeight', () => {
     expect(
       fieldErrors(newField('textarea', []), (field) => Object.assign(field, { maxLength: 5000, minHeight: 50 })),
-    ).toEqual({ maxLength: 'validation.max', minHeight: 'validation.min' })
+    ).toEqual({ maxLength: ['validation.max'], minHeight: ['validation.min'] })
     expect(fieldErrors(newField('input', []), (field) => Object.assign(field, { maxLength: 1.5 }))).toEqual({
-      maxLength: 'validation.integer',
+      maxLength: ['validation.integer'],
     })
     expect(fieldErrors(newField('input', []), (field) => Object.assign(field, { maxLength: '' }))).toEqual({})
+  })
+
+  it('bounds the height of a rich text and the level of a title', () => {
+    expect(fieldErrors(newField('rich-text', []), (field) => Object.assign(field, { minHeight: 50 }))).toEqual({
+      minHeight: ['validation.min'],
+    })
+    const level = (headerLevel: number) => (field: FormField) => Object.assign(field, { headerLevel })
+    expect(fieldErrors(newField('title', []), level(0))).toEqual({ headerLevel: ['validation.min'] })
+    expect(fieldErrors(newField('title', []), level(5))).toEqual({ headerLevel: ['validation.max'] })
+    expect(fieldErrors(newField('title', []), level(4))).toEqual({})
   })
 
   it('needs two choices, archived ones included, with unique labels and ids', () => {
     const choices = (field: FormField) => (field as Extract<FormField, { choices: unknown }>).choices
     expect(fieldErrors(newField('radio-list', []), (field) => choices(field).splice(1))).toEqual({
-      choices: 'formTemplates.errors.minChoices',
+      choices: ['formTemplates.errors.minChoices'],
     })
     expect(
       fieldErrors(newField('combobox', []), (field) => {
@@ -136,17 +160,31 @@ describe('templateEditorSchema', () => {
       fieldErrors(newField('combobox', []), (field) => {
         choices(field)[2].labels.fr = ' Pommes '
       }),
-    ).toEqual({ 'choices[2].labels.fr': 'formTemplates.errors.duplicateFr' })
+    ).toEqual({ 'choices[2].labels.fr': ['formTemplates.errors.duplicateFr'] })
     expect(
       fieldErrors(newField('checkbox-list', []), (field) => {
         choices(field)[1].labels.en = 'Apples'
       }),
-    ).toEqual({ 'choices[1].labels.en': 'formTemplates.errors.duplicateEn' })
+    ).toEqual({ 'choices[1].labels.en': ['formTemplates.errors.duplicateEn'] })
     expect(
       fieldErrors(newField('checkbox-list', []), (field) => {
         choices(field)[1].id = '1'
       }),
-    ).toEqual({ 'choices[1].id': 'formTemplates.errors.duplicateId' })
+    ).toEqual({ 'choices[1].id': ['formTemplates.errors.duplicateId'] })
+  })
+
+  it('requires the id and both labels of every choice', () => {
+    expect(
+      fieldErrors(newField('radio-list', []), (field) => {
+        const [choice] = (field as Extract<FormField, { choices: unknown }>).choices
+        choice.id = ' '
+        choice.labels = { fr: '', en: ' ' }
+      }),
+    ).toEqual({
+      'choices[0].id': ['validation.required'],
+      'choices[0].labels.fr': ['validation.required'],
+      'choices[0].labels.en': ['validation.required'],
+    })
   })
 
   it('does not check the uniqueness of choices that are absent', () => {
@@ -161,7 +199,7 @@ describe('templateEditorSchema', () => {
     const bounds = (minValue: string | null, maxValue: string | null) => (field: FormField) =>
       Object.assign(field, { minValue, maxValue })
     expect(fieldErrors(newField('date', []), bounds('2025-02-01', '2025-01-01'))).toEqual({
-      maxValue: 'formTemplates.errors.maxBeforeMin',
+      maxValue: ['formTemplates.errors.maxBeforeMin'],
     })
     expect(fieldErrors(newField('date', []), bounds('2025-01-01', '2025-01-01'))).toEqual({})
     expect(fieldErrors(newField('date', []), bounds(null, '2025-01-01'))).toEqual({})
@@ -171,14 +209,14 @@ describe('templateEditorSchema', () => {
     const width = (value: unknown) => (field: FormField) => {
       ;(field as Extract<FormField, { columns: unknown }>).columns[0].width = value as number
     }
-    expect(fieldErrors(newField('table', []), width(0))).toEqual({ 'columns[0].width': 'validation.min' })
+    expect(fieldErrors(newField('table', []), width(0))).toEqual({ 'columns[0].width': ['validation.min'] })
     expect(fieldErrors(newField('table', []), width(null))).toEqual({})
   })
 
   it('bounds the column count', () => {
     const template = newTemplate('Test')
     const grids = [{ ...template.grids[0], columnCount: 5 as never }]
-    expect(errorsOf({ ...template, grids })).toEqual({ 'grids[0].columnCount': 'validation.max' })
+    expect(errorsOf({ ...template, grids })).toEqual({ 'grids[0].columnCount': ['validation.max'] })
   })
 })
 

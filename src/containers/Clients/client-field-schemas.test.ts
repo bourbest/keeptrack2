@@ -31,6 +31,18 @@ describe('clientFieldSchemas', () => {
     for (const value of ['a@b', 'a b@c.ca', 'a@b..ca', '@b.ca']) expect(isValidEmail(value), value).toBe(false)
   })
 
+  it('reports a bad phone number or email with its i18n key', () => {
+    const messageOf = (schema: { validateSync: (value: string) => unknown }, value: string) => {
+      try {
+        schema.validateSync(value)
+      } catch (error) {
+        return (error as { message: unknown }).message
+      }
+    }
+    expect(messageOf(clientFieldSchemas['mainPhoneNumber.value'], '555')).toEqual({ key: 'validation.phone' })
+    expect(messageOf(clientFieldSchemas.email, 'a@b')).toEqual({ key: 'validation.email' })
+  })
+
   it('accepts the seed clients, so that a seeded file can be edited', () => {
     const template = toFormTemplate(clientFormTemplate)
     const schema = getTemplateSchema(template, clientFieldSchemas)
