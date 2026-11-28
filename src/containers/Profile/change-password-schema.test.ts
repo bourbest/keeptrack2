@@ -4,18 +4,16 @@ import { ValidationError } from 'yup'
 import { changePasswordSchema } from './components/change-password-schema'
 
 /** The failing paths and their message keys, `{}` when valid. */
-const errorsOf = (input: object): Record<string, string> => {
+const errorsOf = (input: object): Record<string, string[]> => {
   try {
     changePasswordSchema.validateSync(input, { abortEarly: false })
     return {}
   } catch (error) {
     if (!(error instanceof ValidationError)) throw error
-    return Object.fromEntries(
-      error.inner.map((inner): [string, string] => [
-        inner.path ?? '',
-        (inner.message as unknown as { key: string }).key,
-      ]),
-    )
+    const errors: Record<string, string[]> = {}
+    for (const inner of error.inner)
+      (errors[inner.path ?? ''] ??= []).push((inner.message as unknown as { key: string }).key)
+    return errors
   }
 }
 
@@ -24,9 +22,9 @@ describe('change password schema', () => {
 
   it('requires the three fields', () => {
     expect(errorsOf(changePasswordSchema.getDefault())).toEqual({
-      oldPassword: 'validation.required',
-      newPassword: 'validation.required',
-      confirmPassword: 'validation.required',
+      oldPassword: ['validation.required'],
+      newPassword: ['validation.required'],
+      confirmPassword: ['validation.required'],
     })
   })
 
@@ -34,7 +32,12 @@ describe('change password schema', () => {
     expect(errorsOf(values)).toEqual({})
     expect(errorsOf({ ...values, newPassword: 'old', confirmPassword: 'old' })).toEqual({})
     expect(errorsOf({ ...values, confirmPassword: 'other' })).toEqual({
-      confirmPassword: 'validation.passwordMismatch',
+      confirmPassword: ['validation.passwordMismatch'],
     })
+  })
+
+  it('reports no mismatch while the new password or the confirmation is empty', () => {
+    expect(errorsOf({ ...values, newPassword: '' })).toEqual({ newPassword: ['validation.required'] })
+    expect(errorsOf({ ...values, confirmPassword: '' })).toEqual({ confirmPassword: ['validation.required'] })
   })
 })

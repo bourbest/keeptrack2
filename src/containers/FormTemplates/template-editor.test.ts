@@ -162,6 +162,9 @@ describe('newField / newTemplate', () => {
     const template = newTemplate('Nouveau formulaire')
     expect(template).toMatchObject({
       name: 'Nouveau formulaire',
+      isArchived: false,
+      isSystem: false,
+      preventShortcut: false,
       clientLink: 'mandatory',
       usesDraft: false,
       documentDate: 'entered',

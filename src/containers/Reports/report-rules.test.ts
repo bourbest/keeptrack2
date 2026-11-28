@@ -7,18 +7,16 @@ import { currentYearPeriod, reportSchema } from './components/report-schema'
 import { reportTemplates } from './report-templates'
 
 /** The failing paths and their message keys, `{}` when valid. */
-const errorsOf = (schema: AnyObjectSchema, input: object): Record<string, string> => {
+const errorsOf = (schema: AnyObjectSchema, input: object): Record<string, string[]> => {
   try {
     schema.validateSync(input, { abortEarly: false })
     return {}
   } catch (error) {
     if (!(error instanceof ValidationError)) throw error
-    return Object.fromEntries(
-      error.inner.map((inner): [string, string] => [
-        inner.path ?? '',
-        (inner.message as unknown as { key: string }).key,
-      ]),
-    )
+    const errors: Record<string, string[]> = {}
+    for (const inner of error.inner)
+      (errors[inner.path ?? ''] ??= []).push((inner.message as unknown as { key: string }).key)
+    return errors
   }
 }
 
@@ -40,16 +38,21 @@ describe('report schema', () => {
 
   it('requires the template and both days', () => {
     expect(errorsOf(reportSchema, { ...values, formTemplateId: '', fromDate: null, toDate: null })).toEqual({
-      formTemplateId: 'validation.required',
-      fromDate: 'validation.required',
-      toDate: 'validation.required',
+      formTemplateId: ['validation.required'],
+      fromDate: ['validation.required'],
+      toDate: ['validation.required'],
     })
+  })
+
+  it('compares the days only when both are set', () => {
+    expect(errorsOf(reportSchema, { ...values, fromDate: null })).toEqual({ fromDate: ['validation.required'] })
+    expect(errorsOf(reportSchema, { ...values, toDate: null })).toEqual({ toDate: ['validation.required'] })
   })
 
   it('accepts a single day, refuses an end before the start', () => {
     expect(errorsOf(reportSchema, { ...values, toDate: '2026-01-01' })).toEqual({})
     expect(errorsOf(reportSchema, { ...values, toDate: '2025-12-31' })).toEqual({
-      toDate: 'reports.errors.toBeforeFrom',
+      toDate: ['reports.errors.toBeforeFrom'],
     })
   })
 })

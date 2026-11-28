@@ -15,7 +15,7 @@ describe('DateOnly', () => {
     expect(isDateOnly('2025-02-29')).toBe(false)
     expect(isDateOnly('2024-2-1')).toBe(false)
     expect(isDateOnly('2024-02-01T00:00:00.000Z')).toBe(false)
-    expect(() => parseDateOnly('nope')).toThrow(RangeError)
+    expect(() => parseDateOnly('nope')).toThrow(new RangeError("Not a 'YYYY-MM-DD' day: nope"))
   })
 
   it('takes the local day of a Date, and back to local midnight', () => {

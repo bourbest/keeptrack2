@@ -146,6 +146,14 @@ describe('getTemplateSchema', () => {
     expect(errorsOf(meeting, { ...validMeeting(), c6: '2025-02-30' })).toEqual({ 'values.c6': 'validation.invalid' })
   })
 
+  it('requires a date when the date field is required', () => {
+    const required = structuredClone(meeting)
+    const date = required.grids.flatMap((grid) => grid.fields).find((field) => field.id === 'c6')
+    if (date?.controlType === 'date') date.required = true
+    expect(errorsOf(required, { ...validMeeting(), c6: null })).toEqual({ 'values.c6': 'validation.required' })
+    expect(errorsOf(required, { ...validMeeting(), c6: '2025-01-01' })).toEqual({})
+  })
+
   it('requires the address parts but the apartment when the address is required', () => {
     const values = getDefaultValues(client, {
       firstName: 'A',
