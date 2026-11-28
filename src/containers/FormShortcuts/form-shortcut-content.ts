@@ -11,7 +11,7 @@ export const getShortcutTemplates = (
   shortcut: FormShortcut | undefined,
   language: string,
 ) => {
-  const takenIds = new Set(shortcuts.filter((other) => other.id !== shortcut?.id).map((other) => other.formTemplateId))
+  const takenIds = new Set(shortcuts.map((other) => other.formTemplateId))
   return templates
     .filter(
       (template) =>

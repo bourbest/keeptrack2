@@ -249,6 +249,7 @@ describe('applyDrop', () => {
     expect(
       drop({ kind: 'section', gridId: 'g1' }, { kind: 'field', fieldId: 'd', gridId: 'g2' }, 'top'),
     ).toBeUndefined()
+    expect(drop({ kind: 'section', gridId: 'g1' }, { kind: 'section', gridId: 'g1' }, 'bottom')).toBeUndefined()
     const system = client.grids.flatMap((grid) => grid.fields).find((field) => field.isSystem)!
     const target = { kind: 'section' as const, gridId: client.grids[0].id }
     expect(drop({ kind: 'field', fieldId: system.id }, target, null, client.grids)).toBeUndefined()

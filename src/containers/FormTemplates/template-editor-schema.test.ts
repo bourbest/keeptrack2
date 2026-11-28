@@ -149,6 +149,14 @@ describe('templateEditorSchema', () => {
     ).toEqual({ 'choices[1].id': 'formTemplates.errors.duplicateId' })
   })
 
+  it('does not check the uniqueness of choices that are absent', () => {
+    expect(
+      fieldErrors(newField('combobox', []), (field) => {
+        delete (field as Partial<Extract<FormField, { choices: unknown }>>).choices
+      }),
+    ).toEqual({})
+  })
+
   it('wants the date max on or after the min', () => {
     const bounds = (minValue: string | null, maxValue: string | null) => (field: FormField) =>
       Object.assign(field, { minValue, maxValue })

@@ -47,10 +47,7 @@ export const newNodeId = (grids: readonly FormGrid[]) => {
 const trailingNumber = (id: string) => Number(/(\d+)$/.exec(id)?.[1] ?? 0)
 
 const nextId = (prefix: string, ids: string[]) => {
-  const taken = new Set(ids)
-  let next = Math.max(0, ...ids.map(trailingNumber)) + 1
-  while (taken.has(`${prefix}${next}`)) next++
-  return `${prefix}${next}`
+  return `${prefix}${Math.max(0, ...ids.map(trailingNumber)) + 1}`
 }
 
 /** The old app's scheme: max + 1, numeric. Choices are never deleted, so an id never comes back. */
@@ -187,11 +184,7 @@ export const insertField = (grids: readonly FormGrid[], field: FormField, gridId
   })
 
 export const removeField = (grids: readonly FormGrid[], fieldId: string): FormGrid[] =>
-  grids.map((grid) =>
-    grid.fields.some((field) => field.id === fieldId)
-      ? { ...grid, fields: grid.fields.filter((field) => field.id !== fieldId) }
-      : grid,
-  )
+  grids.map((grid) => ({ ...grid, fields: grid.fields.filter((field) => field.id !== fieldId) }))
 
 const findField = (grids: readonly FormGrid[], fieldId: string) =>
   grids.flatMap((grid) => grid.fields).find((field) => field.id === fieldId)
@@ -267,7 +260,6 @@ export const getDropIndex = (
   edge: DropEdge | null,
 ) => {
   const fields = grid.fields.filter((field) => field.id !== draggedFieldId)
-  if (targetFieldId === undefined) return fields.length
   const targetIndex = fields.findIndex((field) => field.id === targetFieldId)
   if (targetIndex < 0) return fields.length
   return edge === 'bottom' || edge === 'right' ? targetIndex + 1 : targetIndex
@@ -301,7 +293,7 @@ export const applyDrop = (
   edge: DropEdge | null,
 ): { grids: FormGrid[]; selectedId: string } | undefined => {
   if (source.kind === 'section') {
-    if (target.kind !== 'section' || target.gridId === source.gridId) return undefined
+    if (target.kind !== 'section') return undefined
     const rest = grids.filter((grid) => grid.id !== source.gridId)
     const targetIndex = rest.findIndex((grid) => grid.id === target.gridId)
     if (targetIndex < 0) return undefined

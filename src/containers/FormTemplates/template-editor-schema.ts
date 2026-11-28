@@ -28,22 +28,17 @@ const LABELED_TYPES = new Set<ControlType>([
   'combobox',
   'date',
   'title',
-  'paragraph',
 ])
 
-const requiredText = () => yup.string().trim().required().default('')
+const requiredText = () => yup.string().trim().required()
 
 /** A paragraph's labels are rich text: `<p></p>` is empty. */
-const requiredRichText = () =>
-  yup
-    .string()
-    .default('')
-    .test('required', REQUIRED, (value) => !isRichTextEmpty(value))
+const requiredRichText = () => yup.string().test('required', REQUIRED, (value) => !isRichTextEmpty(value))
 
 const labelsSchema = (controlType: ControlType) => {
   if (controlType === 'paragraph') return yup.object({ fr: requiredRichText(), en: requiredRichText() })
   if (LABELED_TYPES.has(controlType)) return yup.object({ fr: requiredText(), en: requiredText() })
-  return yup.object({ fr: yup.string().default(''), en: yup.string().default('') })
+  return yup.object()
 }
 
 /** An optional whole number; an emptied number field gives `null`. */
@@ -65,22 +60,21 @@ const choicesSchema = yup
     yup.object({
       id: yup.string().trim().required(),
       labels: yup.object({ fr: requiredText(), en: requiredText() }),
-      isArchived: yup.boolean().default(false),
+      isArchived: yup.boolean(),
     }),
   )
-  .default([])
   // Archived ones count: they stay in the old documents.
   .min(2, { key: 'formTemplates.errors.minChoices' } satisfies ValidationMessage)
-  .test('unique', function (choices) {
-    if (!choices) return true
+  .test('unique', function (value) {
+    const choices = value ?? []
     const checks = [
-      { key: 'labels.fr', values: choices.map((choice) => choice.labels.fr.trim()), error: 'duplicateFr' },
-      { key: 'labels.en', values: choices.map((choice) => choice.labels.en.trim()), error: 'duplicateEn' },
-      { key: 'id', values: choices.map((choice) => choice.id.trim()), error: 'duplicateId' },
+      { key: 'labels.fr', values: choices.map((choice) => choice.labels.fr), error: 'duplicateFr' },
+      { key: 'labels.en', values: choices.map((choice) => choice.labels.en), error: 'duplicateEn' },
+      { key: 'id', values: choices.map((choice) => choice.id), error: 'duplicateId' },
     ]
     for (const { key, values, error } of checks) {
       const index = duplicate(values)
-      if (index >= 0) {
+      if (index !== -1) {
         return this.createError({
           path: `${this.path}[${index}].${key}`,
           message: { key: `formTemplates.errors.${error}` } satisfies ValidationMessage,
@@ -125,18 +119,18 @@ const fieldSchema = yup.lazy((field: FormField) =>
 )
 
 const gridSchema = yup.object({
-  columnCount: yup.number().integer().min(1).max(4).required().default(1),
-  fields: yup.array(fieldSchema).default([]),
+  columnCount: yup.number().integer().min(1).max(4).required(),
+  fields: yup.array(fieldSchema),
 })
 
 /** The whole template being edited: properties and every section and field. */
 export const templateEditorSchema = yup.object({
   name: requiredText(),
-  clientLink: yup.string().oneOf(['none', 'mandatory']).required().default('mandatory'),
-  usesDraft: yup.boolean().default(false),
-  documentDate: yup.string().oneOf(['creation', 'entered']).required().default('entered'),
+  clientLink: yup.string().oneOf(['none', 'mandatory']).required(),
+  usesDraft: yup.boolean(),
+  documentDate: yup.string().oneOf(['creation', 'entered']).required(),
   documentDateLabels: yup.object({ fr: requiredText(), en: requiredText() }),
-  grids: yup.array(gridSchema).default([]),
+  grids: yup.array(gridSchema),
 }) as unknown as yup.ObjectSchema<TemplateEditorValues>
 
 /** Ids of the sections and fields that have an error. */

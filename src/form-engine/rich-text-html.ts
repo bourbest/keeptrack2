@@ -3,5 +3,5 @@ export const isRichTextEmpty = (html: string | null | undefined) =>
   !html ||
   html
     .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/g, ' ')
+    .replace(/&nbsp;/g, '')
     .trim() === ''
