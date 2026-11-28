@@ -168,6 +168,8 @@ describe('client documents', () => {
       const page = byDate.json<{ totalCount: number; entities: { id: string }[] }>()
       expect(page.entities.map(({ id }) => id)).toEqual([hex(docs.adminNote._id), expect.any(String) as string])
       expect(page.totalCount).toBeGreaterThan(2)
+      const complete = await list(admin, `?status=COMPLETE&clientId=${hex(camille._id)}`)
+      expect(idsOf(complete.json())).toEqual(sorted([docs.adminMeeting._id, docs.adminNote._id]))
       expect((await list(admin, '?sortby=createdOn')).statusCode).toBe(200)
     })
 

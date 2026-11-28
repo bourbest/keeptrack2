@@ -81,18 +81,38 @@ describe('loadConfig', () => {
     )
   })
 
+  it('refuses a MONGO_URL that merely contains a mongodb:// prefix', () => {
+    expect(() => loadConfig({ ...required, MONGO_URL: 'xmongodb://localhost:27017' })).toThrow(/MONGO_URL/)
+    expect(loadConfig({ ...required, MONGO_URL: 'mongodb+srv://cluster.example.net' }).mongoUrl).toBe(
+      'mongodb+srv://cluster.example.net',
+    )
+  })
+
+  it('accepts each log level and refuses the others', () => {
+    for (const level of ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      expect(loadConfig({ ...required, LOG_LEVEL: level }).logLevel).toBe(level)
+    expect(() => loadConfig({ ...required, LOG_LEVEL: 'verbose' })).toThrow(/LOG_LEVEL/)
+  })
+
   it('refuses a missing directory', () => {
     expect(() => loadConfig({ ...required, UPLOAD_ROOT: join(tmpdir(), 'no-such-dir-kt') })).toThrow(/UPLOAD_ROOT/)
   })
 
   it('refuses HTTPS_ONLY without a trusted proxy', () => {
     expect(() => loadConfig({ ...required, HTTPS_ONLY: 'true' })).toThrow(/HTTPS_ONLY needs TRUST_PROXY >= 1/)
-    expect(() => loadConfig({ ...required, HTTPS_ONLY: 'true', TRUST_PROXY: '0' })).toThrow(/HTTPS_ONLY/)
+    expect(() => loadConfig({ ...required, HTTPS_ONLY: 'true', TRUST_PROXY: '0' })).toThrow(
+      'Invalid configuration:\n  HTTPS_ONLY: HTTPS_ONLY needs TRUST_PROXY >= 1 (TLS is terminated upstream)',
+    )
+    expect(loadConfig({ ...required, HTTPS_ONLY: 'true', TRUST_PROXY: '1' })).toMatchObject({
+      httpsOnly: true,
+      trustProxy: 1,
+    })
   })
 
   it('takes TRUST_PROXY as a number of proxies, not a flag', () => {
     expect(() => loadConfig({ ...required, TRUST_PROXY: 'true' })).toThrow(/TRUST_PROXY/)
     expect(() => loadConfig({ ...required, TRUST_PROXY: '-1' })).toThrow(/TRUST_PROXY/)
+    expect(() => loadConfig({ ...required, SIGN_IN_RATE_LIMIT: '-1' })).toThrow(/SIGN_IN_RATE_LIMIT/)
     expect(() => loadConfig({ ...required, SIGN_IN_RATE_LIMIT: '1.5' })).toThrow(/SIGN_IN_RATE_LIMIT/)
   })
 })

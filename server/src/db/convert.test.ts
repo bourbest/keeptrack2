@@ -1,5 +1,5 @@
 import type { StoredNode } from '@keeptrack/shared/document-validation'
-import { ObjectId } from 'mongodb'
+import { Decimal128, ObjectId } from 'mongodb'
 import { describe, expect, it } from 'vitest'
 import { HttpError } from '../errors'
 import { toDate, toObjectId, toWire, valuesToDb, zObjectId } from './convert'
@@ -11,15 +11,19 @@ describe('toObjectId', () => {
     expect(toObjectId(ID)).toEqual(new ObjectId(ID))
   })
 
-  it.each(['', 'abc', 'zzzzzzzzzzzzzzzzzzzzzzzz', '123456789012', 42])('refuses %j with a 400', (value) => {
-    expect(() => toObjectId(value)).toThrow(expect.objectContaining({ status: 400 }) as HttpError)
-  })
+  it.each(['', 'abc', 'zzzzzzzzzzzzzzzzzzzzzzzz', '123456789012', 42, `x${ID}`, `${ID}x`])(
+    'refuses %j with a 400',
+    (value) => {
+      expect(() => toObjectId(value)).toThrow(expect.objectContaining({ status: 400 }) as HttpError)
+    },
+  )
 })
 
 describe('zObjectId', () => {
   it('hands an ObjectId to the handler', () => {
     expect(zObjectId.parse(ID)).toEqual(new ObjectId(ID))
     expect(zObjectId.safeParse('nope').success).toBe(false)
+    expect(zObjectId.safeParse(`x${ID}`).success).toBe(false)
   })
 })
 
@@ -46,6 +50,11 @@ describe('toWire', () => {
       list: [ID, { date: '2024-03-01T05:00:00.000Z' }],
       nested: { date: '2024-03-01T05:00:00.000Z', text: 'a', n: 1, empty: null },
     })
+  })
+
+  it('leaves a driver value that is not a plain object as it is', () => {
+    const amount = Decimal128.fromString('12.50')
+    expect(toWire({ amount }).amount).toBe(amount)
   })
 
   it('answers null for an invalid date, as JSON', () => {

@@ -256,6 +256,12 @@ describe('client files', () => {
       expect(response.json()).toMatchObject({ errors: { 'a.b': 'invalidKey' } })
     })
 
+    it('400 on a body that is not an object', async () => {
+      const response = await admin({ method: 'POST', url: '/api/client-files', payload: [clientBody()] })
+      expect(response.statusCode).toBe(400)
+      expect(response.json()).toMatchObject({ message: 'Given entity does not respect Schema' })
+    })
+
     it('needs clientFiles.access', async () => {
       expect((await saisie({ method: 'POST', url: '/api/client-files', payload: clientBody() })).statusCode).toBe(403)
     })
