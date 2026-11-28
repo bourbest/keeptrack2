@@ -175,6 +175,11 @@ describe('HTTPS_ONLY', () => {
     expect(post.statusCode).toBe(308)
   })
 
+  it('redirects a HEAD with a 301, as a GET', async () => {
+    const head = await app().inject({ method: 'HEAD', url: '/api/x', headers: { 'x-forwarded-proto': 'http' } })
+    expect(head.statusCode).toBe(301)
+  })
+
   it('sends HSTS over HTTPS', async () => {
     const response = await app().inject({ method: 'GET', url: '/api/x', headers: { 'x-forwarded-proto': 'https' } })
     expect(response.statusCode).toBe(404)

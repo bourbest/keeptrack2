@@ -298,6 +298,30 @@ describe('client files', () => {
       expect(response.json()).toMatchObject({ lastName: 'Bélanger', stored: 'kept', createdOn: T0.toISOString() })
     })
 
+    it('ignores the server-set fields of the body: id, _id, modifiedOn, fullName', async () => {
+      const client = testClient('Éva', 'Pelletier')
+      await app().collections.clientFiles.insertOne(client)
+      const other = new ObjectId().toHexString()
+      const response = await admin({
+        method: 'PUT',
+        url: `/api/client-files/${client._id.toHexString()}`,
+        payload: clientBody({
+          firstName: 'Éva',
+          lastName: 'Pelletier',
+          id: other,
+          _id: other,
+          modifiedOn: '2000-01-01T00:00:00.000Z',
+          fullName: 'Autre Nom',
+        }),
+      })
+      expect(response.statusCode).toBe(200)
+      const doc = await stored(client._id)
+      expect(doc).toMatchObject({ _id: client._id, fullName: 'Éva Pelletier' })
+      expect(doc!.modifiedOn.getTime()).toBeGreaterThan(T0.getTime())
+      expect(await stored(new ObjectId(other))).toBeNull()
+      expect(response.json()).toMatchObject({ id: client._id.toHexString() })
+    })
+
     it('acceptPublipostageModifiedOn follows a change of consent', async () => {
       const client = testClient('Noah', 'Lavoie')
       await app().collections.clientFiles.insertOne(client)
@@ -369,5 +393,43 @@ describe('client files', () => {
       expect(theirs.json<{ id: string }[]>().map(({ id }) => id)).toEqual([camille._id.toHexString()])
       expect((await coordo({ method: 'GET', url: '/api/my-clients' })).json()).toEqual([])
     })
+  })
+})
+
+describe('client files with a malformed client form', () => {
+  const app = setupTestApp({ signInRateLimit: 0, uploadRoot })
+  const accounts = testAccounts()
+  const ado = testClient('Ariane', 'Fortin', { clientTypeId: '3' })
+  const unlabeled = testClient('Louis', 'Martel', { clientTypeId: '1' })
+
+  it('labels the types that have a French label, whatever the other choices hold', async () => {
+    const form = testClientForm()
+    // Choices the old app left: no labels, English only, labels null.
+    form.fields = form.fields.map((field) =>
+      field.id === 'clientTypeId'
+        ? {
+            ...field,
+            choices: [
+              { id: '1' },
+              { id: '2', labels: { en: 'Child' } },
+              { id: '3', labels: { fr: 'Ado', en: 'Teen' } },
+              { id: 4, labels: null },
+            ],
+          }
+        : field,
+    )
+    await app().collections.userAccounts.insertMany(Object.values(accounts))
+    await app().collections.formTemplates.insertOne(form)
+    await app().collections.clientFiles.insertMany([ado, unlabeled])
+    const admin = await signIn(app(), 'admin')
+
+    const response = await admin({ method: 'GET', url: '/api/client-files?sortby=fullname' })
+
+    expect(response.statusCode).toBe(200)
+    const { entities } = response.json<{ entities: { firstName: string; clientType?: string }[] }>()
+    expect(entities.map(({ firstName, clientType }) => [firstName, clientType])).toEqual([
+      ['Ariane', 'Ado'],
+      ['Louis', undefined],
+    ])
   })
 })

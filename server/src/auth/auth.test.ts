@@ -349,6 +349,29 @@ describe('auth', () => {
     })
   })
 
+  describe('legacy accounts with malformed roles', () => {
+    it('keeps the session of an account whose organism role or roles are not text', async () => {
+      const mixed = account('roles-mixtes')
+      await app.collections.userAccounts.insertOne({
+        ...mixed,
+        organismRole: 5,
+        roles: ['canInteractWithClient', 7, null],
+      } as unknown as UserAccountDoc)
+      const lone = account('role-seul')
+      await app.collections.userAccounts.insertOne({
+        ...lone,
+        roles: 'canInteractWithClient',
+      } as unknown as UserAccountDoc)
+
+      const token = await sessionOf(app, mixed.username)
+      expect(decodeJwt(token)).toMatchObject({ organismRole: null, roles: ['canInteractWithClient'] })
+      expect((await app.inject(withSession(token, { method: 'GET', url: '/probe/whoami' }))).statusCode).toBe(200)
+      const loneToken = await sessionOf(app, lone.username)
+      expect(decodeJwt(loneToken)).toMatchObject({ roles: [] })
+      expect((await app.inject(withSession(loneToken, { method: 'GET', url: '/probe/whoami' }))).statusCode).toBe(200)
+    })
+  })
+
   describe('GET /me', () => {
     it('reads the account again, reissues the cookie and answers the user as the sign-in', async () => {
       setClock(T0)
@@ -416,6 +439,27 @@ describe('auth', () => {
       })
     })
 
+    it('answers a body without a field with a 400', async () => {
+      const token = await sessionOf(app, 'saisie')
+
+      const response = await change(token, { newPassword: 'neuf', confirmPassword: 'neuf' })
+
+      expect(response.statusCode).toBe(400)
+    })
+
+    it('answers 401 and clears the cookie once the account is deleted', async () => {
+      const gone = account('supprime')
+      await app.collections.userAccounts.insertOne(gone)
+      const token = await sessionOf(app, gone.username)
+      await app.collections.userAccounts.deleteOne({ _id: gone._id })
+
+      const response = await change(token, { oldPassword: 'ok', newPassword: 'neuf', confirmPassword: 'neuf' })
+
+      expect(response.statusCode).toBe(401)
+      expect(response.json()).toEqual({ message: 'Not authenticated' })
+      expect(cookieOf(response)?.value).toBe('')
+    })
+
     it('changes the password (bcrypt, cost 8), keeps this session and ends the others at their recheck', async () => {
       setClock(T0)
       const user = account('change-mdp')
@@ -469,6 +513,14 @@ describe('auth', () => {
       expect((await app.inject(withSession(token, { method: 'POST', url: '/probe/files' }))).statusCode).toBe(403)
       const saisie = await sessionOf(app, 'saisie')
       expect((await app.inject(withSession(saisie, { method: 'GET', url: '/probe/files' }))).statusCode).toBe(403)
+    })
+
+    it('takes a HEAD for a read', async () => {
+      const readOnly = account('lecture-head', { roles: ['canInteractWithClient'] })
+      await app.collections.userAccounts.insertOne(readOnly)
+      const token = await sessionOf(app, readOnly.username)
+
+      expect((await app.inject(withSession(token, { method: 'HEAD', url: '/probe/files' }))).statusCode).toBe(200)
     })
 
     it('answers 403 on a resource tied to a blocked client file', async () => {
