@@ -62,7 +62,7 @@
 ### Errors
 
 - One body: `{ message, code?, errors? }`, never a `stack`. `code` only for a refusal the frontend translates.
-- Throw `badRequest(message, { code, errors })`, `forbidden()`, `notFound()` or `new HttpError(status, …)`. `ValidationError` from `shared/` → 400 with its `errors`; a zod schema failure → 400, `errors` by path (`{ 'tags.0': 'invalid_type' }`), but for the path parameters (ids): a malformed one → 404 `entity not found`, as the mock; a duplicate key (`isDuplicateKey(error)`) → 400 `duplicateKey`; anything else → 500 `Internal server error`, logged with its stack.
+- Throw `badRequest(message, { code, errors })`, `forbidden()`, `notFound()` or `new HttpError(status, …)`. `ValidationError` from `shared/` → 400 with its `errors`; a zod schema failure → 400, `errors` by path: the zod issue code (`{ 'tags.0': 'invalid_type' }`), but a `.refine`'s message (`{ username: 'required' }`, `'date'`, `'objectId'`: write it as the error code), but for the path parameters (ids): a malformed one → 404 `entity not found`, as the mock; a duplicate key (`isDuplicateKey(error)`) → 400 `duplicateKey`; anything else → 500 `Internal server error`, logged with its stack.
 - Unknown route under `/api` (and any non-GET outside it): JSON 404 `{ message: 'Not found' }`.
 - Logs: `request.log` / `app.log` (pino), one line per request; never `console.*` in `src/`, but for the `console.error` of a startup failure in `main.ts` and `initdb/main.ts` (an invalid config is reported before the logger exists).
 

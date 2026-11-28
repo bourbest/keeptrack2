@@ -51,8 +51,12 @@ const toBody = (error: unknown): { status: number; body: ErrorBody } | null => {
       const { status, message } = notFound()
       return { status, body: { message } }
     }
+    // The zod issue code (`invalid_type`…), but a refinement's message (`required`, `date`…): its code is `custom`.
     const errors = Object.fromEntries(
-      error.validation.map((issue) => [issue.instancePath.slice(1).replaceAll('/', '.'), issue.keyword]),
+      error.validation.map((issue) => [
+        issue.instancePath.slice(1).replaceAll('/', '.'),
+        issue.keyword === 'custom' ? issue.message : issue.keyword,
+      ]),
     )
     return { status: 400, body: { message: VALIDATION_MESSAGES[context] ?? 'Invalid request', errors } }
   }

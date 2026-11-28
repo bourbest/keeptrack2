@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { type App, buildApp } from './app'
 import { zObjectId } from './db/convert'
 import { badRequest, HttpError } from './errors'
+import { requiredText } from './schemas'
 import { testConfig, setupTestApp } from './testing/test-app'
 
 describe('buildApp', () => {
@@ -46,6 +47,14 @@ describe('errors', () => {
     app.get('/api/crash', () => {
       throw new Error('secret detail')
     })
+    // An error with its own status but not a refusal (3xx, 5xx: `@fastify/error` builds them): its message stays in the log.
+    app.get('/api/plugin-crash/:status', { schema: { params: z.object({ status: z.coerce.number() }) } }, (request) => {
+      throw Object.assign(new Error('secret plugin detail'), { statusCode: request.params.status })
+    })
+    app.get('/api/mongo-crash', async () => {
+      await app.db.command({ noSuchCommand: 1 })
+    })
+    app.post('/api/named', { schema: { body: z.object({ name: requiredText }) } }, () => ({}))
     app.post(
       '/api/items/:id',
       {
@@ -103,6 +112,11 @@ describe('errors', () => {
     expect(params.statusCode).toBe(404)
     expect(params.json()).toEqual({ message: 'entity not found' })
 
+    // A refinement's message is the error (`required`, `date`, `objectId`…), as the old server and shared's validation.
+    const blank = await app.inject({ method: 'POST', url: '/api/named', payload: { name: ' ' } })
+    expect(blank.statusCode).toBe(400)
+    expect(blank.json()).toEqual({ message: 'Given entity does not respect Schema', errors: { name: 'required' } })
+
     const query = await app.inject({ method: 'GET', url: '/api/items?page=x' })
     expect(query.statusCode).toBe(400)
     expect(query.json()).toMatchObject({ message: 'Invalid filters parameters' })
@@ -127,6 +141,20 @@ describe('errors', () => {
 
   it('answers an unexpected error with a 500, never its message nor stack', async () => {
     const response = await app.inject({ method: 'GET', url: '/api/crash' })
+    expect(response.statusCode).toBe(500)
+    expect(response.json()).toEqual({ message: 'Internal server error' })
+  })
+
+  it('answers an error with a status other than 4xx the same way, never its message', async () => {
+    for (const status of [302, 500, 503]) {
+      const response = await app.inject({ method: 'GET', url: `/api/plugin-crash/${status}` })
+      expect(response.statusCode).toBe(500)
+      expect(response.json()).toEqual({ message: 'Internal server error' })
+    }
+  })
+
+  it('answers another Mongo error with a 500, not as a duplicate key', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/mongo-crash' })
     expect(response.statusCode).toBe(500)
     expect(response.json()).toEqual({ message: 'Internal server error' })
   })

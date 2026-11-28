@@ -108,6 +108,10 @@ describe('notifications', () => {
         expect(response.statusCode).toBe(400)
         expect(response.json()).toMatchObject({ message: 'Invalid filters parameters' })
       }
+      expect((await list(intervenant, '?fromDate=never')).json()).toEqual({
+        message: 'Invalid filters parameters',
+        errors: { fromDate: 'date' },
+      })
     })
   })
 

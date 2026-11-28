@@ -10,9 +10,11 @@ import { type Inject, sessionToken, signIn, testAccounts } from '../testing/acco
 import { T0, testClient, testClientForm } from '../testing/clients'
 import { testDocument, testRegistrationForm } from '../testing/documents'
 import { setupTestApp } from '../testing/test-app'
-import { XLSX_TYPE } from './workbook'
 
 const app = setupTestApp({ signInRateLimit: 0 })
+
+// The registered xlsx type, what browsers and Excel open the download with.
+const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 const labels = (fr: string, en: string) => ({ fr, en })
 
@@ -231,7 +233,7 @@ describe('GET /reports/generate', () => {
   it('streams the documents of the period as an xlsx file named after the template', async () => {
     const response = await generate(admin, { formTemplateId: meeting._id, ...YEAR_2024 })
     expect(response.statusCode).toBe(200)
-    expect(response.headers['content-type']).toBe(XLSX_TYPE)
+    expect(response.headers['content-type']).toBe(XLSX_MIME_TYPE)
     expect(response.headers['content-disposition']).toBe(
       `attachment; filename*=UTF-8''Suivi%20de%20l%E2%80%99%C3%A9t%C3%A9%20%2F%20rencontre.xlsx`,
     )
@@ -388,7 +390,7 @@ describe('GET /reports/generate', () => {
     expect(await refusal({ formTemplateId: 'x', ...YEAR_2024 })).toMatchObject({ status: 400 })
     expect(await refusal({ formTemplateId: meeting._id, ...YEAR_2024, fromDate: 'hier' })).toMatchObject({
       status: 400,
-      body: { message: 'Invalid filters parameters', errors: { fromDate: 'custom' } },
+      body: { message: 'Invalid filters parameters', errors: { fromDate: 'date' } },
     })
     expect(await refusal({ formTemplateId: meeting._id, ...YEAR_2024, lang: 'de' })).toMatchObject({ status: 400 })
     expect(
@@ -486,7 +488,7 @@ describe('GET /reports/client-list', () => {
     const intervenant = await signIn(app(), 'intervenant')
     const response = await intervenant({ method: 'GET', url: '/api/reports/client-list' })
     expect(response.statusCode).toBe(200)
-    expect(response.headers['content-type']).toBe(XLSX_TYPE)
+    expect(response.headers['content-type']).toBe(XLSX_MIME_TYPE)
     expect(response.headers['content-disposition']).toBe(`attachment; filename*=UTF-8''participants.xlsx`)
     const { name, headers, rows } = await readSheet(response.rawPayload)
     expect(name).toBe('participants')

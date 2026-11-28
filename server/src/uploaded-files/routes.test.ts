@@ -263,6 +263,18 @@ describe('uploaded files', () => {
       expect(response.json()).toMatchObject({ message: 'Given entity does not respect Schema' })
     })
 
+    it('names an invalid date invalid_date', async () => {
+      const response = await admin({
+        method: 'POST',
+        url: '/api/uploaded-files',
+        payload: body({ documentDate: 'demain' }),
+      })
+      expect(response.json()).toEqual({
+        message: 'Given entity does not respect Schema',
+        errors: { documentDate: 'invalid_date' },
+      })
+    })
+
     it('403 on a blocked client file, 400 on a missing one', async () => {
       const forbidden = await intervenant({
         method: 'POST',
@@ -397,6 +409,7 @@ describe('uploaded files', () => {
       await app().collections.uploadedFiles.insertOne(file)
       const response = await upload(admin, file, multipart('<script>', 'index.html', 'text/html'))
       expect(response.statusCode).toBe(400)
+      expect(response.json()).toEqual({ message: 'Invalid file uri' })
       expect(existsSync(path.join(uploadRoot, 'index.html'))).toBe(false)
     })
   })
@@ -452,8 +465,10 @@ describe('uploaded files', () => {
       const outside = testFile(leo._id, accounts.admin._id, 'c', {
         uri: '/public/uploaded-files/5c/68/5c68cc728942ac414cc80f59.x./../../../../keep.txt',
       })
-      await uploadedFiles.insertMany([withContent, withoutContent, outside])
+      const bystander = testFile(leo._id, accounts.admin._id, 'garde.txt')
+      await uploadedFiles.insertMany([withContent, withoutContent, outside, bystander])
       writeContent(withContent)
+      writeContent(bystander)
       writeFileSync(path.join(uploadRoot, 'keep.txt'), 'hors du dossier')
       const notes = [withContent, withoutContent].map((file) =>
         notification(accounts.intervenant._id, leo._id, file._id),
@@ -471,6 +486,8 @@ describe('uploaded files', () => {
       expect(existsSync(path.join(uploadRoot, 'keep.txt'))).toBe(true)
       expect(await uploadedFiles.countDocuments({ _id: { $in: ids.map((id) => new ObjectId(id)) } })).toBe(0)
       expect(await notifications.countDocuments({ _id: { $in: notes.map(({ _id }) => _id) } })).toBe(0)
+      expect(await uploadedFiles.countDocuments({ _id: bystander._id })).toBe(1)
+      expect(existsSync(contentPath(bystander))).toBe(true)
     })
 
     it('one file of a blocked client file refuses the batch; 400 without ids', async () => {

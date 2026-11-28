@@ -346,6 +346,10 @@ describe('client documents', () => {
         expect(response.statusCode).toBe(400)
         expect(response.json()).toMatchObject({ message: 'Given entity does not respect Schema' })
       }
+      expect((await post(admin, body({ clientId: 'nope' }))).json()).toEqual({
+        message: 'Given entity does not respect Schema',
+        errors: { clientId: 'objectId' },
+      })
     })
 
     it('403 on a blocked client file, whatever the template', async () => {

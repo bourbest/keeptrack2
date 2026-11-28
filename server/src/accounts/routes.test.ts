@@ -231,6 +231,14 @@ describe('accounts', () => {
       expect(response.json()).toMatchObject({ message: 'Given entity does not respect Schema' })
       expect(await stored('invalide')).toBeNull()
     })
+
+    it('names a blank text required (frontend: errors.<field>)', async () => {
+      const response = await admin({ method: 'POST', url: '/api/accounts', payload: newAccount({ username: ' ' }) })
+      expect(response.json()).toEqual({
+        message: 'Given entity does not respect Schema',
+        errors: { username: 'required' },
+      })
+    })
   })
 
   describe('PUT /accounts/:id', () => {
