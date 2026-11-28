@@ -87,6 +87,129 @@ describe('form template conversion', () => {
     expect(dto.modifiedOn).toBe(new Date(evolutiveNoteTemplate.modifiedOn).toISOString())
   })
 
+  it('orders grids and fields by `order` whatever the list order', () => {
+    const node = (id: string, controlType: string, parentId: string, order: number) => ({
+      id,
+      controlType,
+      parentId,
+      order,
+      isSystem: false,
+    })
+    const template = toFormTemplate({
+      ...seedFormTemplates[0],
+      fields: [
+        node('f2', 'checkbox', 'g1', 2),
+        node('g2', 'grid', 'c0', 2),
+        node('f0', 'checkbox', 'g1', 0),
+        node('g0', 'grid', 'c0', 0),
+        node('f1', 'checkbox', 'g1', 1),
+        node('g1', 'grid', 'c0', 1),
+        node('f3', 'checkbox', 'g1', 3),
+      ],
+    })
+    expect(template.grids.map((grid) => grid.id)).toEqual(['g0', 'g1', 'g2'])
+    expect(template.grids[1].fields.map((field) => field.id)).toEqual(['f0', 'f1', 'f2', 'f3'])
+  })
+
+  it('sends back exactly the stored attributes, nothing else', () => {
+    const labels = { fr: 'F', en: 'E' }
+    const locks = {
+      lockLabels: false,
+      lockRequired: false,
+      lockChoiceValues: false,
+      lockMaxLength: false,
+      lockMinValue: false,
+      lockMaxValue: false,
+    }
+    const dto = {
+      id: 't1',
+      name: 'T',
+      isArchived: false,
+      isSystem: true,
+      clientLink: 'NO_LINK' as const,
+      documentDate: 'USE_CREATION_DATE' as const,
+      documentStatus: 'NO_DRAFT' as const,
+      documentDateLabels: labels,
+      preventShortcut: false,
+      createdOn: '2024-03-01T20:00:00.000Z',
+      modifiedOn: '2024-03-02T20:00:00.000Z',
+      fields: [
+        { id: 'g1', controlType: 'grid', columnCount: 2, order: 0, parentId: 'c0', isSystem: true },
+        {
+          id: 'list',
+          controlType: 'radio-list',
+          parentId: 'g1',
+          order: 0,
+          isSystem: false,
+          labels,
+          ...locks,
+          required: false,
+          choices: [
+            { id: 'a', labels, isArchived: false, isSystem: true },
+            { id: 'b', labels, isArchived: true, isSystem: false },
+          ],
+        },
+        {
+          id: 'date',
+          controlType: 'date',
+          parentId: 'g1',
+          order: 1,
+          isSystem: false,
+          labels,
+          ...locks,
+          required: false,
+          minValue: '2020-01-01T00:00:00.000Z',
+          maxValue: '2030-12-31T00:00:00.000Z',
+          useCurrentDateAsDefaultValue: false,
+        },
+        {
+          id: 'table',
+          controlType: 'table',
+          parentId: 'g1',
+          order: 2,
+          isSystem: false,
+          labels,
+          ...locks,
+          columns: [
+            { id: 'k1', label: 'K1', width: 100, isArchived: false },
+            { id: 'k2', label: 'K2', width: null, isArchived: true },
+          ],
+          lines: [
+            { id: 'l1', label: 'L1', isArchived: true },
+            { id: 'l2', label: 'L2', isArchived: false },
+          ],
+        },
+        { id: 'x', controlType: 'legacy-control', parentId: 'g1', order: 3, isSystem: false },
+      ],
+    }
+    const back = toFormTemplateDto(toFormTemplate(dto))
+
+    expect(Object.keys(back).sort()).toEqual(Object.keys(dto).sort())
+    expect({ ...back, fields: [] }).toEqual({ ...dto, fields: [] })
+    expect(back.fields).toHaveLength(dto.fields.length)
+    for (const node of dto.fields) expect(back.fields.find((n) => n.id === node.id)).toEqual(node)
+  })
+
+  it('reads a label that is not a string as empty', () => {
+    const dto = {
+      ...seedFormTemplates[0],
+      fields: [
+        { id: 'g1', controlType: 'grid', columnCount: 1, order: 0, parentId: 'c0', isSystem: false },
+        {
+          id: 'table',
+          controlType: 'table',
+          parentId: 'g1',
+          order: 0,
+          isSystem: false,
+          columns: [{ id: 'k', label: { fr: 'x' }, width: 1, isArchived: false }],
+          lines: [{ id: 'l', label: 3, isArchived: false }],
+        },
+      ],
+    }
+    const table = toFormTemplate(dto).grids[0].fields[0]
+    expect(table.controlType === 'table' && [table.columns[0].label, table.lines[0].label]).toEqual(['', ''])
+  })
+
   // Unknown attributes only: a known one leaking would survive a control type change in the editor.
   it('keeps only unknown attributes in every passthrough', () => {
     const legacy = { legacy: 'x' }
