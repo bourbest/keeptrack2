@@ -4,7 +4,8 @@ Mise en production du serveur réécrit (étape 12) à la place de l'ancien (`..
 
 ## Prérequis
 
-- **Node 24 LTS** sur la machine de prod : Windows 10 / Server 2016 ou plus récent, ou Linux glibc ≥ 2.28. Si la machine ne suit pas, c'est l'OS ou la machine qui change, pas le runtime.
+- **Node 24 LTS** (x64) sur la machine de prod : **Windows Server 2019**. Node 24 est maintenu jusqu'à fin avril 2028 : passer à Node 26 avant (vérifié compatible le 2026-11-28 : `check`, `test`, `build`, E2E dans les deux modes ; changer `target` dans `server/tsdown.config.ts`, `@types/node`, cette page).
+- [WinSW](https://github.com/winsw/winsw/releases) 2.12 (`WinSW-x64.exe`) pour le service.
 - **MongoDB 4.0.x** standalone (prod : 4.0.4). Le driver est figé à `mongodb` 6.16.0, la dernière version qui supporte 4.0 : ne pas le monter avant la base. Montée de MongoDB recommandée après la mise en prod, à part, par paliers 4.2 → 4.4 → 5.0 → 6.0 → 7.0 (puis driver ≥ 6.17).
 - Outils MongoDB 4.0 (`mongo`, `mongodump`, `mongorestore`) pour la sauvegarde et le comptage.
 - Sur le poste de build : le dépôt, `pnpm install`.
@@ -30,7 +31,7 @@ Le front et le serveur d'un même `release/` vont ensemble (même commit) : ne p
 
 | Variable                    | Prod                                                                                                                                                                                                                  |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                      | Celui des utilisateurs : l'ancien écoutait sur **80** (`config.prod.json`). Sous Linux, un port < 1024 demande un droit (`CAP_NET_BIND_SERVICE`) ou un proxy                                                          |
+| `PORT`                      | Celui des utilisateurs : l'ancien écoutait sur **80** (`config.prod.json`)                                                                                                                                            |
 | `MONGO_URL`, `MONGO_DB`     | Ceux de l'ancien `config.json` (`db.server`, `db.dbName`)                                                                                                                                                             |
 | `JWT_SECRET`                | **Nouveau**, ≥ 32 caractères aléatoires : `node -e "console.log(crypto.randomBytes(32).toString('hex'))"`. Jamais l'ancien `secret`. Le changer déconnecte tout le monde                                              |
 | `SESSION_HOURS`             | 24 (comme avant)                                                                                                                                                                                                      |
@@ -78,22 +79,37 @@ node --env-file=.env dist/main.js       # ou `npm start`
 
 ### Service
 
-OS de prod encore inconnu : le gestionnaire de service est à choisir sur place. Il doit lancer, depuis `<app>/server`, avec un compte dédié non administrateur :
+Service Windows par WinSW, avec un compte dédié non administrateur. Dans `<app>/server`, copier `WinSW-x64.exe` sous le nom `keeptrack-service.exe` et, à côté, `keeptrack-service.xml` :
 
-```sh
-node --env-file=.env dist/main.js
+```xml
+<service>
+  <id>keeptrack</id>
+  <name>KeepTrack</name>
+  <description>KeepTrack (serveur Node)</description>
+  <executable>C:\Program Files\nodejs\node.exe</executable>
+  <arguments>--env-file=.env dist/main.js</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+  <startmode>Automatic</startmode>
+  <onfailure action="restart" delay="10 sec" />
+  <stoptimeout>15 sec</stoptimeout>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+</service>
 ```
 
-le redémarrer s'il tombe, l'arrêter par `SIGTERM` (Linux) ou Ctrl+C (Windows), garder sa sortie standard (journal). Par exemple : systemd (Linux), un service Windows (WinSW, NSSM) ou pm2. Exemple systemd :
-
-```ini
-[Service]
-WorkingDirectory=<app>/server
-ExecStart=/usr/bin/node --env-file=.env dist/main.js
-Restart=on-failure
-User=keeptrack
-AmbientCapabilities=CAP_NET_BIND_SERVICE
+```bat
+keeptrack-service.exe install
+sc config keeptrack obj= ".\keeptrack" password= "<mot de passe>"
+keeptrack-service.exe start
 ```
+
+- `%BASE%` = le dossier de l'exécutable : `.env` et `dist/` sont lus depuis `<app>/server`.
+- Arrêt : WinSW envoie Ctrl+C (arrêt propre du serveur), puis tue le processus après `stoptimeout`.
+- Journal : `keeptrack-service.out.log` / `.err.log` à côté de l'exécutable, 10 Mo × 8 fichiers.
+- Le compte du service : « Ouvrir une session en tant que service » (accordé par `sc config` / `services.msc`), lecture de `<app>`, écriture dans `UPLOAD_ROOT/uploaded-files`.
+- Commandes : `keeptrack-service.exe stop | start | restart | status | uninstall`.
 
 ## Vérifications
 
@@ -155,4 +171,4 @@ Lecture des résultats (`[12.x]` : puces « À réviser » de `step-12.md`) :
 
 ## Mises à jour suivantes
 
-`pnpm release`, puis sur la prod : arrêter le service, remplacer `<app>/server/dist`, `<app>/server/node_modules`, `<app>/server/package.json` et `<app>/web` (garder `.env`), `node --env-file=.env dist/initdb.js`, relancer. Sauvegarde avant toute version qui ajoute une révision initdb.
+`pnpm release`, puis sur la prod : `keeptrack-service.exe stop`, remplacer `<app>/server/dist`, `<app>/server/node_modules`, `<app>/server/package.json` et `<app>/web` (garder `.env` et `keeptrack-service.*`), `node --env-file=.env dist/initdb.js`, `keeptrack-service.exe start`. Sauvegarde avant toute version qui ajoute une révision initdb.
