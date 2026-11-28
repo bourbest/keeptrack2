@@ -73,6 +73,15 @@ type TransformCase = [name: string, control: Control, values: Record<string, unk
 
 const withControl = (control: Control) => ({ fields: [node(control.id ?? 'f', control.controlType, control)] })
 
+const address = (extra: Record<string, string> = {}) => ({
+  civicNumber: '1',
+  streetName: 'Main',
+  app: '',
+  city: 'Laval',
+  postalCode: 'H7A',
+  ...extra,
+})
+
 const valueCases: ValueCase[] = [
   ...['grid', 'title', 'paragraph', 'file'].map((controlType): ValueCase => [
     `${controlType} is not an input: never required`,
@@ -116,6 +125,34 @@ const valueCases: ValueCase[] = [
     'oneOf',
   ],
   ['checkbox-list: unknown choice', { controlType: 'checkbox-list', choices: [choice('1', 'A')] }, ['2'], 'oneOf'],
+  ['address: complete and required', { controlType: 'address', required: true }, address(), undefined],
+  ['address: required and undefined', { controlType: 'address', required: true }, undefined, 'required'],
+  ['address: required and empty', { controlType: 'address', required: true }, {}, 'required'],
+  ['address: optional and undefined', { controlType: 'address' }, undefined, undefined],
+  ['address: optional and incomplete', { controlType: 'address' }, { city: 'Laval' }, undefined],
+  [
+    'address: required, civicNumber blank',
+    { controlType: 'address', required: true },
+    address({ civicNumber: ' ' }),
+    'required',
+  ],
+  [
+    'address: required, streetName blank',
+    { controlType: 'address', required: true },
+    address({ streetName: ' ' }),
+    'required',
+  ],
+  ['address: required, city blank', { controlType: 'address', required: true }, address({ city: ' ' }), 'required'],
+  [
+    'address: required, postalCode blank',
+    { controlType: 'address', required: true },
+    address({ postalCode: ' ' }),
+    'required',
+  ],
+  ['table: an object', { controlType: 'table' }, { L1: { col1: 'x' } }, undefined],
+  ['table: undefined', { controlType: 'table' }, undefined, undefined],
+  ['table: a string', { controlType: 'table' }, 'x', 'isOfTypeObject'],
+  ['table: null', { controlType: 'table' }, null, 'isOfTypeObject'],
 ]
 
 // The stored result: date fields transformed, other values kept as sent.
