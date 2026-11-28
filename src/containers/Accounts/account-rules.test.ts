@@ -32,6 +32,20 @@ const errorsOf = (isNew: boolean, input: object): Record<string, string> => {
 }
 
 describe('account schema', () => {
+  it('starts a new account form from empty values', () => {
+    const empty = {
+      username: '',
+      firstName: '',
+      lastName: '',
+      organismRole: '',
+      password: '',
+      confirmPassword: '',
+      permissions: [],
+    }
+    expect(getAccountSchema(true).getDefault()).toEqual(empty)
+    expect(getAccountSchema(false).getDefault()).toEqual(empty)
+  })
+
   it('requires the password and its confirmation on creation', () => {
     expect(errorsOf(true, values)).toEqual({ password: 'validation.required' })
     expect(errorsOf(true, { ...values, password: 'secret' })).toEqual({ confirmPassword: 'validation.required' })

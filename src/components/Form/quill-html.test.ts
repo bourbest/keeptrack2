@@ -39,6 +39,12 @@ const quillFixtures: { name: string; html: string; expected?: string }[] = [
   {
     name: 'pasted outside the toolbar',
     html: '<h1>Titre collé</h1><p><span style="color: rgb(230, 0, 0);">rouge</span> <span class="ql-size-large">grand</span></p><blockquote>citation</blockquote>',
+    expected: '<p>Titre collé</p><p>rouge grand</p><p>citation</p>',
+  },
+  {
+    name: 'pasted code and rule',
+    html: '<pre><code>x</code></pre><hr><p>fin</p>',
+    expected: '<p>x</p><p>fin</p>',
   },
   {
     name: 'XSS',
@@ -99,6 +105,15 @@ describe('Quill 1 HTML in Tiptap', () => {
     expect(fromQuillHtml('<ul><li>Un</li><li class="ql-indent-1 other">Un.a</li></ul>')).toBe(
       '<ul><li>Un<ul><li class="other">Un.a</li></ul></li></ul>',
     )
+  })
+
+  it('indents a paragraph with Tab and outdents it with Shift-Tab', () => {
+    const editor = new Editor({ extensions: richTextExtensions, content: '<p>Texte</p>' })
+    editors.push(editor)
+    editor.commands.keyboardShortcut('Tab')
+    expect(editor.getHTML()).toBe('<p class="ql-indent-1">Texte</p>')
+    editor.commands.keyboardShortcut('Shift-Tab')
+    expect(editor.getHTML()).toBe('<p>Texte</p>')
   })
 
   it('leaves HTML without Quill indents untouched', () => {

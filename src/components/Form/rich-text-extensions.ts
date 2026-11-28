@@ -39,7 +39,7 @@ export const richTextExtensions = [
     code: false,
     codeBlock: false,
     horizontalRule: false,
-    link: { openOnClick: false, autolink: true, protocols: ['http', 'https', 'mailto'] },
+    link: { openOnClick: false, autolink: true },
   }),
   ParagraphIndent,
 ]
