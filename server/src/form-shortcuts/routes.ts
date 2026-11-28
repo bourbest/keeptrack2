@@ -20,7 +20,7 @@ const shortcutSchema = z.object({
  * The template a shortcut points to: it exists, is not archived (old server and mock), allows shortcuts and has no
  * other shortcut (added: the frontend only offered those, backend.md [6]).
  */
-const assertShortcutTarget = async (collections: Collections, formTemplateId: ObjectId, shortcutId?: ObjectId) => {
+const assertShortcutTarget = async (collections: Collections, formTemplateId: ObjectId) => {
   const template = await collections.formTemplates.findOne(
     { _id: formTemplateId },
     { projection: { isArchived: 1, preventShortcut: 1 } },
@@ -28,10 +28,7 @@ const assertShortcutTarget = async (collections: Collections, formTemplateId: Ob
   if (!template) throw badRequest('form template does not exist')
   if (template.isArchived) throw badRequest('form template is archived')
   if (template.preventShortcut) throw badRequest('form template does not allow shortcuts')
-  const other = await collections.formShortcuts.findOne(
-    { formTemplateId, ...(shortcutId && { _id: { $ne: shortcutId } }) },
-    { projection: { _id: 1 } },
-  )
+  const other = await collections.formShortcuts.findOne({ formTemplateId }, { projection: { _id: 1 } })
   if (other) throw badRequest('form template already has a shortcut')
 }
 
@@ -42,7 +39,7 @@ export const formShortcutRoutes = (scope: FastifyInstance, _options: unknown, do
   app.addHook('preValidation', requirePermission({ write: 'formTemplates.manage' }))
 
   // All of them, as the old server (no filter).
-  app.get('/form-shortcuts', { schema: { querystring: z.looseObject({}) } }, async (request) =>
+  app.get('/form-shortcuts', async (request) =>
     findPage(shortcuts, {}, pageOptions(request.query), codecs.formShortcuts.fromDb),
   )
 
@@ -79,7 +76,7 @@ export const formShortcutRoutes = (scope: FastifyInstance, _options: unknown, do
     const stored = await shortcuts.findOne({ _id: id }, { projection: { formTemplateId: 1 } })
     if (!stored) throw notFound()
     // A new target only: a shortcut stays editable when its template changed since (archived, `preventShortcut`).
-    if (!formTemplateId.equals(stored.formTemplateId)) await assertShortcutTarget(app.collections, formTemplateId, id)
+    if (!formTemplateId.equals(stored.formTemplateId)) await assertShortcutTarget(app.collections, formTemplateId)
     const shortcut = await shortcuts.findOneAndUpdate(
       { _id: id },
       { $set: { formTemplateId, labels: { fr: labels.fr, en: labels.en }, modifiedOn: new Date() } },

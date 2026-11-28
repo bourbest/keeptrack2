@@ -31,7 +31,7 @@ const paginationSchema = z.object({
  * `page` / `limit` (at most 1000; absent or 0: all) / `sortby` / `sortdirection` (`asc` by default) as Mongo options.
  * `sorts`: the accepted `sortby` values, lowercase, and the stored field each sorts on. Anything else: 400.
  */
-export const pageOptions = (query: Record<string, unknown>, sorts: Record<string, string> = {}): FindOptions => {
+export const pageOptions = (query: unknown, sorts: Record<string, string> = {}): FindOptions => {
   const parsed = paginationSchema.safeParse(query)
   const sortField = parsed.data?.sortby === undefined ? undefined : sorts[parsed.data.sortby.toLowerCase()]
   if (!parsed.success || (parsed.data.sortby !== undefined && !sortField)) {

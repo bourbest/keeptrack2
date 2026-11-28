@@ -208,6 +208,28 @@ describe('form templates', () => {
       })
     })
 
+    it('keeps a label as typed (&), a paragraph without labels, a null label', async () => {
+      const fields = [
+        { id: 'k1', controlType: 'input', order: 0, labels: { fr: 'Objet & détails', en: 'Subject & details' } },
+        { id: 'p1', controlType: 'paragraph', order: 1 },
+        { id: 'p2', controlType: 'paragraph', order: 2, labels: null },
+        { id: 'p3', controlType: 'paragraph', order: 3, labels: { fr: '<p>A &amp; B</p>', en: null } },
+      ]
+      const response = await admin({ method: 'POST', url: '/api/form-templates', payload: templateBody({ fields }) })
+      expect(response.statusCode).toBe(200)
+      expect((await stored(response.json<{ id: string }>().id))!.fields).toEqual(fields)
+    })
+
+    it('creates an archived template when asked', async () => {
+      const response = await admin({
+        method: 'POST',
+        url: '/api/form-templates',
+        payload: templateBody({ isArchived: true }),
+      })
+      expect(response.statusCode).toBe(200)
+      expect((await stored(response.json<{ id: string }>().id))!.isArchived).toBe(true)
+    })
+
     it('refuses a template that breaks the rules, by field or node', async () => {
       const response = await admin({
         method: 'POST',
@@ -262,6 +284,14 @@ describe('form templates', () => {
         isSystem: true,
         modifiedOn: (doc.modifiedOn as Date).toISOString(),
       })
+    })
+
+    it('without preventShortcut: the stored value stays', async () => {
+      const template = storedTemplate({ preventShortcut: true })
+      await app().collections.formTemplates.insertOne(template)
+      const { preventShortcut: _, ...payload } = templateBody()
+      expect((await put(template._id, payload)).statusCode).toBe(200)
+      expect((await stored(template._id))!.preventShortcut).toBe(true)
     })
 
     it('a non-system template cannot become one', async () => {

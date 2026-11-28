@@ -1,6 +1,5 @@
 import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
-import { z } from 'zod'
 import { codecs } from '../db/codecs'
 import { findPage, pageOptions } from '../lists'
 
@@ -8,7 +7,7 @@ import { findPage, pageOptions } from '../lists'
 export const listOptionRoutes = (scope: FastifyInstance, _options: unknown, done: () => void) => {
   const app = scope.withTypeProvider<ZodTypeProvider>()
 
-  app.get('/list-options', { schema: { querystring: z.looseObject({}) } }, async (request) =>
+  app.get('/list-options', async (request) =>
     findPage(app.collections.listOptions, {}, pageOptions(request.query), codecs.listOptions.fromDb),
   )
 

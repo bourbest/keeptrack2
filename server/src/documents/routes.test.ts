@@ -173,6 +173,17 @@ describe('client documents', () => {
       expect((await list(admin, '?sortby=createdOn')).statusCode).toBe(200)
     })
 
+    it('filters on the legacy intervenantId', async () => {
+      const intervenantId = new ObjectId()
+      const legacy = await insert({
+        ...testDocument(meeting, adminAccount._id, camille._id),
+        intervenantId,
+      })
+      expect(idsOf((await list(admin, `?intervenantId=${hex(intervenantId)}`)).json())).toEqual([hex(legacy._id)])
+      expect(idsOf((await list(admin, `?intervenantId=${hex(new ObjectId())}`)).json())).toEqual([])
+      await app().collections.clientDocuments.deleteOne({ _id: legacy._id })
+    })
+
     it('400 on an invalid filter or sort', async () => {
       for (const query of ['?clientId=nope', '?status=OTHER', '?isArchived=maybe']) {
         const response = await list(admin, query)
@@ -287,6 +298,24 @@ describe('client documents', () => {
       })
     })
 
+    it('a documentDate as a timestamp is read as a date', async () => {
+      const response = await post(admin, body({ documentDate: Date.UTC(2024, 5, 3) }))
+      expect(response.statusCode).toBe(200)
+      expect((await stored(new ObjectId(response.json<{ id: string }>().id)))!.documentDate).toEqual(
+        new Date('2024-06-03T00:00:00.000Z'),
+      )
+    })
+
+    it('never takes the id from the body', async () => {
+      const other = new ObjectId()
+      const response = await post(admin, body({ id: hex(other), _id: hex(other) }))
+      expect(response.statusCode).toBe(200)
+      const { id } = response.json<{ id: string }>()
+      expect(id).not.toBe(hex(other))
+      expect(await stored(other)).toBeNull()
+      expect(await stored(new ObjectId(id))).toMatchObject({ _id: new ObjectId(id) })
+    })
+
     it('every account may create one (quick entry)', async () => {
       const response = await post(saisie, body())
       expect(response.statusCode).toBe(200)
@@ -340,6 +369,15 @@ describe('client documents', () => {
       const response = await post(admin, body(fields))
       expect(response.statusCode).toBe(400)
       expect(response.json()).toEqual(expected)
+    })
+
+    it.each([0, true, ['2024-06-03T00:00:00.000Z'], {}])('400 on a documentDate of %j', async (documentDate) => {
+      const response = await post(admin, body({ documentDate }))
+      expect(response.statusCode).toBe(400)
+      expect(response.json()).toEqual({
+        message: 'Document does not respect Form Schema',
+        errors: { documentDate: 'required' },
+      })
     })
 
     it('400 on a malformed body', async () => {
@@ -415,6 +453,16 @@ describe('client documents', () => {
         values: { c2: 'Retour au travail', c3: '2024-06-02T00:00:00.000Z' },
         modifiedOn: after!.modifiedOn.toISOString(),
       })
+    })
+
+    it('keeps the stored id whatever the body sends', async () => {
+      const document = await insert(testDocument(meeting, adminAccount._id, camille._id))
+      const other = new ObjectId()
+      const response = await put(admin, document._id, body({ id: hex(other), _id: hex(other) }))
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toMatchObject({ id: hex(document._id) })
+      expect(await stored(other)).toBeNull()
+      expect(await stored(document._id)).toMatchObject({ status: 'COMPLETE', documentDate: expect.any(Date) as Date })
     })
 
     it('a completed evolution note: its author only', async () => {
