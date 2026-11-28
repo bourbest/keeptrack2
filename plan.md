@@ -66,8 +66,8 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 9. ✅ [**Impression**](doc/plan/step-9.md) : page dédiée et CSS d'impression (PDF écarté), dossier complet comme l'ancienne app, coquille masquée et colonnes conservées à l'impression, schéma clair forcé ; synthèse partagée avec la fiche (`ClientSummary`).
 10. ✅ [**Administration**](doc/plan/step-10.md) : comptes (droits décrits, code figé à l'édition, garde-fou sur soi), dossiers bloqués (archivés compris, dossier supprimé retirable), purge confirmée avec le nombre (toast compté sur la réponse).
 11. ✅ [**Rapports et mon compte**](doc/plan/step-11.md) : rapport téléchargé dans l'app (erreur en page), « Participant » retiré de la liste, case « Exclure les brouillons », mot de passe en page avec refus sur le champ.
-12. 🟦 [**Backend**](doc/plan/step-12.md) : réécriture du serveur (Node 24, Fastify 5, zod, driver `mongodb` 6.16), contrat et schéma Mongo inchangés, cookie JWT sans CSRF, initdb porté, E2E dans les deux modes (mock et serveur), procédure de déploiement et script de comptage ; le mock fait foi, points de [`backend.md`](doc/plan/backend.md) invisibles pour le front traités. Sous-étapes 1–11 faites ; reste la relecture de « À réviser » et le comptage sur la prod.
-13. ⬜ **Retirer l'exception `minimumReleaseAge`** de `@hookform/resolvers@6.0.0` dans `pnpm-workspace.yaml` (possible dès le 2026-10-26 ~05:35 UTC), puis vérifier que `pnpm check` passe sans elle.
+12. ✅ [**Backend**](doc/plan/step-12.md) : réécriture du serveur (Node 24, Fastify 5, zod, driver `mongodb` 6.16), contrat et schéma Mongo inchangés, cookie JWT sans CSRF, initdb porté, E2E dans les deux modes (mock et serveur), procédure de déploiement et script de comptage ; le mock fait foi, points de [`backend.md`](doc/plan/backend.md) invisibles pour le front traités. Prod : Windows Server 2019, Node 24, service WinSW ; comptage à lancer sur la prod avant la bascule (`doc/deploiement.md`).
+13. ✅ **Exception `minimumReleaseAge` retirée** pour `@hookform/resolvers@6.0.0` dans `pnpm-workspace.yaml` (2026-11-28 ; lockfile inchangé, `pnpm check` vert).
 
 ## Décisions ouvertes (à brainstormer)
 

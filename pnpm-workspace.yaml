@@ -13,8 +13,6 @@ catalog:
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@types/*'
-  # Temporary: remove once 6.0.0 is 7 days old (2026-10-26).
-  - '@hookform/resolvers@6.0.0'
 
 strictDepBuilds: false
 allowBuilds: { '@swc/core': true, esbuild: true, core-js-pure: false, unrs-resolver: false }
