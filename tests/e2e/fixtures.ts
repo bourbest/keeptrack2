@@ -22,7 +22,7 @@ import { PageRaccourcis } from './pages/PageRaccourcis'
 import { PageRapports } from './pages/PageRapports'
 import { PageReconnexion } from './pages/PageReconnexion'
 import { PageTableauDeBord } from './pages/PageTableauDeBord'
-import type { ApiServer } from './server/api-server'
+import { type ApiServer, startApiServer } from './server/api-server'
 
 interface Pages {
   pageConnexion: PageConnexion
@@ -49,30 +49,18 @@ interface Pages {
   pageBancMoteurFormulaire: PageBancMoteurFormulaire
 }
 
-/** Who answers the API: the MSW mock (playwright.config.ts) or the server (playwright.server.config.ts). */
-export type ModeApi = 'mock' | 'serveur'
-
-interface WorkerOptions {
-  modeApi: ModeApi
-}
-
 interface WorkerFixtures {
-  /** Server mode: this worker's server (its port, its database); null with the mock. */
-  serveurApi: ApiServer | null
+  /** This worker's server (its port, its database), serving the frontend and the API. */
+  serveurApi: ApiServer
   /**
    * Before the worker's first test, its browser starts and loads the app once. Under every worker, the browsers'
    * simultaneous starts slowed the first tests of the run past their assertions' 5 s.
    */
   echauffement: void
-  /**
-   * Mock mode: the mock's database key and its seed (JSON), generated once per worker and written into each new
-   * context's localStorage: the page then neither loads faker nor seeds (both weighed on every test's startup).
-   */
-  seedMock: [key: string, database: string] | null
 }
 
 interface TestFixtures {
-  /** Every test starts from the mock's seed: the mock reseeds each new context, the server is reset here. */
+  /** Every test starts from the seed: the worker's database is reset here. */
   seed: void
   /**
    * Ends the session as the server would (its cookie is gone): every later call answers 401. Then load a page: its
@@ -81,44 +69,30 @@ interface TestFixtures {
   expirerLaSession: () => Promise<void>
 }
 
-export const test = base.extend<Pages & TestFixtures, WorkerOptions & WorkerFixtures>({
-  modeApi: ['mock', { option: true, scope: 'worker' }],
+export const test = base.extend<Pages & TestFixtures, WorkerFixtures>({
   serveurApi: [
-    async ({ modeApi }, use, workerInfo) => {
-      if (modeApi === 'mock') return use(null)
-      // Loaded in server mode only: the mock's workers never load the server.
-      const { startApiServer } = await import('./server/api-server')
+    // oxlint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern
+    async ({}, use, workerInfo) => {
       const server = await startApiServer(workerInfo.parallelIndex)
       await use(server)
       await server.close()
     },
     { scope: 'worker', timeout: 60_000 },
   ],
-  baseURL: async ({ baseURL, serveurApi }, use) => {
-    await use(serveurApi?.url ?? baseURL)
+  baseURL: async ({ serveurApi }, use) => {
+    await use(serveurApi.url)
   },
   // Each worker's server has its own port: the setup's localStorage (session, language) moves to it. Its cookie has no
   // port: it reaches every worker's server, all of them signing with the same secret.
   storageState: async ({ storageState, serveurApi }, use) => {
-    if (!serveurApi || typeof storageState !== 'string') return use(storageState)
+    if (typeof storageState !== 'string') return use(storageState)
     const state = JSON.parse(await readFile(storageState, 'utf8')) as { origins: { origin: string }[] }
     const origin = new URL(serveurApi.url).origin
     await use({ ...state, origins: state.origins.map((entry) => ({ ...entry, origin })) } as never)
   },
-  seedMock: [
-    async ({ modeApi }, use) => {
-      if (modeApi === 'serveur') return use(null)
-      const [{ DB_STORAGE_KEY }, { createSeed }] = await Promise.all([
-        import('../../src/api/mock/db'),
-        import('../../src/api/mock/seed/seed'),
-      ])
-      await use([DB_STORAGE_KEY, JSON.stringify(createSeed())])
-    },
-    { scope: 'worker' },
-  ],
   echauffement: [
-    async ({ browser, serveurApi }, use, workerInfo) => {
-      const page = await browser.newPage({ baseURL: serveurApi?.url ?? workerInfo.project.use.baseURL })
+    async ({ browser, serveurApi }, use) => {
+      const page = await browser.newPage({ baseURL: serveurApi.url })
       await page.goto('/login')
       // The login page's title, in the browser's language: this page has none of the test options.
       await page.getByRole('heading', { level: 1 }).waitFor()
@@ -129,17 +103,13 @@ export const test = base.extend<Pages & TestFixtures, WorkerOptions & WorkerFixt
   ],
   seed: [
     async ({ serveurApi }, use) => {
-      await serveurApi?.reset()
+      await serveurApi.reset()
       await use()
     },
     { auto: true },
   ],
-  expirerLaSession: async ({ context, page, modeApi }, use) => {
+  expirerLaSession: async ({ context, page }, use) => {
     await use(async () => {
-      if (modeApi === 'mock') {
-        await page.evaluate(() => localStorage.setItem('keeptrack.mock-session', JSON.stringify({ userId: null })))
-        return
-      }
       // Once the calls on their way are answered: one would set the cookie again (`GET /me` at startup, any call once
       // the token is due for its recheck).
       await page.waitForLoadState('networkidle')
@@ -147,15 +117,10 @@ export const test = base.extend<Pages & TestFixtures, WorkerOptions & WorkerFixt
     })
   },
   // French UI: i18next reads localStorage before the browser's language. Seeded only when absent, so a test may switch.
-  context: async ({ context, seedMock }, use) => {
+  context: async ({ context }, use) => {
     await context.addInitScript(() => {
       if (!localStorage.getItem('i18nextLng')) localStorage.setItem('i18nextLng', 'fr')
     })
-    if (seedMock) {
-      await context.addInitScript(([key, database]) => {
-        if (!localStorage.getItem(key)) localStorage.setItem(key, database)
-      }, seedMock)
-    }
     await use(context)
   },
   pageConnexion: async ({ page }, use) => {

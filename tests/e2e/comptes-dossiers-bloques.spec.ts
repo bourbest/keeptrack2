@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-// Fictitious seed (src/api/mock/seed): the intervenant account (Camille Tremblay) has three blocked files, Basile
+// Fictitious seed (server/src/testing/seed): the intervenant account (Camille Tremblay) has three blocked files, Basile
 // Vincent, Anceline Lopez and Hélène Petit; the saisie account (Alex Gagnon), none. Acanthe Royer is an archived file.
 const INTERVENANT = '6a1e00000000000000000002'
 const SAISIE = '6a1e00000000000000000003'

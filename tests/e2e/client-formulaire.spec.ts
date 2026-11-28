@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-const GEOFFROY = 'cfd3bac4a2e97fdcd1f87dff' // Fictitious seed file (src/api/mock/seed/seed.ts).
+const GEOFFROY = 'cfd3bac4a2e97fdcd1f87dff' // Fictitious seed file (server/src/testing/seed/seed.ts).
 
 const IDENTITE = { prenom: 'Client', nom: 'Test', sexe: 'Femme', type: 'Participant', pronom: 'Elle' }
 const ADRESSE = { numero: '123', rue: 'rue Fictive', ville: 'Québec', codePostal: 'G1A 1A1' }

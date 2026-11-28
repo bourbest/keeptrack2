@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-// Fictitious seed files (src/api/mock/seed/seed.ts).
+// Fictitious seed files (server/src/testing/seed/seed.ts).
 // Notes by Alex Gagnon (draft), Administrateur admin (draft) and Camille Tremblay (completed); one "Suivi de
 // rencontre"; files br_ler.pdf, hi.docx, blablabla_de_par.pdf.
 const MAURICE = 'f95d34b8eb792ef6ea6dead8'

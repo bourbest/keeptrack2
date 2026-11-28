@@ -1,5 +1,5 @@
 import { toFormTemplate } from '@src/api/form-template-api'
-import { clientFormTemplate, meetingTemplate } from '@src/api/mock/seed/form-templates'
+import { clientFormTemplate, meetingTemplate } from '@src/api/fixtures/form-templates'
 import type { Choice, FormGrid } from '@src/types/form-template'
 import { describe, expect, it } from 'vitest'
 import {

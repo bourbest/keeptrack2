@@ -1,8 +1,9 @@
 import { expect, test } from './fixtures'
 
-// Fictitious seed data (src/api/mock/seed/seed.ts, form-templates.ts). Maurice Aubert's file: notes by Alex Gagnon
-// (draft), Administrateur admin (draft), Camille Tremblay (completed), and one "Suivi de rencontre" by admin. Saisie (no
-// client files) has a "Suivi de rencontre" draft on Irina Clement's file. Seeded documents can be saved as is.
+// Fictitious seed data (server/src/testing/seed/seed.ts, form-templates.ts). Maurice Aubert's file: notes by Alex
+// Gagnon (draft), Administrateur admin (draft), Camille Tremblay (completed), and one "Suivi de rencontre" by admin.
+// Saisie (no client files) has a "Suivi de rencontre" draft on Irina Clement's file. Seeded documents can be saved as
+// is.
 const MAURICE = 'f95d34b8eb792ef6ea6dead8'
 const SUIVI_DE_RENCONTRE_MAURICE = '134c45434cd97b2bc9e29b7d'
 const NOTE_CAMILLE_MAURICE = '8b39ee7f0505b6ad3f5ee008' // Completed, 113 minutes.

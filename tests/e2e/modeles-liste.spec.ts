@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 
-// Fictitious seed templates (src/api/mock/seed/form-templates.ts): 24 active ones (the system "Participant" and "Note
-// évolutive", "Suivi de rencontre", "Inscription à une activité" and 20 small ones such as "Zoothérapie", "Suivi
+// Fictitious seed templates (server/src/testing/seed/form-templates.ts): 24 active ones (the system "Participant" and
+// "Note évolutive", "Suivi de rencontre", "Inscription à une activité" and 20 small ones such as "Zoothérapie", "Suivi
 // téléphonique", "Visite à domicile"), and "Ancien questionnaire", archived. Maurice Aubert's file is in the seed too.
 const MOT_DE_PASSE = 'ok'
 

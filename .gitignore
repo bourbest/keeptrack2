@@ -10,7 +10,6 @@ lerna-debug.log*
 node_modules
 dist
 dist-e2e
-dist-e2e-server
 dist-ssr
 # `pnpm release`: the artifacts to deploy
 release

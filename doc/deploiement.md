@@ -21,7 +21,7 @@ Produit `release/` (ignoré par git) :
 | Dossier          | Contenu                                                                                                                                                                                    |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `release/server` | `dist/main.js` (le serveur), `dist/initdb.js`, `node_modules/` de production (JS pur, à plat, sans lien symbolique : copiable d'un OS à l'autre), `.env.example`, `scripts/prod-counts.js` |
-| `release/web`    | le front (`vite build`, mock désactivé), servi par le serveur (`STATIC_DIR`)                                                                                                               |
+| `release/web`    | le front (`vite build`), servi par le serveur (`STATIC_DIR`)                                                                                                                               |
 
 Le front et le serveur d'un même `release/` vont ensemble (même commit) : ne pas mélanger deux builds. Copier `release/` tel quel sur la machine de prod, par exemple dans `<app>/` (`<app>/server`, `<app>/web`). Rien à installer d'autre que Node.
 

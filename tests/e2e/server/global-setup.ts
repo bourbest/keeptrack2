@@ -6,13 +6,13 @@ import { startMongod } from '../../../server/src/testing/mongod'
 import { E2E_MONGO_URL, workerDatabase } from './paths'
 
 /**
- * Server mode (playwright.server.config.ts): builds the frontend against the real API, starts the run's `mongod`
- * (MongoDB 4.0, as the server's tests), handed to the workers by an environment variable, and creates every worker's
- * database (initdb: indexes, revisions) before the first test: run by each worker as it starts, the index builds of
- * the others slowed the first tests past their assertions' 5 s. Each worker starts its own server on it (fixtures.ts).
+ * Builds the frontend (`pnpm build:e2e`, a development build), starts the run's `mongod` (MongoDB 4.0, as the server's
+ * tests), handed to the workers by an environment variable, and creates every worker's database (initdb: indexes,
+ * revisions) before the first test: run by each worker as it starts, the index builds of the others slowed the first
+ * tests past their assertions' 5 s. Each worker starts its own server on it (fixtures.ts).
  */
 export default async function globalSetup(config: FullConfig) {
-  execSync('pnpm build:e2e:server', { stdio: 'inherit' })
+  execSync('pnpm build:e2e', { stdio: 'inherit' })
   const mongod = await startMongod()
   const uri = mongod.getUri()
   try {

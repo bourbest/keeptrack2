@@ -48,18 +48,13 @@
     "password": "Mot de passe",
     "submit": "Se connecter",
     "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide",
-    "mockHint": "Données simulées : mot de passe « ok » ; profils admin, intervenant, saisie, coordo, desactive (désactivé)",
     "accountDisabled": "Ce compte est désactivé"
   },
   "auth": {
     "sessionExpiredTitle": "Session expirée",
     "sessionExpired": "Votre session a expiré. Entrez le mot de passe de {{name}} pour continuer là où vous étiez.",
     "signInAgain": "Se reconnecter",
-    "notMe": "Ce n'est pas vous ?",
-    "expireSession": "Simuler l'expiration de la session",
-    "sessionValid": "Session valide",
-    "resetMockData": "Réinitialiser les données mock",
-    "mockDataReset": "Données mock réinitialisées"
+    "notMe": "Ce n'est pas vous ?"
   },
   "validation": {
     "required": "Ce champ est requis",

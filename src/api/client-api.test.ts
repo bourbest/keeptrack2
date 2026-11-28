@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { toClient, toClientDto } from './client-api'
-import { createSeed } from './mock/seed/seed'
-
-const { clients } = createSeed(new Date('2026-10-25T12:00:00.000Z'))
+import { clientFixtures as clients } from './fixtures/clients'
 
 describe('client conversion', () => {
-  it('round-trips every seed client without loss', () => {
+  it('round-trips every client fixture without loss', () => {
     for (const dto of clients) {
       const client = toClient(dto)
       const back = toClientDto(client)

@@ -1,7 +1,13 @@
-import type { StoredAccount, StoredListOption } from '../schema'
+import type { ListOptionDoc, UserAccountDoc } from '../../db/collections'
+import type { Entity } from '../../db/convert'
 
-/** Password of every mock account. */
-export const MOCK_PASSWORD = 'ok'
+/** An account as the API sends it, plus its password in clear: hashed when stored. */
+export type SeedAccount = Entity<UserAccountDoc, 'passwordHash' | 'passwordChangedOn' | 'fullName'> & {
+  password: string
+}
+
+/** Password of every seed account. */
+export const SEED_PASSWORD = 'ok'
 
 export const ADMIN_ID = '6a1e00000000000000000001'
 export const INTERVENANT_ID = '6a1e00000000000000000002'
@@ -18,11 +24,11 @@ const account = (
   lastName: string,
   organismRole: string | null,
   roles: string[],
-  extra: Partial<StoredAccount> = {},
-): StoredAccount => ({
+  extra: Partial<SeedAccount> = {},
+): SeedAccount => ({
   id,
   username,
-  password: MOCK_PASSWORD,
+  password: SEED_PASSWORD,
   firstName,
   lastName,
   organismRole,
@@ -34,7 +40,7 @@ const account = (
 })
 
 /** The profiles of `doc/conventions/permissions.md`. */
-export const seedAccounts: StoredAccount[] = [
+export const seedAccounts: SeedAccount[] = [
   account(ADMIN_ID, 'admin', 'Administrateur', 'admin', 'DIREC', ALL_ROLES),
   account(INTERVENANT_ID, 'intervenant', 'Camille', 'Tremblay', 'INTER', [
     'canCreateClientFiles',
@@ -56,7 +62,7 @@ export const seedAccounts: StoredAccount[] = [
   ),
 ]
 
-export const seedListOptions: StoredListOption[] = [
+export const seedListOptions: Entity<ListOptionDoc>[] = [
   { id: 201, value: 'INTER', listId: 'OrganismRole', name: 'Intervenante' },
   { id: 202, value: 'BENEV', listId: 'OrganismRole', name: 'Bénévole' },
   { id: 203, value: 'ADJ.ADM', listId: 'OrganismRole', name: 'Adjointe administrative' },

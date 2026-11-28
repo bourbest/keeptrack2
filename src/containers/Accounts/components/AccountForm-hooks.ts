@@ -52,7 +52,7 @@ export const useSubmitAccount = (account: Account | undefined) => {
           password: password || undefined,
         })
       } catch (error) {
-        // The mock answers 400 `{ username: 'unique' }`; the old server, a 500 from its unique index (backend.md).
+        // The server answers 400 `{ username: 'unique' }`; the old server, a 500 from its unique index (backend.md).
         const errors = isHttpError(error)
           ? (error.data as { errors?: Record<string, unknown> } | undefined)?.errors
           : undefined

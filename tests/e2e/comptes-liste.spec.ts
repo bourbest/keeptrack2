@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-// The mock's fictitious seed accounts (src/api/mock/seed/accounts.ts), all with the same password: admin
+// The seed's fictitious accounts (server/src/testing/seed/accounts.ts), all with the same password: admin
 // (Administrateur admin, signed in), saisie (Alex Gagnon), intervenant (Camille Tremblay), coordo (Dominique Bouchard),
 // and desactive (Sam Roy, archived).
 const MOT_DE_PASSE = 'ok'

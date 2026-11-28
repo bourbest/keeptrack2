@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-// The mock's fictitious seed accounts (src/api/mock/seed/accounts.ts), all with the same password.
+// The seed's fictitious accounts (server/src/testing/seed/accounts.ts), all with the same password.
 const MOT_DE_PASSE = 'ok'
 
 test.describe('Connexion', () => {
@@ -114,8 +114,8 @@ test.describe('Session au démarrage', () => {
   })
 })
 
-// The session ends (its cookie is gone, as the mock's "Simuler l'expiration de la session" does), the user still
-// signed in for the app: on reload, every call of the dashboard answers 401 and waits for the reconnection.
+// The session ends (its cookie is gone, as on expiry or a password changed elsewhere), the user still signed in for
+// the app: on reload, every call of the dashboard answers 401 and waits for the reconnection.
 test.describe('Expiration de la session', () => {
   test.beforeEach(async ({ pageApplication, expirerLaSession }) => {
     await pageApplication.ouvrir()

@@ -17,7 +17,7 @@ export interface RequestOptions {
 }
 
 export interface UploadOptions {
-  /** Fraction sent, from 0 to 1. Not emitted through the MSW mock (its worker reports no upload progress). */
+  /** Fraction sent, from 0 to 1. */
   onProgress?: (fraction: number) => void
   signal?: AbortSignal
 }
@@ -101,7 +101,7 @@ const putFile = <T>(path: string, file: File, { onProgress, signal }: UploadOpti
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress?.(event.loaded / event.total)
     }
-    // `onload` of the request, not of `xhr.upload`: the latter never fires through the mock.
+    // `onload` of the request, not of `xhr.upload`.
     xhr.onload = () => {
       const data = parseText(xhr.responseText, xhr.getResponseHeader('Content-Type'))
       if (xhr.status >= 200 && xhr.status < 300) resolve(data as T)

@@ -3,7 +3,7 @@ import { isHttpError, type HttpError } from '@src/errors/http-error'
 import { TranslatedError } from '@src/errors/translated-error'
 import { TranslatedFieldError } from '@src/errors/translated-field-error'
 import type { User } from '@src/types/user'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import type { DtoRecord } from './dto'
 import { http } from './http'
 
@@ -88,25 +88,3 @@ const changePassword = async ({ oldPassword, newPassword }: ChangePasswordVariab
 
 /** The signed-in account's password; its session stays valid. A wrong current password fails on `oldPassword`. */
 export const useChangePassword = () => useMutation({ mutationFn: changePassword, meta: { inlineError: true } })
-
-// Mock server only (`/__mock/*`, see src/api/mock/): dev menu actions.
-
-/** Expires the mock session, then fires two authenticated calls: one reconnection prompt, both replayed. */
-export const useExpireMockSession = () =>
-  useMutation({
-    mutationFn: async () => {
-      await http.post('/__mock/expire-session')
-      await Promise.all([http.get('/list-options'), http.get('/list-options')])
-    },
-    meta: { success: 'auth.sessionValid' },
-  })
-
-/** Restores the mock database to its seed; every cached query is stale. */
-export const useResetMockData = () => {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: () => http.post('/__mock/reset'),
-    meta: { success: 'auth.mockDataReset' },
-    onSuccess: () => queryClient.invalidateQueries(),
-  })
-}

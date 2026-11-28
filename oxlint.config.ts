@@ -23,7 +23,7 @@ const boundaryZones = [
     except: pathBuilders,
   })),
   {
-    // Tests excepted: they run the engine on the seed templates, converted by the API module.
+    // Tests excepted: they run the engine on the template fixtures, converted by the API module.
     target: 'src/form-engine/**/!(*.test).{ts,tsx}',
     from: ['src/containers/**', 'src/api/**', 'src/components/!(Form|Dialog|Error)/**'],
     message: 'The form engine receives its template, values and onSubmit through props.',
@@ -50,7 +50,7 @@ const boundaryZones = [
     from: 'src/**',
     message: 'The server keeps its own contract (zod schemas): move pure code to shared/.',
   },
-  // tests/e2e/ may import src/ and server/ (its server mode loads the mock's seed into the server's database).
+  // tests/e2e/ may import server/ (each worker starts a server and loads the seed into its database).
   ...['src', 'shared', 'server'].map((target) => ({ target, from: 'tests/**', message: 'Code never imports tests/.' })),
 ]
 
@@ -71,8 +71,6 @@ export default defineConfig({
     'react-x': { version: 'detect', importSource: 'react', polymorphicPropName: 'as' },
     // JS plugin settings are serialized to JSON: the legacy resolver form, not import-x/resolver-next.
     'import-x/resolver': { typescript: { alwaysTryTypes: true, project: 'tsconfig.json' } },
-    // Virtual module of the msw Vite plugin.
-    'import-x/core-modules': ['virtual:msw'],
   },
   // spikes/ holds throwaway prototypes.
   ignorePatterns: ['dist', 'release', 'spikes/**', '.claude/worktrees/**'],

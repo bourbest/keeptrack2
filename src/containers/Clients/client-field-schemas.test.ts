@@ -1,8 +1,8 @@
 import '@src/i18n/yup-locale'
 import { toClient } from '@src/api/client-api'
 import { toFormTemplate } from '@src/api/form-template-api'
-import { clientFormTemplate } from '@src/api/mock/seed/form-templates'
-import { createSeed } from '@src/api/mock/seed/seed'
+import { clientFixtures } from '@src/api/fixtures/clients'
+import { clientFormTemplate } from '@src/api/fixtures/form-templates'
 import { getDefaultValues } from '@src/form-engine/template-defaults'
 import { getTemplateSchema } from '@src/form-engine/template-schema'
 import { describe, expect, it } from 'vitest'
@@ -31,10 +31,10 @@ describe('clientFieldSchemas', () => {
     for (const value of ['a@b', 'a b@c.ca', 'a@b..ca', '@b.ca']) expect(isValidEmail(value), value).toBe(false)
   })
 
-  it('accepts every seeded client, so the mock files can be edited', () => {
+  it('accepts the seed clients, so that a seeded file can be edited', () => {
     const template = toFormTemplate(clientFormTemplate)
     const schema = getTemplateSchema(template, clientFieldSchemas)
-    for (const dto of createSeed(new Date('2026-10-25T12:00:00.000Z')).clients) {
+    for (const dto of clientFixtures) {
       const values = getDefaultValues(template, toClient(dto).values)
       expect(() => schema.validateSync({ values }, { abortEarly: false }), dto.id).not.toThrow()
     }

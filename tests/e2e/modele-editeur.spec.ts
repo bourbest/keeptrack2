@@ -1,10 +1,10 @@
 import { expect, test } from './fixtures'
 
-// Fictitious seed templates (src/api/mock/seed/form-templates.ts). "Suivi de rencontre", in 5 sections: 1 "Rencontre"
-// (title) and a paragraph; 2 "Lieu" (list: Bureau, Domicile, Téléphone archived) and "Prochain suivi"; 3 "Humeur",
-// "Sujets abordés", "Urgent"; 4 "Durée (min)", "Accompagnateur", "Objectifs", "Suites" (4 columns); 5 "Compte rendu",
-// an address and a table. Its quick entry shortcut is "Rencontre". "Zoothérapie": one optional "Observations" text
-// area. "Participant" and "Note évolutive" are system templates.
+// Fictitious seed templates (server/src/testing/seed/form-templates.ts). "Suivi de rencontre", in 5 sections: 1
+// "Rencontre" (title) and a paragraph; 2 "Lieu" (list: Bureau, Domicile, Téléphone archived) and "Prochain suivi"; 3
+// "Humeur", "Sujets abordés", "Urgent"; 4 "Durée (min)", "Accompagnateur", "Objectifs", "Suites" (4 columns); 5 "Compte
+// rendu", an address and a table. Its quick entry shortcut is "Rencontre". "Zoothérapie": one optional "Observations"
+// text area. "Participant" and "Note évolutive" are system templates.
 const SUIVI_DE_RENCONTRE = '6a1f00000000000000000001'
 const ZOOTHERAPIE = '6a1f00000000000000000119'
 const PARTICIPANT = '5bf88f6c0eb2621ae8703175'

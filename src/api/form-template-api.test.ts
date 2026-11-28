@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { toFormTemplate, toFormTemplateDto } from './form-template-api'
-import { evolutiveNoteTemplate, meetingTemplate, seedFormTemplates } from './mock/seed/form-templates'
+import { evolutiveNoteTemplate, meetingTemplate, seedFormTemplates } from './fixtures/form-templates'
 
 const fieldsById = (template: ReturnType<typeof toFormTemplate>) =>
   new Map(template.grids.flatMap((grid) => grid.fields).map((field) => [field.id, field]))

@@ -1,11 +1,11 @@
 import { expect, test } from './fixtures'
-import { extensionTableur, lireTableur } from './telechargements'
+import { lireTableur } from './telechargements'
 
-// Fictitious seed data (src/api/mock/seed/seed.ts, form-templates.ts): 24 active templates, of which "Participant" (the
-// client file, never offered); "Ancien questionnaire" is archived. "Inscription à une activité" has 13 documents, all
-// within the last 400 days: 12 completed quick entries and 1 draft. Seed dates are relative to today: the periods used
-// here either hold every document or lie entirely in the future. The mock answers a CSV, the server an Excel file.
-// Accounts: intervenant (Camille Tremblay) may not make reports.
+// Fictitious seed data (server/src/testing/seed/seed.ts, form-templates.ts): 24 active templates, of which
+// "Participant" (the client file, never offered); "Ancien questionnaire" is archived. "Inscription à une activité" has
+// 13 documents, all within the last 400 days: 12 completed quick entries and 1 draft. Seed dates are relative to today:
+// the periods used here either hold every document or lie entirely in the future. Reports are Excel files. Accounts:
+// intervenant (Camille Tremblay) may not make reports.
 const INSCRIPTION = 'Inscription à une activité'
 const TOUT = ['2000-01-01', '2099-12-31'] as const
 const MOT_DE_PASSE = 'ok'
@@ -35,12 +35,12 @@ test.describe('Rapports', () => {
     expect(noms).toEqual(noms.toSorted((a, b) => a.localeCompare(b, 'fr')))
   })
 
-  test('télécharge le rapport du modèle choisi, nommé d’après le modèle', async ({ pageRapports, modeApi }) => {
+  test('télécharge le rapport du modèle choisi, nommé d’après le modèle', async ({ pageRapports }) => {
     await pageRapports.choisirModele(INSCRIPTION)
 
     const telechargement = await pageRapports.generer()
 
-    expect(telechargement.suggestedFilename()).toBe(`${INSCRIPTION}.${extensionTableur(modeApi)}`)
+    expect(telechargement.suggestedFilename()).toBe(`${INSCRIPTION}.xlsx`)
     expect((await lireTableur(telechargement)).entete).toContain('Id document')
   })
 

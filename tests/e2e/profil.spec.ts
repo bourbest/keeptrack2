@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-// The mock's fictitious seed accounts (src/api/mock/seed/accounts.ts), all with the same password.
+// The seed's fictitious accounts (server/src/testing/seed/accounts.ts), all with the same password.
 const MOT_DE_PASSE = 'ok'
 const NOUVEAU = 'nouveau-secret'
 

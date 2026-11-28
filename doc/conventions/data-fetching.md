@@ -29,10 +29,10 @@
 - Days are `DateOnly` (`'YYYY-MM-DD'`, `src/types/date-only.ts`), timestamps are `Date`. Read a stored day as its UTC date part (`dateOnlyFromIso`), write UTC midnight (`dateOnlyToIso`). Field values in `values` are written as `'YYYY-MM-DD'`: the server turns date fields into timestamps.
 - For a "creation date" template, the caller sets `documentDate` to `today()` (local day), not the server's UTC day.
 
-### Mock
+### Server and fixtures
 
-- In dev, MSW answers the API (`src/api/mock/`, `VITE_API_MOCK`, see [env](env.md)): handlers on the old URLs, a seeded database in localStorage, the target rights of `doc/plan/step-2.md`. `api/` does not know whether it talks to the mock or the real server.
-- A new endpoint gets its mock handler in the same change. Mock-only endpoints live under `/__mock/`.
+- The API is `server/`, in dev (`pnpm dev`, Vite proxy) as in E2E; no mock. A new endpoint gets its server route, with its test, in the same change (see [server](server.md)).
+- Unit tests of `src/` convert the fixtures of `src/api/fixtures/` (templates, clients, accounts as the API sends them, fictitious), never `server/` code.
 
 ## Example
 

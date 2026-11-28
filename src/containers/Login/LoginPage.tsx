@@ -35,9 +35,6 @@ const LoginPage = () => {
                 <Typography color="text.secondary">{t('login.subtitle')}</Typography>
               </Stack>
               <LoginForm />
-              <Typography variant="body2" color="text.secondary">
-                {t('login.mockHint')}
-              </Typography>
             </Stack>
           </CardContent>
         </Card>

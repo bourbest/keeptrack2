@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 
-/** The app bar's profile menu (its mock-only entries are left out: no test uses them, see `expirerLaSession`). */
+/** The app bar's profile menu. */
 export class PageMenuProfil {
   readonly bouton
   readonly menu

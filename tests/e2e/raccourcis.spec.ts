@@ -1,8 +1,8 @@
 import { expect, test } from './fixtures'
 
-// Fictitious seed data (src/api/mock/seed/seed.ts, form-templates.ts): two shortcuts, in this order, "Inscription" /
-// "Registration" to "Inscription à une activité" and "Rencontre" / "Meeting" to "Suivi de rencontre". 24 active
-// templates, of which "Participant" refuses shortcuts; "Ancien questionnaire" is archived.
+// Fictitious seed data (server/src/testing/seed/seed.ts, form-templates.ts): two shortcuts, in this order,
+// "Inscription" / "Registration" to "Inscription à une activité" and "Rencontre" / "Meeting" to "Suivi de rencontre".
+// 24 active templates, of which "Participant" refuses shortcuts; "Ancien questionnaire" is archived.
 const INCONNU = '000000000000000000000000'
 const MOT_DE_PASSE = 'ok'
 

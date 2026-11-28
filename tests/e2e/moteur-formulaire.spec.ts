@@ -1,13 +1,13 @@
 import { expect, test } from './fixtures'
 import type { PageBancMoteurFormulaire } from './pages/PageBancMoteurFormulaire'
 
-// Fictitious seed templates (src/api/mock/seed/form-templates.ts). "Suivi de rencontre" allows drafts and holds every
-// control type: title "Rencontre" (level 1); "Lieu" (list, required), "Prochain suivi" (date, today by default, 2020 to
-// 2030); "Humeur" (radio buttons, required), "Sujets abordés" (checkboxes), "Urgent"; "Durée (min)" (required, 5
-// characters), "Accompagnateur" (English "Companion"); "Compte rendu" (rich text, required), "Adresse de la rencontre"
-// and the table "Présences" (column Lundi heads the line labels, cells Mardi and archived Mercredi; lines Matin,
-// Après-midi, archived Soir). "Participant" (the client file) has a required address. The bench only exists in dev
-// builds.
+// Fictitious seed templates (server/src/testing/seed/form-templates.ts). "Suivi de rencontre" allows drafts and holds
+// every control type: title "Rencontre" (level 1); "Lieu" (list, required), "Prochain suivi" (date, today by default,
+// 2020 to 2030); "Humeur" (radio buttons, required), "Sujets abordés" (checkboxes), "Urgent"; "Durée (min)" (required,
+// 5 characters), "Accompagnateur" (English "Companion"); "Compte rendu" (rich text, required), "Adresse de la
+// rencontre" and the table "Présences" (column Lundi heads the line labels, cells Mardi and archived Mercredi; lines
+// Matin, Après-midi, archived Soir). "Participant" (the client file) has a required address. The bench only exists in
+// dev builds.
 const SUIVI_DE_RENCONTRE = '6a1f00000000000000000001'
 const TITRE_BANC = "Banc d'essai du moteur de formulaires"
 

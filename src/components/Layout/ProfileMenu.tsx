@@ -1,11 +1,9 @@
 import { Avatar, Divider, IconButton, ListItemIcon, Menu, MenuItem, Stack, Typography } from '@mui/material'
-import { useExpireMockSession, useResetMockData } from '@src/api/auth-api'
-import { isMockApi } from '@src/api/mock-mode'
 import { profilePaths } from '@src/containers/Profile/profile-paths'
 import { useAuth } from '@src/contexts/auth-context'
 import { useFromHere } from '@src/hooks/useBackPath'
 import LinkComponent from '@src/theme/LinkComponent'
-import { DatabaseBackup, KeyRound, LogOut, TimerOff } from 'lucide-react'
+import { KeyRound, LogOut } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
@@ -21,8 +19,6 @@ const initials = (name: string) =>
 const ProfileMenu = () => {
   const { t } = useTranslation()
   const { user, logout } = useAuth()
-  const { mutate: expireMockSession } = useExpireMockSession()
-  const { mutate: resetMockData } = useResetMockData()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const location = useLocation()
   const fromHere = useFromHere()
@@ -65,33 +61,6 @@ const ProfileMenu = () => {
           </ListItemIcon>
           {t('menus.changePassword')}
         </MenuItem>
-        {/* Mock only: tries the reconnection dialog. */}
-        {isMockApi && (
-          <MenuItem
-            onClick={() => {
-              close()
-              expireMockSession()
-            }}
-          >
-            <ListItemIcon>
-              <TimerOff size={16} />
-            </ListItemIcon>
-            {t('auth.expireSession')}
-          </MenuItem>
-        )}
-        {isMockApi && (
-          <MenuItem
-            onClick={() => {
-              close()
-              resetMockData()
-            }}
-          >
-            <ListItemIcon>
-              <DatabaseBackup size={16} />
-            </ListItemIcon>
-            {t('auth.resetMockData')}
-          </MenuItem>
-        )}
         <MenuItem onClick={logout}>
           <ListItemIcon>
             <LogOut size={16} />

@@ -1,20 +1,18 @@
 import { defineConfig, devices } from '@playwright/test'
 import { AUTH_FILE } from './tests/e2e/auth-file'
 
-// Bundled e2e build (MSW mock, dev pages) served by `vite preview`, rebuilt each run; `E2E_DEV_SERVER=1`: the dev
-// server instead, reused if already running. See doc/conventions/playwright.md.
-const devServer = !!process.env.E2E_DEV_SERVER
-const PORT = devServer ? 5173 : 4180
-const baseURL = `http://localhost:${PORT}`
-
+// Against the real server: the frontend built once per run (`dist-e2e/`, dev pages included), one `mongod` for the run
+// (global setup), one server and one database per worker, reset to the seed before each test (tests/e2e/fixtures.ts).
+// See doc/conventions/playwright.md.
 export default defineConfig({
   testDir: './tests/e2e',
+  globalSetup: './tests/e2e/server/global-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   workers: process.env.CI ? 1 : undefined,
   reporter: process.env.CI ? 'line' : 'list',
+  // Each worker's server gives its own address (fixture `baseURL`).
   use: {
-    baseURL,
     locale: 'fr-CA',
     trace: 'retain-on-failure',
   },
@@ -26,7 +24,4 @@ export default defineConfig({
       dependencies: ['setup'],
     },
   ],
-  webServer: devServer
-    ? { command: `pnpm dev --port ${PORT} --strictPort`, url: baseURL, reuseExistingServer: !process.env.CI }
-    : { command: `pnpm build:e2e && pnpm preview:e2e --port ${PORT} --strictPort`, url: baseURL },
 })

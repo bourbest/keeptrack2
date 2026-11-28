@@ -1,5 +1,5 @@
 import { toFormTemplate } from '@src/api/form-template-api'
-import { seedFormTemplates } from '@src/api/mock/seed/form-templates'
+import { seedFormTemplates } from '@src/api/fixtures/form-templates'
 import type { FormShortcut } from '@src/types/form-shortcut'
 import type { FormTemplate } from '@src/types/form-template'
 import { describe, expect, it } from 'vitest'

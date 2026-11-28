@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-// Fictitious seed files (src/api/mock/seed/seed.ts).
+// Fictitious seed files (server/src/testing/seed/seed.ts).
 const BERTHE = '7f3a4ac6c6aebcddaf8b2ca0' // Followed by admin, unread notifications, no link.
 const GEOFFROY = 'cfd3bac4a2e97fdcd1f87dff' // Not followed, linked to Moïse Richard and Aliénor Leroy.
 const ANCELINE = '7abf13f3bbfaabedffddfefc' // Blocked for the intervenant account.

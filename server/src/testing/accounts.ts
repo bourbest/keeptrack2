@@ -5,7 +5,7 @@ import type { App } from '../app'
 import { SESSION_COOKIE } from '../auth/session'
 import type { UserAccountDoc } from '../db/collections'
 
-// The mock seed's profiles (doc/conventions/permissions.md), fictitious, password `ok`.
+// The seed's profiles (seed/accounts.ts, doc/conventions/permissions.md), fictitious, password `ok`.
 
 export const TEST_PASSWORD = 'ok'
 

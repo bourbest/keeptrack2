@@ -1,8 +1,9 @@
 import { expect, test } from './fixtures'
 
-// Fictitious seed data (src/api/mock/seed/seed.ts): 8 files untouched for more than 7 years, all archived but Angeline
-// Gautier. Their last change is relative to today: never asserted. Accounts (src/api/mock/seed/accounts.ts), all with
-// the same password: coordo (Dominique Bouchard) administers templates and accounts, without access to client files.
+// Fictitious seed data (server/src/testing/seed/seed.ts): 8 files untouched for more than 7 years, all archived but
+// Angeline Gautier. Their last change is relative to today: never asserted. Accounts
+// (server/src/testing/seed/accounts.ts), all with the same password: coordo (Dominique Bouchard) administers templates
+// and accounts, without access to client files.
 const PRENOMS = ['Acanthe', 'Angeline', 'Claire', 'Clotilde', 'Ève', 'Georges', 'Huguette', 'Soline']
 const ACTIF = 'Angeline Gautier'
 const ARCHIVE = 'Claire Robert'

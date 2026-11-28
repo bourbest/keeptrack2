@@ -8,15 +8,15 @@
 
 pnpm workspace (`pnpm-workspace.yaml`, tool versions in its `catalog`). Root scripts `check`, `lint`, `test`, `build` cover the three packages.
 
-| Package                         | Holds                                                                                                                 |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| root (`src/`)                   | The frontend, MSW mock included                                                                                       |
-| `shared/` (`@keeptrack/shared`) | Pure TypeScript run by the frontend (mock included) and the server: values validation, roles ↔ permissions, constants |
-| `server/` (`@keeptrack/server`) | The API, served with the frontend build (layout: [server](server.md))                                                 |
+| Package                         | Holds                                                                                                 |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| root (`src/`)                   | The frontend                                                                                          |
+| `shared/` (`@keeptrack/shared`) | Pure TypeScript run by the frontend and the server: values validation, roles ↔ permissions, constants |
+| `server/` (`@keeptrack/server`) | The API, served with the frontend build (layout: [server](server.md))                                 |
 
 - `shared/` is imported by module, as TypeScript source (`exports` `./*` → `./src/*.ts`, no build): `import { ROLES } from '@keeptrack/shared/roles'`.
 - `shared/` sees neither the DOM nor Node (`lib: ESNext`, no `types`): a host global it needs is declared in `shared/src/globals.d.ts`. No React, no dependency.
-- Code goes to `shared/` only when the frontend or the mock and the server must agree (a rule, a constant of the stored data). DTOs and domain models stay in the frontend; the server keeps its own zod schemas.
+- Code goes to `shared/` only when the frontend and the server must agree (a rule, a constant of the stored data). DTOs and domain models stay in the frontend; the server keeps its own zod schemas.
 
 ### Folders of `src/`
 
@@ -27,7 +27,7 @@ pnpm workspace (`pnpm-workspace.yaml`, tool versions in its `catalog`). Root scr
 | `components/<Technical>/` | Domain-free building blocks: `Form`, `Dialog`, `Error`, `Layout`, `Auth`, `Table`                                        |
 | `components/<Domain>/`    | Domain UI shared by several containers, singular name (`Client`, `Document`)                                             |
 | `form-engine/`            | Dynamic forms: internal types, tree walking, schema and defaults generation, entry / read-only / print rendering         |
-| `api/`                    | `<domain>-api.ts` (DTOs, transformation, query and mutation hooks), `query-keys.ts`, `http`, MSW mock (`mock/`)          |
+| `api/`                    | `<domain>-api.ts` (DTOs, transformation, query and mutation hooks), `query-keys.ts`, `http`, test fixtures (`fixtures/`) |
 | `types/`                  | Domain models (`Client`, `FormTemplate` and its control tree…)                                                           |
 | `errors/`                 | Error types and their text: `HttpError`, `TranslatedError`, `describeError`                                              |
 | `hooks/`                  | Generic hooks (`useRouteParam`)                                                                                          |
@@ -36,7 +36,7 @@ pnpm workspace (`pnpm-workspace.yaml`, tool versions in its `catalog`). Root scr
 
 - A component used by one container lives in that container. At its **2nd consumer** it moves to `components/<Domain>/`. A container never imports another container.
 - The form engine makes no API call: template, values and `onSubmit` come through props. The template editor is a container (`containers/FormTemplates/`): tree walking belongs to the engine, tree editing to the editor.
-- `form-engine/` contents: `template-fields.ts` (tree walking, value paths), `template-schema.ts` / `template-defaults.ts` (pure TS, tested on the seed templates), `TemplateForm` (entry), `TemplateView` (read-only and print), one component per rendering part (`TemplateGrids`, `TemplateFieldInput`, `TemplateFieldView`, `AddressInput`, `TemplateTable`…), `HtmlContent` (the only HTML injection, through DOMPurify). Its tests may import `api/` to convert the seed templates; its code may not.
+- `form-engine/` contents: `template-fields.ts` (tree walking, value paths), `template-schema.ts` / `template-defaults.ts` (pure TS, tested on the template fixtures), `TemplateForm` (entry), `TemplateView` (read-only and print), one component per rendering part (`TemplateGrids`, `TemplateFieldInput`, `TemplateFieldView`, `AddressInput`, `TemplateTable`…), `HtmlContent` (the only HTML injection, through DOMPurify). Its tests may import `api/` to convert the template fixtures (`api/fixtures/`); its code may not.
 - `types/` holds the domain models, persisted data included (the control tree). `form-engine/` keeps only its internal types. DTOs never leave their `api/<domain>-api.ts` (see [data-fetching](data-fetching.md)).
 
 ### Boundaries
@@ -58,7 +58,7 @@ Enforced by `import-js/no-restricted-paths` (eslint-plugin-import-x run by oxlin
 
 A lint error on these rules means the code is in the wrong place: move it, never disable the rule.
 
-`tests/e2e/` is outside these zones: its server mode (`tests/e2e/server/`) is the only code that imports both `src/` (the mock's seed) and `server/` (`buildApp`, codecs, initdb), to start a worker's server and load the seed into its database (see [playwright](playwright.md)).
+`tests/e2e/` is outside these zones: `tests/e2e/server/` imports `server/` (`buildApp`, initdb, the seed) to start a worker's server and load the seed into its database (see [playwright](playwright.md)).
 
 ## Example
 

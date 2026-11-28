@@ -1,6 +1,5 @@
 // Must run before any yup schema is built (see yup-locale.ts).
 import './i18n/yup-locale'
-import { isMockApi } from '@src/api/mock-mode'
 import { queryClient } from '@src/api/query-client'
 import ReauthenticationHandler from '@src/components/Auth/ReauthenticationHandler'
 import AppErrorBoundary from '@src/components/Error/AppErrorBoundary'
@@ -16,13 +15,6 @@ import DialogProvider from './providers/DialogProvider'
 import I18nProvider from './providers/I18nProvider'
 import SnackbarHost from './providers/SnackbarHost'
 import ThemeProvider from './theme/ThemeProvider'
-
-// The mock answers the API before the first request. `DEV` must stay inline: the build drops the import only when the
-// condition is a literal `false` here (rolldown does not fold `isMockApi` across modules).
-if (import.meta.env.DEV && isMockApi) {
-  const { startMockServer } = await import('./api/mock/server')
-  await startMockServer()
-}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

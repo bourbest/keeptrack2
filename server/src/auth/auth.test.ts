@@ -9,7 +9,7 @@ import { setupTestApp, testConfig } from '../testing/test-app'
 import { assertNotBlocked, currentUser, notBlocked, requirePermission, withoutBlocked } from './guards'
 import { createSessions, SESSION_COOKIE } from './session'
 
-// Fictitious accounts, as the mock's seed (password `ok`).
+// Fictitious accounts, as the seed's (password `ok`).
 const PASSWORD_HASH = hashSync('ok', 8)
 const BLOCKED = [new ObjectId(), new ObjectId()]
 const T0 = new Date('2026-03-02T14:00:00.000Z')

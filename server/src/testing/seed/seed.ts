@@ -1,21 +1,31 @@
 import { fakerFR_CA as faker } from '@faker-js/faker'
 import type { StoredNode } from '@keeptrack/shared/document-validation'
-import { EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system-forms'
+import { CLIENT_FORM_ID, EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system-forms'
+import type { Collection } from 'mongodb'
+import { passwordFields } from '../../auth/passwords'
+import { codecs } from '../../db/codecs'
 import type {
-  MockDatabase,
-  StoredAccount,
-  StoredClient,
-  StoredDocument,
-  StoredFile,
-  StoredFormTemplate,
-  StoredLink,
-  StoredNotification,
-  StoredSubscription,
-} from '../schema'
-import { ADMIN_ID, INTERVENANT_ID, SAISIE_ID, seedAccounts, seedListOptions } from './accounts'
-import { meetingTemplate, registrationTemplate, seedFormTemplates } from './form-templates'
+  ClientDocumentDoc,
+  ClientFeedSubscriptionDoc,
+  ClientFileDoc,
+  ClientLinkDoc,
+  Collections,
+  NotificationDoc,
+  UploadedFileDoc,
+} from '../../db/collections'
+import { type Entity, valuesToDb } from '../../db/convert'
+import { ADMIN_ID, INTERVENANT_ID, SAISIE_ID, type SeedAccount, seedAccounts, seedListOptions } from './accounts'
+import { meetingTemplate, registrationTemplate, type SeedTemplate, seedFormTemplates } from './form-templates'
 
-// Fictitious data, reproducible: a fixed faker seed, dates relative to `now`.
+// Fictitious data, reproducible: a fixed faker seed, dates relative to `now`. Written as the API sends it (string ids,
+// ISO dates), then stored by the server's codecs (`createSeed`). Dev and E2E only: nothing in src/ imports it.
+
+type SeedClient = Entity<ClientFileDoc, 'fullName'>
+type SeedDocument = Entity<ClientDocumentDoc>
+type SeedFile = Entity<UploadedFileDoc>
+type SeedLink = Entity<ClientLinkDoc>
+type SeedSubscription = Entity<ClientFeedSubscriptionDoc>
+type SeedNotification = Entity<NotificationDoc>
 
 const SEED = 20261025
 const CLIENT_COUNT = 150
@@ -72,7 +82,7 @@ const fakeInput = (node: StoredNode) => {
 }
 
 /** Values of a document for every modeled field of `template`, as stored (dates as UTC midnight timestamps). */
-const fakeValues = (template: StoredFormTemplate, now: Date): Record<string, unknown> => {
+const fakeValues = (template: SeedTemplate, now: Date): Record<string, unknown> => {
   const values: Record<string, unknown> = {}
   for (const node of template.fields) {
     switch (node.controlType) {
@@ -117,7 +127,7 @@ const fakeValues = (template: StoredFormTemplate, now: Date): Record<string, unk
   return values
 }
 
-const fakeClient = (now: Date, index: number): StoredClient => {
+const fakeClient = (now: Date, index: number): SeedClient => {
   const sex = faker.person.sexType()
   const firstName = faker.person.firstName(sex)
   const lastName = faker.person.lastName()
@@ -156,21 +166,22 @@ const fakeClient = (now: Date, index: number): StoredClient => {
   }
 }
 
-const authorOf = (account: StoredAccount) => ({
+const authorOf = (account: SeedAccount) => ({
   ownerId: account.id,
   authorName: `${account.firstName} ${account.lastName}`,
   authorRole: account.organismRole,
 })
 
-export const createSeed = (now = new Date()): MockDatabase => {
+/** The seed's entities, as the API would send them. */
+export const seedEntities = (now = new Date()) => {
   faker.seed(SEED)
   const authors = seedAccounts.filter((a) => [ADMIN_ID, INTERVENANT_ID, SAISIE_ID].includes(a.id))
   const clients = Array.from({ length: CLIENT_COUNT }, (_, index) => fakeClient(now, index))
   const activeClients = clients.filter((client) => !client.isArchived)
-  const documents: StoredDocument[] = []
-  const files: StoredFile[] = []
+  const documents: SeedDocument[] = []
+  const files: SeedFile[] = []
 
-  const addDocument = (template: StoredFormTemplate, clientId: string | null, from: Date, status?: 'DRAFT') => {
+  const addDocument = (template: SeedTemplate, clientId: string | null, from: Date, status?: 'DRAFT') => {
     const createdOn = faker.date.between({ from, to: now })
     documents.push({
       id: faker.database.mongodbObjectId(),
@@ -228,7 +239,7 @@ export const createSeed = (now = new Date()): MockDatabase => {
   // Quick entries without client.
   faker.helpers.multiple(() => addDocument(registrationTemplate, null, daysBefore(now, 400)), { count: 12 })
 
-  const links: StoredLink[] = faker.helpers.multiple(
+  const links: SeedLink[] = faker.helpers.multiple(
     () => {
       const [client1, client2] = faker.helpers.arrayElements(activeClients.slice(0, 80), 2)
       const createdOn = iso(faker.date.recent({ days: 300, refDate: now }))
@@ -249,7 +260,7 @@ export const createSeed = (now = new Date()): MockDatabase => {
       ) === index,
   )
 
-  const subscribe = (userId: string, clientIds: string[]): StoredSubscription[] =>
+  const subscribe = (userId: string, clientIds: string[]): SeedSubscription[] =>
     clientIds.map((clientId) => {
       const createdOn = iso(daysBefore(now, faker.number.int({ min: 30, max: 400 })))
       return {
@@ -276,11 +287,11 @@ export const createSeed = (now = new Date()): MockDatabase => {
   // Unread events by others on the clients admin follows.
   const followed = new Set(subscriptions.filter((s) => s.userId === ADMIN_ID).map((s) => s.clientId))
   const notification = (
-    type: string,
+    type: NotificationDoc['type'],
     clientId: string,
     targetId: string,
     formId: string | null,
-  ): StoredNotification => {
+  ): SeedNotification => {
     const createdOn = iso(faker.date.recent({ days: 20, refDate: now }))
     return {
       id: faker.database.mongodbObjectId(),
@@ -368,4 +379,88 @@ export const createSeed = (now = new Date()): MockDatabase => {
     formShortcuts,
     listOptions: structuredClone(seedListOptions),
   }
+}
+
+/** The collections the seed fills; `DbRevision` stays as initdb wrote it. */
+export type SeededCollection = Exclude<keyof Collections, 'dbRevisions'>
+
+type DocOf<C> = C extends Collection<infer Doc> ? Doc : never
+
+/** The stored documents of each seeded collection. */
+export type SeedDocuments = { [K in SeededCollection]: DocOf<Collections[K]>[] }
+
+/**
+ * The client form as initdb (and production) store it: without `createdOn` / `modifiedOn`, which the other seed
+ * templates have.
+ */
+const storedTemplate = (template: SeedTemplate) => {
+  if (template.id !== CLIENT_FORM_ID) return codecs.formTemplates.toDb(template)
+  const { createdOn: _created, modifiedOn: _modified, ...clientForm } = template
+  return codecs.formTemplates.toDb(clientForm)
+}
+
+/**
+ * The seed as the old server stores it, through the server's codecs: ObjectId, Date, `fullName`, template values
+ * (`date` fields), a document's `clientId` by its template's `clientLink`, one bcrypt hash per distinct password. The
+ * accounts have no `passwordChangedOn`, as the accounts production has: a session outlives every later reset.
+ */
+export const createSeed = async (now = new Date()): Promise<SeedDocuments> => {
+  const seed = seedEntities(now)
+  const templates = new Map(seed.formTemplates.map((template) => [template.id, template]))
+  const templateOf = (id: string) => {
+    const template = templates.get(id)
+    if (!template) throw new Error(`seed: unknown template ${id}`)
+    return template
+  }
+  const clientForm = templateOf(CLIENT_FORM_ID)
+  const hashes = new Map<string, Promise<string>>()
+  const hashOf = (password: string) => {
+    if (!hashes.has(password))
+      hashes.set(
+        password,
+        passwordFields(password).then(({ passwordHash }) => passwordHash),
+      )
+    return hashes.get(password)!
+  }
+
+  return {
+    formTemplates: seed.formTemplates.map(storedTemplate),
+    clientFiles: seed.clients.map((client) => codecs.clientFiles.toDb(valuesToDb(clientForm.fields, client))),
+    clientDocuments: seed.documents.map((document) => {
+      const template = templateOf(document.formId)
+      return codecs.clientDocuments.toDb(
+        { ...document, values: valuesToDb(template.fields, document.values) },
+        template,
+      )
+    }),
+    uploadedFiles: seed.files.map((file) => codecs.uploadedFiles.toDb(file)),
+    clientLinks: seed.links.map((link) => codecs.clientLinks.toDb(link)),
+    clientFeedSubscriptions: seed.subscriptions.map((subscription) =>
+      codecs.clientFeedSubscriptions.toDb(subscription),
+    ),
+    notifications: seed.notifications.map((notification) => codecs.notifications.toDb(notification)),
+    userAccounts: await Promise.all(
+      seed.accounts.map(async ({ password, ...account }) => ({
+        ...codecs.userAccounts.toDb(account),
+        passwordHash: await hashOf(password),
+      })),
+    ),
+    blockedFiles: seed.blockedFiles.map((blocked) => codecs.blockedFiles.toDb(blocked)),
+    formShortcuts: seed.formShortcuts.map((shortcut) => codecs.formShortcuts.toDb(shortcut)),
+    listOptions: seed.listOptions.map((option) => codecs.listOptions.toDb(option)),
+  }
+}
+
+/**
+ * Replaces every seeded collection's documents with `seed`'s (indexes kept). The same `seed` serves every call:
+ * `insertMany` adds nothing to documents that have their `_id`.
+ */
+export const loadSeed = async (collections: Collections, seed: SeedDocuments) => {
+  await Promise.all(
+    (Object.keys(seed) as SeededCollection[]).map(async (name) => {
+      const collection = collections[name]
+      await collection.deleteMany({})
+      if (seed[name].length) await collection.insertMany(seed[name] as never[])
+    }),
+  )
 }

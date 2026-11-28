@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-// The mock's fictitious seed accounts (src/api/mock/seed/accounts.ts), all with the same password.
+// The seed's fictitious accounts (server/src/testing/seed/accounts.ts), all with the same password.
 const ADMIN = '6a1e00000000000000000001' // Administrateur admin, the signed-in account: every right.
 const SAISIE = '6a1e00000000000000000003' // Alex Gagnon, Bénévole, no right.
 const DESACTIVE = '6a1e00000000000000000004' // Sam Roy, archived.

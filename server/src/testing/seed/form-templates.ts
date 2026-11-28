@@ -1,6 +1,10 @@
 import type { StoredNode } from '@keeptrack/shared/document-validation'
 import { CLIENT_FORM_ID, EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system-forms'
-import type { StoredFormTemplate } from '../schema'
+import type { FormTemplateDoc } from '../../db/collections'
+import type { Entity } from '../../db/convert'
+
+/** A template as the API sends it (string ids, ISO dates), stored by `codecs.formTemplates.toDb`. */
+export type SeedTemplate = Entity<FormTemplateDoc>
 
 // Templates as the old server stores them. The system ones are the old seed (`tools/*-data.js`) with the production
 // revisions applied (address labels, notes in rich text, `clientTypeId`, `pronoun`, gender unlocked), quirks included:
@@ -235,7 +239,7 @@ const clientFields: StoredNode[] = [
   },
 ]
 
-export const clientFormTemplate: StoredFormTemplate = {
+export const clientFormTemplate: SeedTemplate = {
   id: CLIENT_FORM_ID,
   name: 'Participant',
   isArchived: false,
@@ -251,7 +255,7 @@ export const clientFormTemplate: StoredFormTemplate = {
   modifiedOn: SEED_DATE,
 }
 
-export const evolutiveNoteTemplate: StoredFormTemplate = {
+export const evolutiveNoteTemplate: SeedTemplate = {
   id: EVOLUTIVE_NOTE_FORM_ID,
   name: 'Note évolutive',
   isArchived: false,
@@ -293,7 +297,7 @@ export const REGISTRATION_FORM_ID = '6a1f00000000000000000002'
 export const OLD_SURVEY_FORM_ID = '6a1f00000000000000000003'
 
 /** Every control type and the edge cases: archived choices / columns / lines, 1–4 columns, date bounds, drafts. */
-export const meetingTemplate: StoredFormTemplate = {
+export const meetingTemplate: SeedTemplate = {
   id: MEETING_FORM_ID,
   name: 'Suivi de rencontre',
   isArchived: false,
@@ -457,7 +461,7 @@ export const meetingTemplate: StoredFormTemplate = {
 }
 
 /** No client link, no draft, dated on creation: the quick-entry case. */
-export const registrationTemplate: StoredFormTemplate = {
+export const registrationTemplate: SeedTemplate = {
   id: REGISTRATION_FORM_ID,
   name: 'Inscription à une activité',
   isArchived: false,
@@ -492,7 +496,7 @@ export const registrationTemplate: StoredFormTemplate = {
   modifiedOn: '2022-09-01T13:00:00.000Z',
 }
 
-export const oldSurveyTemplate: StoredFormTemplate = {
+export const oldSurveyTemplate: SeedTemplate = {
   id: OLD_SURVEY_FORM_ID,
   name: 'Ancien questionnaire',
   isArchived: true,
@@ -541,7 +545,7 @@ const SMALL_TEMPLATE_NAMES = [
   'Zoothérapie',
 ]
 
-export const smallTemplates: StoredFormTemplate[] = SMALL_TEMPLATE_NAMES.map((name, index) => ({
+export const smallTemplates: SeedTemplate[] = SMALL_TEMPLATE_NAMES.map((name, index) => ({
   id: `6a1f${String(100 + index).padStart(20, '0')}`,
   name,
   isArchived: false,
@@ -565,7 +569,7 @@ export const smallTemplates: StoredFormTemplate[] = SMALL_TEMPLATE_NAMES.map((na
   modifiedOn: SEED_DATE,
 }))
 
-export const seedFormTemplates: StoredFormTemplate[] = [
+export const seedFormTemplates: SeedTemplate[] = [
   clientFormTemplate,
   evolutiveNoteTemplate,
   meetingTemplate,

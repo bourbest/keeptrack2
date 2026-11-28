@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { toAccount, toAccountDto } from './account-api'
 import { toClientDocument, toClientDocumentDto } from './document-api'
 import { fromDtoValues } from './dto'
-import { seedAccounts } from './mock/seed/accounts'
+import { accountFixtures } from './fixtures/accounts'
 import { countNotifications, findOrphans, toNotification } from './notification-api'
 
 describe('field values', () => {
@@ -54,13 +54,12 @@ describe('document conversion', () => {
 
 describe('account conversion', () => {
   it('maps roles to permissions, purge derived from client file creation', () => {
-    const intervenant = toAccount(seedAccounts.find((a) => a.username === 'intervenant')!)
+    const intervenant = toAccount(accountFixtures.find((a) => a.username === 'intervenant')!)
     expect(intervenant.permissions).toEqual(['clientFiles.access', 'clientFiles.purge', 'clientFiles.readContent'])
   })
 
   it('keeps unknown roles and attributes, never sends the stored password', () => {
-    const { password: _password, ...stored } = seedAccounts.find((a) => a.username === 'coordo')!
-    const account = toAccount(stored)
+    const account = toAccount(accountFixtures.find((a) => a.username === 'coordo')!)
     const back = toAccountDto({ ...account, permissions: [...account.permissions, 'clientFiles.access'] })
     expect(back.roles).toEqual(['formsManager', 'statsProducer', 'usersManager', 'canCreateClientFiles', 'legacyRole'])
     expect(back.email).toBe('coordo@example.com')

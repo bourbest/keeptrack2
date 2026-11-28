@@ -264,6 +264,25 @@ describe('client files deletion', () => {
       expect(await clientFiles.countDocuments()).toBe(4)
     })
 
+    it('lists the archived client files as well as the active ones', async () => {
+      const { clientFiles } = app().collections
+      await clientFiles.deleteMany({})
+      const active = testClient('Ancien', 'Actif', { modifiedOn: EIGHT_YEARS_AGO })
+      const archived = testClient('Ancien', 'Archivé', { modifiedOn: EIGHT_YEARS_AGO, isArchived: true })
+      await clientFiles.insertMany([active, archived])
+
+      const candidates = await admin({ method: 'GET', url: '/api/purge-client-files' })
+
+      expect(candidates.statusCode).toBe(200)
+      expect(candidates.json()).toHaveLength(2)
+      expect(candidates.json()).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: active._id.toHexString() }),
+          expect.objectContaining({ id: archived._id.toHexString() }),
+        ]),
+      )
+    })
+
     it('purgeLimit: 7 years before', () => {
       expect(purgeLimit(new Date('2026-11-03T10:00:00.000Z'))).toEqual(new Date('2019-11-03T10:00:00.000Z'))
     })

@@ -1,5 +1,5 @@
 import { toFormTemplate } from '@src/api/form-template-api'
-import { clientFormTemplate } from '@src/api/mock/seed/form-templates'
+import { clientFormTemplate } from '@src/api/fixtures/form-templates'
 import { parseDateOnly } from '@src/types/date-only'
 import { describe, expect, it } from 'vitest'
 import { getAddedFieldsTemplate, getAge, isSystemValueField } from './client-view'
