@@ -115,6 +115,90 @@ describe('report columns', () => {
     expect(cells.slice(1)).toEqual(Array.from({ length: 9 }, () => null))
   })
 
+  describe('odd production data', () => {
+    const oddFields = [
+      node('onlyEn', 'input', { labels: { en: 'Only en' } }),
+      node('onlyFr', 'input', { labels: { fr: 'Seulement fr' } }),
+      node('blankFr', 'input', { labels: { fr: '', en: 'Blank fr' } }),
+      node('badFr', 'input', { labels: { fr: 5, en: 'Bad fr' } }),
+      node('noLabels', 'input', { labels: undefined }),
+      node('odd', 'checkbox-list', {
+        labels: { fr: 'Odd', en: 'Odd' },
+        choices: [
+          { id: 'x' },
+          { id: 'y', labels: { en: 'Why' } },
+          { id: 'z', labels: { fr: 'Zed' } },
+          { labels: labels('Sans id', 'No id') },
+          { id: {}, labels: labels('Objet', 'Object') },
+        ],
+      }),
+      node('kind', 'radio-list', {
+        labels: { fr: 'Genre', en: 'Kind' },
+        choices: [{ labels: labels('Sans id', 'No id') }, { id: 'n', labels: {} }],
+      }),
+      node('place', 'address'),
+    ]
+    const oddColumns = (lang: 'fr' | 'en') => documentColumns(oddFields, (row: Row) => row, { lang })
+
+    it('falls back on the other language, then on the id, then on nothing', () => {
+      expect(oddColumns('fr').map((column) => column.header)).toEqual([
+        'Id document',
+        'Only en',
+        'Seulement fr',
+        'Blank fr',
+        'Bad fr',
+        'noLabels',
+        'Odd - ',
+        'Odd - Why',
+        'Odd - Zed',
+        'Odd - Sans id',
+        'Odd - Objet',
+        'Genre',
+        'place fr - #',
+        'place fr - rue',
+        'place fr - app',
+        'place fr - ville',
+        'place fr - code postal',
+      ])
+      expect(oddColumns('en').map((column) => column.header)).toEqual([
+        'Document id',
+        'Only en',
+        'Seulement fr',
+        'Blank fr',
+        'Bad fr',
+        'noLabels',
+        'Odd - ',
+        'Odd - Why',
+        'Odd - Zed',
+        'Odd - No id',
+        'Odd - Object',
+        'Kind',
+        'place en - #',
+        'place en - street',
+        'place en - apt',
+        'place en - city',
+        'place en - postal code',
+      ])
+    })
+
+    it('matches a choice only on an id stored as a string or a number', () => {
+      const values = { odd: [true, {}, null], kind: undefined, place: null }
+      const cells = oddColumns('fr').map((column) => column.value({ _id: new ObjectId(), values }))
+      expect(cells.slice(1)).toEqual(Array.from({ length: 16 }, () => null))
+      const kindOf = (kind: unknown) => oddColumns('fr')[11].value({ _id: new ObjectId(), values: { kind } })
+      expect(kindOf('n')).toBeNull()
+      expect(kindOf({})).toBeNull()
+    })
+
+    it('lists archived choices only for a checkbox-list', () => {
+      const archived = node('a', 'checkbox-list', { choices: [{ id: '1', isArchived: true }] })
+      const plain = node('b', 'checkbox-list', { choices: [{ id: '1' }, { id: '2' }] })
+      const noChoices = node('c', 'checkbox-list', { choices: undefined })
+      const radio = node('d', 'radio-list', { choices: [{ id: '1', isArchived: true }] })
+      expect(nodesWithArchivedChoices([plain, radio, noChoices, archived])).toEqual([archived])
+    })
+  })
+
   it('adds the client id and the date the consent last changed', () => {
     const changedOn = new Date('2024-03-01T10:00:00.000Z')
     const client = {
