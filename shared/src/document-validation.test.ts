@@ -96,4 +96,9 @@ describe('validation of document values', () => {
       'fields.c8': 'commonErrors.notEnoughRows',
     })
   })
+
+  it('names the violated schema in the error message', () => {
+    expect(() => validateValues(template, { ...validValues, c5: '' })).toThrow('Document does not respect Form Schema')
+    expect(() => validateTemplate({ ...template, name: '' })).toThrow('Given entity does not respect Schema')
+  })
 })

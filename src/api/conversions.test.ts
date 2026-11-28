@@ -66,6 +66,34 @@ describe('account conversion', () => {
     expect(back).not.toHaveProperty('#otherRoles')
     expect(toAccountDto(account, 'secret')).toMatchObject({ password: 'secret', confirmPassword: 'secret' })
   })
+
+  it('keeps only unknown attributes in the passthrough', () => {
+    expect(toAccount(accountFixtures.find((a) => a.username === 'intervenant')!).passthrough).toEqual({})
+    expect(toAccount(accountFixtures.find((a) => a.username === 'coordo')!).passthrough).toEqual({
+      email: 'coordo@example.com',
+      '#otherRoles': ['legacyRole'],
+    })
+  })
+
+  it('writes back exactly the wire shape it read', () => {
+    for (const fixture of accountFixtures) expect(toAccountDto(toAccount(fixture))).toEqual(fixture)
+  })
+
+  it('round-trips an archived account without organism role', () => {
+    const archived = { ...accountFixtures[0], organismRole: null, isArchived: true }
+    expect(toAccount(archived)).toMatchObject({ organismRole: null, isArchived: true })
+    expect(toAccountDto(toAccount(archived))).toEqual(archived)
+    const { organismRole: _role, isArchived: _archived, ...legacy } = accountFixtures[0]
+    expect(toAccount(legacy as typeof archived)).toMatchObject({ organismRole: null, isArchived: false })
+  })
+
+  it('sends no id or dates for an unsaved account', () => {
+    const { id: _id, createdOn: _created, modifiedOn: _modified, passthrough, ...rest } = toAccount(accountFixtures[0])
+    const dto = toAccountDto({ ...rest, passthrough })
+    expect(Object.keys(dto).sort()).toEqual(
+      ['firstName', 'isArchived', 'lastName', 'organismRole', 'roles', 'username'].sort(),
+    )
+  })
 })
 
 describe('notifications', () => {
