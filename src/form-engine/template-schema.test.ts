@@ -86,6 +86,13 @@ describe('getDefaultValues', () => {
     })
   })
 
+  it('keeps a stored value that is not a record where the default is one', () => {
+    expect(getDefaultValues(meeting, { c18: 'Rue X', c19: { L1: 'x' } })).toMatchObject({
+      c18: 'Rue X',
+      c19: { L1: 'x', L2: { col1: '' } },
+    })
+  })
+
   it('does not touch the given values', () => {
     const values: FieldValues = { c18: { city: 'Québec' } }
     getDefaultValues(meeting, values)
@@ -142,6 +149,7 @@ describe('getTemplateSchema', () => {
     expect(errorsOf(meeting, { ...validMeeting(), c6: null })).toEqual({})
     expect(errorsOf(meeting, { ...validMeeting(), c6: '2020-01-01' })).toEqual({})
     expect(errorsOf(meeting, { ...validMeeting(), c6: '2019-12-31' })).toEqual({ 'values.c6': 'validation.dateMin' })
+    expect(errorsOf(meeting, { ...validMeeting(), c6: '2030-12-31' })).toEqual({})
     expect(errorsOf(meeting, { ...validMeeting(), c6: '2031-01-01' })).toEqual({ 'values.c6': 'validation.dateMax' })
     expect(errorsOf(meeting, { ...validMeeting(), c6: '2025-02-30' })).toEqual({ 'values.c6': 'validation.invalid' })
   })
@@ -174,7 +182,7 @@ describe('getTemplateSchema', () => {
       errorsOf(meeting, { ...validMeeting(), c18: { ...emptyAddress, postalCode } })['values.c18.postalCode']
     for (const postalCode of ['G1A 1A1', 'g1a1a1', 'H2Z 1W9', ''])
       expect(postalCodeError(postalCode), postalCode).toBeUndefined()
-    for (const postalCode of ['G1A-1A1', '12345', 'G2I 6Z2', 'W1A 1A1', 'D1A 1A1'])
+    for (const postalCode of ['G1A-1A1', '12345', 'G2I 6Z2', 'W1A 1A1', 'D1A 1A1', 'XG1A 1A1', 'G1A 1A1X'])
       expect(postalCodeError(postalCode), postalCode).toBe('validation.postalCode')
   })
 

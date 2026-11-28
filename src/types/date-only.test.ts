@@ -14,6 +14,13 @@ describe('DateOnly', () => {
     expect(isDateOnly('2024-02-29')).toBe(true)
     expect(isDateOnly('2025-02-29')).toBe(false)
     expect(isDateOnly('2024-2-1')).toBe(false)
+    expect(isDateOnly('x2024-02-01')).toBe(false)
+    expect(isDateOnly('2024-13-01')).toBe(false)
+    expect(isDateOnly('2024-00-10')).toBe(false)
+    expect(isDateOnly('2024-01-00')).toBe(false)
+    expect(isDateOnly('2024-04-31')).toBe(false)
+    // Date.UTC maps the years 0-99 to 19xx.
+    expect(isDateOnly('0050-01-01')).toBe(false)
     expect(isDateOnly('2024-02-01T00:00:00.000Z')).toBe(false)
     expect(() => parseDateOnly('nope')).toThrow(new RangeError("Not a 'YYYY-MM-DD' day: nope"))
   })

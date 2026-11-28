@@ -1,7 +1,7 @@
 import { toFormTemplate } from '@src/api/form-template-api'
 import { clientFormTemplate, meetingTemplate } from '@src/api/fixtures/form-templates'
 import type { Choice, FormGrid } from '@src/types/form-template'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   addGrid,
   applyDrop,
@@ -42,6 +42,20 @@ const layout = (grids: FormGrid[]) => grids.map((grid) => `${grid.id}:${grid.fie
 const choice = (id: string): Choice => ({ id, labels: { fr: id, en: id }, isArchived: false, isSystem: false })
 
 describe('ids', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('draws again when the id is taken by a section or a field', () => {
+    const grids = sample()
+    grids[0].id = 'c00000000'
+    grids[1].fields[0].id = 'c11111111'
+    const fill = (byte: number) => ((array: Uint8Array) => array.fill(byte)) as never
+    vi.spyOn(crypto, 'getRandomValues')
+      .mockImplementationOnce(fill(0))
+      .mockImplementationOnce(fill(1))
+      .mockImplementationOnce(fill(2))
+    expect(newNodeId(grids)).toBe('c22222222')
+  })
+
   it('draws unique random node ids without dots', () => {
     const grids = sample()
     const ids = new Set(Array.from({ length: 200 }, () => newNodeId(grids)))
@@ -62,6 +76,9 @@ describe('ids', () => {
     expect(nextChoiceId([choice('1'), choice('7'), choice('3')])).toBe('8')
     // Ids without a number (the client file's `M` / `F`) count as 0.
     expect(nextChoiceId([choice('M'), choice('F')])).toBe('1')
+    // Only the digits at the end count, all of them.
+    expect(nextChoiceId([choice('1b')])).toBe('1')
+    expect(nextChoiceId([choice('12')])).toBe('13')
     expect(nextColumnId([])).toBe('c1')
     expect(nextColumnId([{ id: 'c1', label: '', width: null, isArchived: false }])).toBe('c2')
     expect(nextColumnId([{ id: 'col3', label: '', width: null, isArchived: false }])).toBe('c4')
@@ -200,6 +217,10 @@ describe('field operations', () => {
     expect(layout(moveField(grids, system.id, other.id, 0))).toEqual(layout(grids))
   })
 
+  it('leaves the fields in place when the target section is unknown', () => {
+    expect(layout(moveField(sample(), 'a', 'nope', 0))).toEqual(layout(sample()))
+  })
+
   it('removes a field', () => {
     expect(layout(removeField(sample(), 'b'))).toEqual(['g1:ac', 'g2:d'])
   })
@@ -209,6 +230,7 @@ describe('field operations', () => {
     expect(selectionAfterRemoval(sample(), 'c')).toBe('b')
     expect(selectionAfterRemoval(sample(), 'd')).toBe('g2')
     expect(selectionAfterRemoval(sample(), 'g1')).toBeUndefined()
+    expect(selectionAfterRemoval(sample(), 'nope')).toBeUndefined()
   })
 })
 
@@ -221,6 +243,8 @@ describe('section operations', () => {
 
   it('removes a section with its content, unless it holds a system field', () => {
     expect(layout(removeGrid(sample(), 'g1'))).toEqual(['g2:d'])
+    expect(layout(removeGrid(sample(), 'g2'))).toEqual(['g1:abc'])
+    expect(layout(removeGrid(sample(), 'nope'))).toEqual(['g1:abc', 'g2:d'])
     const systemGrid = client.grids.find((grid) => grid.fields.some((field) => field.isSystem))!
     expect(canRemoveGrid(systemGrid)).toBe(false)
     expect(removeGrid(client.grids, systemGrid.id)).toHaveLength(client.grids.length)
@@ -229,6 +253,7 @@ describe('section operations', () => {
   it('moves a section', () => {
     expect(layout(moveGrid(sample(), 'g1', 1))).toEqual(['g2:d', 'g1:abc'])
     expect(layout(moveGrid(sample(), 'g2', 0))).toEqual(['g2:d', 'g1:abc'])
+    expect(layout(moveGrid(sample(), 'nope', 0))).toEqual(['g1:abc', 'g2:d'])
   })
 })
 
@@ -308,6 +333,8 @@ describe('applyDrop', () => {
       drop({ kind: 'section', gridId: 'g1' }, { kind: 'field', fieldId: 'd', gridId: 'g2' }, 'top'),
     ).toBeUndefined()
     expect(drop({ kind: 'section', gridId: 'g1' }, { kind: 'section', gridId: 'g1' }, 'bottom')).toBeUndefined()
+    expect(drop({ kind: 'palette', controlType: 'date' }, { kind: 'section', gridId: 'nope' })).toBeUndefined()
+    expect(drop({ kind: 'field', fieldId: 'a' }, { kind: 'section', gridId: 'nope' })).toBeUndefined()
     const system = client.grids.flatMap((grid) => grid.fields).find((field) => field.isSystem)!
     const target = { kind: 'section' as const, gridId: client.grids[0].id }
     expect(drop({ kind: 'field', fieldId: system.id }, target, null, client.grids)).toBeUndefined()
