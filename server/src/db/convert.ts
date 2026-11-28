@@ -30,7 +30,7 @@ export const toDate = (value: unknown): Date => {
 /** Route schema of an id: validated as a string, handed to the handler as an `ObjectId`. */
 export const zObjectId = z
   .string()
-  .regex(OBJECT_ID, 'objectId')
+  .refine(isObjectIdString, 'objectId')
   .transform((id) => new ObjectId(id))
 
 /**

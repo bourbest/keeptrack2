@@ -74,7 +74,7 @@ const sameId = (a: unknown, b: unknown) => idText(a) !== null && idText(a) === i
 /** A stored value as a cell: ids as hex, an invalid date or number empty, anything else as text. */
 export const toCell = (value: unknown): Cell => {
   if (value === null || value === undefined) return null
-  if (typeof value === 'string') return value.length > MAX_CELL_LENGTH ? value.slice(0, MAX_CELL_LENGTH) : value
+  if (typeof value === 'string') return value.slice(0, MAX_CELL_LENGTH)
   if (typeof value === 'number') return Number.isFinite(value) ? value : null
   if (typeof value === 'boolean') return value
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value
@@ -108,10 +108,7 @@ const nodeColumns = <Row>(
 ): Column<Row>[] => {
   const label = labelOf(node.labels as Labels, lang, node.id)
   const read = (row: Row) => {
-    const values = source(row)
-    return typeof values === 'object' && values !== null
-      ? getPath(values as Record<string, unknown>, node.id)
-      : undefined
+    return getPath(source(row) as Record<string, unknown>, node.id)
   }
   switch (node.controlType) {
     case 'checkbox-list':

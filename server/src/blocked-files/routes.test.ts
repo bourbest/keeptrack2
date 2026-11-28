@@ -167,6 +167,10 @@ describe('blocked files', () => {
     it('400 without a valid clientId', async () => {
       const response = await admin({ method: 'POST', url: url(accounts.saisie._id), payload: { clientId: 'x' } })
       expect(response.statusCode).toBe(400)
+      expect(response.json()).toEqual({
+        message: 'Given entity does not respect Schema',
+        errors: { clientId: 'objectId' },
+      })
     })
   })
 

@@ -47,7 +47,7 @@ export const toNullableDate = (iso: string | null | undefined): Date | null => (
 
 /** A stored day (any ISO timestamp or `'YYYY-MM-DD'`) as `DateOnly`; null when absent or unreadable. */
 export const toNullableDateOnly = (value: unknown): DateOnly | null => {
-  if (typeof value !== 'string' || value.length < 10) return null
+  if (typeof value !== 'string') return null
   const day = value.slice(0, 10)
   return isDateOnly(day) ? day : null
 }
@@ -61,7 +61,7 @@ export const toNullableNumber = (value: unknown): number | null => {
 }
 
 // What `JSON.stringify` makes of a stored `Date`.
-const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
 
 /**
  * Field values as read: the server stores date fields as timestamps, read back as their UTC day. Without the template:

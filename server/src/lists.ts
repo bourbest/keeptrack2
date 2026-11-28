@@ -82,7 +82,7 @@ const HIGHEST = String.fromCodePoint(0xff_ff)
  * collation's highest character) instead of the old last character + 1 (a search ending with `z` found nothing).
  */
 export const startsWith = (field: string, text: string | undefined): Record<string, unknown> => {
-  const start = text?.trim().toLowerCase()
+  const start = text?.trim()
   if (!start) return {}
   return { $and: [{ [field]: { $gte: start } }, { [field]: { $lt: `${start}${HIGHEST}` } }] }
 }

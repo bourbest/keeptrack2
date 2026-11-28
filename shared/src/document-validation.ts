@@ -115,13 +115,14 @@ const nodeErrors = (node: StoredNode): string | null => {
     return 'labels.required'
   }
   if (CHOICE_TYPES.has(node.controlType)) {
-    const choices = (node.choices ?? []) as { id: string; labels?: { fr?: string; en?: string } }[]
-    if (choices.length < 2) return 'commonErrors.notEnoughRows'
-    if (choices.some((c) => !c.labels?.fr || !c.labels.en)) return 'choices.labels.required'
-    const unique = (values: unknown[]) => new Set(values).size === values.length
-    if (!unique(choices.map((c) => c.labels?.fr?.trim()))) return 'formTemplates.duplicateFrenchLabel'
-    if (!unique(choices.map((c) => c.labels?.en?.trim()))) return 'formTemplates.duplicateEnglishLabel'
-    if (!unique(choices.map((c) => String(c.id).trim()))) return 'formTemplates.duplicateValue'
+    const stored = (node.choices ?? []) as { id: string; labels?: { fr?: string; en?: string } }[]
+    if (stored.length < 2) return 'commonErrors.notEnoughRows'
+    if (stored.some((c) => !c.labels?.fr || !c.labels.en)) return 'choices.labels.required'
+    const choices = stored.map((c) => ({ id: String(c.id).trim(), fr: c.labels!.fr!.trim(), en: c.labels!.en!.trim() }))
+    const unique = (values: string[]) => new Set(values).size === values.length
+    if (!unique(choices.map((c) => c.fr))) return 'formTemplates.duplicateFrenchLabel'
+    if (!unique(choices.map((c) => c.en))) return 'formTemplates.duplicateEnglishLabel'
+    if (!unique(choices.map((c) => c.id))) return 'formTemplates.duplicateValue'
   }
   const between = (value: unknown, min: number, max: number) => {
     const number = toNumber(value)

@@ -2,7 +2,7 @@ import fastifyCookie from '@fastify/cookie'
 import fastifyHelmet from '@fastify/helmet'
 import fastifyRateLimit from '@fastify/rate-limit'
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest, LogController } from 'fastify'
-import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod'
+import { validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod'
 import { apiRoutes } from './api'
 import { createSessions } from './auth/session'
 import type { Config } from './config'
@@ -30,7 +30,7 @@ const redirectToHttps = (app: FastifyInstance) => {
  * is the next one. Never `true` (the leftmost entry, written by the client: the sign-in's rate limit would be
  * bypassed), and not Fastify's number, which since 5.12 trusts nothing. Assumes only the proxy reaches the server.
  */
-const trustedHops = (hops: number) => (hops > 0 ? (_address: string, hop: number) => hop < hops : false)
+const trustedHops = (hops: number) => (_address: string, hop: number) => hop < hops
 
 /** One log line per request, when it completes (Fastify logs two by default). */
 class RequestLog extends LogController {
@@ -59,7 +59,6 @@ export const buildApp = (config: Config) => {
   }).withTypeProvider<ZodTypeProvider>()
 
   app.setValidatorCompiler(validatorCompiler)
-  app.setSerializerCompiler(serializerCompiler)
   app.setErrorHandler(errorHandler)
   if (config.httpsOnly) redirectToHttps(app)
 

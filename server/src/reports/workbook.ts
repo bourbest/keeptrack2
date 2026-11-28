@@ -59,7 +59,6 @@ export const sendWorkbook = async <Row>(reply: FastifyReply, { filename, sheetNa
       // The cursor is closed whatever ends the loop: the last row, a client gone, a row that fails to write.
       await iterator.return?.()
     }
-    sheet.commit()
     await workbook.commit()
   }
   write().catch((error: unknown) => {

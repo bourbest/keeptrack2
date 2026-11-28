@@ -52,7 +52,7 @@ const SERVER_COMPUTED_KEYS = ['clientType', 'fullName']
 
 const EMPTY_ADDRESS: AddressValue = { civicNumber: '', streetName: '', app: '', city: '', postalCode: '' }
 
-const SYSTEM_DEFAULTS: ClientSystemValues = {
+export const SYSTEM_DEFAULTS: ClientSystemValues = {
   firstName: '',
   lastName: '',
   gender: '',

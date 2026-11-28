@@ -35,7 +35,6 @@ const DUPLICATE_KEY = 11000
 const VALIDATION_MESSAGES: Record<string, string> = {
   body: 'Given entity does not respect Schema',
   querystring: 'Invalid filters parameters',
-  headers: 'Invalid headers',
 }
 
 /** Duplicate key on a unique index (`MongoServerError` 11000). */
