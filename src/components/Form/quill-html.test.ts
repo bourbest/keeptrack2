@@ -88,6 +88,19 @@ describe('Quill 1 HTML in Tiptap', () => {
     expect(outline(quillFixtures[1].html)).toEqual(['1:LI:Un', '2:LI:Un.a', '3:LI:Un.a.i', '2:LI:Un.b', '1:LI:Deux'])
   })
 
+  // Read-only views render `fromQuillHtml` raw: no indent class may be left on the nested items.
+  it('removes the indent classes, and the emptied class attribute, from the nested items', () => {
+    expect(fromQuillHtml(quillFixtures[1].html)).toBe(
+      '<ul><li>Un<ul><li>Un.a<ul><li>Un.a.i</li></ul></li><li>Un.b</li></ul></li><li>Deux</li></ul>',
+    )
+  })
+
+  it('keeps the other classes of an indented item', () => {
+    expect(fromQuillHtml('<ul><li>Un</li><li class="ql-indent-1 other">Un.a</li></ul>')).toBe(
+      '<ul><li>Un<ul><li class="other">Un.a</li></ul></li></ul>',
+    )
+  })
+
   it('leaves HTML without Quill indents untouched', () => {
     expect(fromQuillHtml(quillFixtures[0].html)).toBe(quillFixtures[0].html)
   })
