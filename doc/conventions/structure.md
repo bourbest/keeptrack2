@@ -54,6 +54,7 @@ Enforced by `import-js/no-restricted-paths` (eslint-plugin-import-x run by oxlin
 | `shared/`                                                             | `src/`, `server/` (a leaf)                                                        |
 | `src/`                                                                | `server/` (HTTP only)                                                             |
 | `server/`                                                             | `src/` (move pure code to `shared/`)                                              |
+| `server/src/` but `testing/` and `*.test.ts`                          | `server/src/testing/` (test infrastructure, seed: kept out of the bundle)         |
 | `src/`, `shared/`, `server/`                                          | `tests/`                                                                          |
 
 A lint error on these rules means the code is in the wrong place: move it, never disable the rule.

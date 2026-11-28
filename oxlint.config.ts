@@ -50,6 +50,12 @@ const boundaryZones = [
     from: 'src/**',
     message: 'The server keeps its own contract (zod schemas): move pure code to shared/.',
   },
+  // The server's test infrastructure and seed (faker) stay out of its bundle: only tests and scripts import them.
+  ...['server/src/!(testing)/**/!(*.test).ts', 'server/src/!(*.test).ts'].map((target) => ({
+    target,
+    from: 'server/src/testing/**',
+    message: 'Production server code never imports src/testing/ (test infrastructure, seed).',
+  })),
   // tests/e2e/ may import server/ (each worker starts a server and loads the seed into its database).
   ...['src', 'shared', 'server'].map((target) => ({ target, from: 'tests/**', message: 'Code never imports tests/.' })),
 ]

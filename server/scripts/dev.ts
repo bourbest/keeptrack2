@@ -33,8 +33,10 @@ const client = new MongoClient(env.MONGO_URL)
 try {
   const db = client.db(env.MONGO_DB)
   const applied = await runInitDb(db, (line) => void process.stdout.write(`initdb: ${line}\n`))
-  // Revision 1 (createdb) applied now: a new database.
-  if (applied.includes(1)) {
+  // Revision 1 (createdb) applied now: a new database. Only the dev mongod's: a MONGO_URL from the shell is left as is.
+  if (applied.includes(1) && env.MONGO_URL !== mongod.getUri()) {
+    process.stdout.write(`seed skipped: MONGO_URL is not the dev mongod (${mongod.getUri()})\n`)
+  } else if (applied.includes(1)) {
     await seedDevDb(db)
     process.stdout.write('seed loaded\n')
   }

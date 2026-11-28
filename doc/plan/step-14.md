@@ -43,3 +43,4 @@ Vérifications : `pnpm install`, `check`, `lint`, `test` (front 163, `shared/` 4
 ## Journal
 
 - 2026-11-28 : implémentation en un commit ; seed comparé à l'ancienne conversion avant suppression (identique) ; E2E 236 verts au premier lancement complet contre le seul serveur, aucune spec alignée au-delà des branches de mode (noms `.xlsx`, `lireTableur`, commentaires de chemins du seed).
+- 2026-11-28 : revue : lockfile dédupliqué (`msw` plus résolu, une seule variante de `vitest` ; restent les trois lignes où `@vitest/mocker` déclare son pair optionnel) ; `dev.ts` ne seede que le `mongod` de dev ; `dev-reset.ts` refuse un `mongod` d'un autre dossier (sortie 1) ; zone de lint : le code de prod du serveur n'importe pas `src/testing/` ; Ctrl+C de `pnpm dev` documenté (README).
