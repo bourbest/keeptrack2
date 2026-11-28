@@ -3,7 +3,7 @@ import type { Notification } from '@src/types/notification'
 import { describe, expect, it } from 'vitest'
 import { toAccount, toAccountDto } from './account-api'
 import { toClientDocument, toClientDocumentDto } from './document-api'
-import { fromDtoValues } from './dto'
+import { fromDtoValues, toNullableDateOnly, toNullableNumber } from './dto'
 import { accountFixtures } from './fixtures/accounts'
 import { countNotifications, findOrphans, toNotification } from './notification-api'
 
@@ -25,6 +25,49 @@ describe('field values', () => {
       list: ['1', '2'],
       phone: { value: '418-555-0000', messageOption: '2' },
     })
+  })
+
+  it('leaves a string that only contains a timestamp, reads a nested one', () => {
+    expect(
+      fromDtoValues({
+        prefixed: 'le 2024-03-01T00:00:00.000Z',
+        suffixed: '2024-03-01T00:00:00.000Z (corrigé)',
+        nested: { date: '2024-03-01T00:00:00.000Z', list: ['2024-03-01T00:00:00.000Z'], none: null },
+      }),
+    ).toEqual({
+      prefixed: 'le 2024-03-01T00:00:00.000Z',
+      suffixed: '2024-03-01T00:00:00.000Z (corrigé)',
+      nested: { date: '2024-03-01', list: ['2024-03-01T00:00:00.000Z'], none: null },
+    })
+  })
+
+  it.each([
+    [600, 600],
+    ['600', 600],
+    [' 12.5 ', 12.5],
+    ['', null],
+    ['   ', null],
+    ['abc', null],
+    [Number.NaN, null],
+    [Infinity, null],
+    [null, null],
+    [undefined, null],
+    [true, null],
+  ])('reads the number %j as %j', (value, expected) => {
+    expect(toNullableNumber(value)).toBe(expected)
+  })
+
+  it.each([
+    ['2024-03-01', '2024-03-01'],
+    ['2024-03-01T16:00:00.000Z', '2024-03-01'],
+    ['2024-13-01', null],
+    ['2025-02-29', null],
+    ['2024-3-1', null],
+    ['', null],
+    [20240301, null],
+    [null, null],
+  ])('reads the stored day %j as %j', (value, expected) => {
+    expect(toNullableDateOnly(value)).toBe(expected)
   })
 })
 
@@ -75,6 +118,12 @@ describe('account conversion', () => {
     expect(back.roles).toEqual(['formsManager', 'statsProducer', 'usersManager', 'canCreateClientFiles', 'legacyRole'])
     expect(back.email).toBe('coordo@example.com')
     expect(back).not.toHaveProperty('#otherRoles')
+    // A known role goes with its permission; only the unknown ones are kept as they were.
+    const revoked = toAccountDto({
+      ...account,
+      permissions: account.permissions.filter((p) => p !== 'accounts.manage'),
+    })
+    expect(revoked.roles).toEqual(['formsManager', 'statsProducer', 'legacyRole'])
     expect(toAccountDto(account, 'secret')).toMatchObject({ password: 'secret', confirmPassword: 'secret' })
   })
 

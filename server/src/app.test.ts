@@ -215,6 +215,13 @@ describe('STATIC_DIR', () => {
     },
   )
 
+  it('answers a HEAD like a GET: the page for a client route, a 404 for the rest', async () => {
+    const page = await app().inject({ method: 'HEAD', url: '/clients/5bf88f6c0eb2621ae8703175' })
+    expect(page.statusCode).toBe(200)
+    expect(page.headers['content-type']).toContain('text/html')
+    expect((await app().inject({ method: 'HEAD', url: '/api/unknown' })).statusCode).toBe(404)
+  })
+
   it.each([
     ['GET', '/api/unknown'],
     ['GET', '/api'],

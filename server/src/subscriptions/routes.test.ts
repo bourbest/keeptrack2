@@ -34,11 +34,13 @@ describe('client feed subscriptions', () => {
   const camille = testClient('Camille', 'Tremblay')
   const leo = testClient('Léo', 'Gagnon')
   const blocked = testClient('Bloqué', 'Pour-Intervenant')
+  const former = testClient('Ancien', 'Suivi')
   const subscriptions = {
     adminCamille: subscription(accounts.admin._id, camille._id),
     adminLeo: subscription(accounts.admin._id, leo._id),
     intervenantCamille: subscription(accounts.intervenant._id, camille._id),
     intervenantBlocked: subscription(accounts.intervenant._id, blocked._id),
+    adminFormer: { ...subscription(accounts.admin._id, former._id), isArchived: true },
   }
   let admin: Inject
   let intervenant: Inject
@@ -49,7 +51,7 @@ describe('client feed subscriptions', () => {
   beforeAll(async () => {
     const { userAccounts, clientFiles, clientFeedSubscriptions, blockedFiles } = app().collections
     await userAccounts.insertMany(Object.values(accounts))
-    await clientFiles.insertMany([camille, leo, blocked])
+    await clientFiles.insertMany([camille, leo, blocked, former])
     await clientFeedSubscriptions.insertMany(Object.values(subscriptions))
     // The real index (initdb): a concurrent duplicate is refused by Mongo.
     await clientFeedSubscriptions.createIndex({ userId: 1, clientId: 1 }, { unique: true })
@@ -88,6 +90,14 @@ describe('client feed subscriptions', () => {
             modifiedOn: T0.toISOString(),
           },
         ],
+      })
+    })
+
+    it('only the archived ones with isArchived=true', async () => {
+      const archived = await admin({ method: 'GET', url: `${URL}?isArchived=true` })
+      expect(archived.json()).toMatchObject({
+        totalCount: 1,
+        entities: [{ id: subscriptions.adminFormer._id.toHexString(), isArchived: true }],
       })
     })
 
@@ -145,6 +155,14 @@ describe('client feed subscriptions', () => {
       const raced = await post(admin, camille._id)
       check.mockRestore()
       expect(raced.json()).toEqual({ message: 'Already subscribed', code: 'duplicateKey' })
+      // Any other write error is not "already subscribed".
+      const { clientFeedSubscriptions } = app().collections
+      const check2 = vi.spyOn(clientFeedSubscriptions, 'findOne').mockResolvedValueOnce(null)
+      const insert = vi.spyOn(clientFeedSubscriptions, 'insertOne').mockRejectedValueOnce(new Error('disk full'))
+      const failed = await post(admin, camille._id)
+      check2.mockRestore()
+      insert.mockRestore()
+      expect(failed.statusCode).toBe(500)
       expect((await post(admin, new ObjectId())).json()).toEqual({ message: 'Client does not exist' })
       expect((await post(intervenant, blocked._id)).statusCode).toBe(403)
       expect((await post(admin, leo._id, 'never')).statusCode).toBe(400)

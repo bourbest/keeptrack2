@@ -34,9 +34,9 @@ const MIME_TYPE = /^[\w!#$&^.+-]+\/[\w!#$&^.+-]+$/
 const MAX_MIME_TYPE_LENGTH = 127
 const UNKNOWN_TYPE = 'application/octet-stream'
 
-const mimeTypeOf = (declared: string | undefined) => {
-  const type = declared?.split(';', 1)[0].trim().toLowerCase()
-  const valid = type && type !== UNKNOWN_TYPE && type.length <= MAX_MIME_TYPE_LENGTH && MIME_TYPE.test(type)
+// busboy hands the type over lowercased, parameters and spaces dropped.
+const mimeTypeOf = (type: string) => {
+  const valid = type !== UNKNOWN_TYPE && type.length <= MAX_MIME_TYPE_LENGTH && MIME_TYPE.test(type)
   return valid ? type : undefined
 }
 
@@ -124,7 +124,7 @@ export const uploadedFileRoutes =
         request.log.warn({ fileId: file._id, uri: file.uri }, 'uploaded file outside UPLOAD_ROOT: content refused')
         throw badRequest('Invalid file uri')
       }
-      const part = request.isMultipart() ? await request.file({ throwFileSizeLimit: false }) : undefined
+      const part = request.isMultipart() ? await request.file() : undefined
       // The mock's `file` part (what the frontend sends); another one is drained, so the request is read to its end.
       if (part?.fieldname !== 'file') {
         part?.file.resume()

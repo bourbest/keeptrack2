@@ -70,6 +70,18 @@ describe('client conversion', () => {
     expect(client.values.address).toEqual({ civicNumber: '', streetName: '', app: '', city: 'Lévis', postalCode: '' })
   })
 
+  it('completes a partial phone number, keeping the given parts', () => {
+    const client = toClient({
+      id: 'x',
+      createdOn: '2020-01-01T00:00:00.000Z',
+      modifiedOn: '2020-01-01T00:00:00.000Z',
+      mainPhoneNumber: { messageOption: '1' },
+      alternatePhoneNumber: { value: '418-555-0100' },
+    })
+    expect(client.values.mainPhoneNumber).toEqual({ value: '', messageOption: '1' })
+    expect(client.values.alternatePhoneNumber).toEqual({ value: '418-555-0100', messageOption: '' })
+  })
+
   it('keeps the metadata out of the values', () => {
     const client = toClient({
       id: 'x',

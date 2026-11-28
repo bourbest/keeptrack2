@@ -320,6 +320,25 @@ describe('uploaded files', () => {
       )
     })
 
+    it.each([
+      ['Application/PDF', 'application/pdf'],
+      ['text/plain ; charset=utf-8', 'text/plain'],
+      ['image/svg+xml', 'image/svg+xml'],
+      [`text/${'x'.repeat(122)}`, `text/${'x'.repeat(122)}`],
+      [`text/${'x'.repeat(123)}`, undefined],
+      ['plain', undefined],
+      ['text/', undefined],
+      ['a b/c', undefined],
+      ['text/pl ain', undefined],
+      ['text/plain/extra', undefined],
+    ])('records the declared type %j as %j', async (declared, recorded) => {
+      const file = testFile(leo._id, accounts.admin._id, 'type.bin')
+      await app().collections.uploadedFiles.insertOne(file)
+      const response = await upload(admin, file, multipart('x', 'type.bin', declared))
+      expect(response.statusCode).toBe(200)
+      expect((await app().collections.uploadedFiles.findOne({ _id: file._id }))?.mimeType).toBe(recorded)
+    })
+
     it('413 past MAX_UPLOAD_MB: nothing kept, the previous content stays', async () => {
       const file = testFile(leo._id, accounts.admin._id, 'gros.bin')
       await app().collections.uploadedFiles.insertOne(file)
