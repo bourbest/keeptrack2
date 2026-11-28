@@ -205,7 +205,7 @@ describe('STATIC_DIR', () => {
     expect(response.headers['cache-control']).toBe('public, max-age=31536000, immutable')
   })
 
-  it.each(['/', '/clients/5bf88f6c0eb2621ae8703175', '/login?ret=%2Fclients'])(
+  it.each(['/', '/clients/5bf88f6c0eb2621ae8703175', '/login?ret=%2Fclients', '/reports.v2/2024'])(
     'falls back to index.html for %s',
     async (url) => {
       const response = await app().inject({ method: 'GET', url })

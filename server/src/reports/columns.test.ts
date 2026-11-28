@@ -190,6 +190,11 @@ describe('report columns', () => {
       expect(kindOf({})).toBeNull()
     })
 
+    it('leaves a rich text stored as an array empty', () => {
+      const [, notes] = documentColumns([node('notes', 'rich-text')], (row: Row) => row, { lang: 'fr' })
+      expect(notes.value({ _id: new ObjectId(), values: { notes: ['<p>Un</p>'] } })).toBeNull()
+    })
+
     it('lists archived choices only for a checkbox-list', () => {
       const archived = node('a', 'checkbox-list', { choices: [{ id: '1', isArchived: true }] })
       const plain = node('b', 'checkbox-list', { choices: [{ id: '1' }, { id: '2' }] })
@@ -245,6 +250,11 @@ describe('htmlToText', () => {
     expect(htmlToText('<ol><li><p>a</p><ol><li>b</li></ol></li></ol>')).toBe('1. a\n    1. b')
     expect(htmlToText('<p><br></p>')).toBe('')
   })
+
+  it('does not wrap long lines', () => {
+    const line = Array.from({ length: 40 }, (_, index) => `mot${index}`).join(' ')
+    expect(htmlToText(`<p>${line}</p>`)).toBe(line)
+  })
 })
 
 describe('sheetName', () => {
@@ -254,5 +264,9 @@ describe('sheetName', () => {
       'Un modèle au nom beaucoup trop',
     )
     expect(sheetName('*?', 'rapport')).toBe('rapport')
+    expect(sheetName("  ''x''  ", 'rapport')).toBe('x')
+    expect(sheetName("x'y", 'rapport')).toBe("x'y")
+    expect(sheetName("' x '", 'rapport')).toBe('x')
+    expect(sheetName(" 'x' ", 'rapport')).toBe('x')
   })
 })

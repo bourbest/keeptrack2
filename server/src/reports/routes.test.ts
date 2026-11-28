@@ -94,6 +94,9 @@ const meeting: FormTemplateDoc = {
 
 const registration = testRegistrationForm()
 
+// A template whose name is only characters a sheet name forbids.
+const unnamed: FormTemplateDoc = { ...registration, _id: new ObjectId(), name: '*?' }
+
 const accounts = testAccounts()
 const camille = testClient('Camille', 'Tremblay', {
   notes: '<p>Aime le <strong>jardin</strong></p>',
@@ -145,7 +148,7 @@ const documents = {
 beforeAll(async () => {
   const { userAccounts, clientFiles, formTemplates, clientDocuments, blockedFiles } = app().collections
   await userAccounts.insertMany(Object.values(accounts))
-  await formTemplates.insertMany([clientForm, meeting, registration])
+  await formTemplates.insertMany([clientForm, meeting, registration, unnamed])
   await clientFiles.insertMany([camille, dominique, archived, blocked])
   await clientDocuments.insertMany(Object.values(documents))
   await blockedFiles.insertMany(
@@ -313,6 +316,28 @@ describe('GET /reports/generate', () => {
     const row = rowOf(rows, documents.complete, CLIENT_HEADERS.length)!
     expect(row).toContain('Home')
     expect(row).toContain('Adult')
+  })
+
+  it('writes headers in French when asked for, and reports a one-day period', async () => {
+    const response = await generate(admin, {
+      formTemplateId: meeting._id,
+      fromDate: '2024-01-01T00:00:00.000Z',
+      toDate: '2024-01-01T00:00:00.000Z',
+      lang: 'fr',
+    })
+    expect(response.statusCode).toBe(200)
+    const { headers, rows } = await readSheet(response.rawPayload)
+    expect(headers[0]).toBe('Id participant')
+    expect(rows.map((row) => row[CLIENT_HEADERS.length])).toEqual([documents.complete._id.toHexString()])
+  })
+
+  it.each([
+    ['fr', 'rapport'],
+    ['en', 'report'],
+  ])('names the sheet of a template without a usable name in %s', async (lang, expected) => {
+    const response = await generate(admin, { formTemplateId: unnamed._id, ...YEAR_2024, lang })
+    expect(response.statusCode).toBe(200)
+    expect((await readSheet(response.rawPayload)).name).toBe(expected)
   })
 
   it('leaves the drafts out on request, and the archived choices no reported value holds', async () => {
