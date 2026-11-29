@@ -118,9 +118,7 @@ export const createSessions = (config: Config) => {
   }
 
   const blockedFilesOf = async (request: FastifyRequest, userId: ObjectId) => {
-    const blocked = await request.server.collections.blockedFiles
-      .find({ userId }, { projection: { clientId: 1 } })
-      .toArray()
+    const blocked = await request.server.collections.blockedFiles.find({ userId }).toArray()
     return blocked.map(({ clientId }) => clientId.toHexString())
   }
 
@@ -143,19 +141,6 @@ export const createSessions = (config: Config) => {
     request.user = userOf(claims)
   }
 
-  /** The verified claims of the request's cookie; null when absent, forged, expired or malformed. */
-  const readToken = async (request: FastifyRequest): Promise<Claims | null> => {
-    const token = request.cookies[SESSION_COOKIE]
-    if (!token) return null
-    try {
-      const { payload } = await jwtVerify(token, key, { algorithms: [ALGORITHM] })
-      const claims = claimsSchema.safeParse(payload)
-      return claims.success ? claims.data : null
-    } catch {
-      return null
-    }
-  }
-
   /**
    * Reads the account again and reissues the token (same sign-in, same end); a missing or archived account, or a
    * password changed since the sign-in, ends the session (401, cookie cleared).
@@ -170,11 +155,15 @@ export const createSessions = (config: Config) => {
     return { account, blockedFiles }
   }
 
-  /** The request's valid claims, or a 401 (cookie cleared). */
-  const requireClaims = async (request: FastifyRequest, reply: FastifyReply) => {
-    const claims = await readToken(request)
-    if (!claims) throw notAuthenticated(reply)
-    return claims
+  /** The verified claims of the request's cookie, or a 401 (cookie cleared) when absent, forged, expired or malformed. */
+  const requireClaims = async (request: FastifyRequest, reply: FastifyReply): Promise<Claims> => {
+    try {
+      // An absent cookie is not a string: `jwtVerify` throws, like for a forged one.
+      const { payload } = await jwtVerify(request.cookies[SESSION_COOKIE]!, key, { algorithms: [ALGORITHM] })
+      return claimsSchema.parse(payload)
+    } catch {
+      throw notAuthenticated(reply)
+    }
   }
 
   return {

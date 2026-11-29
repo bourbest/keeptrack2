@@ -277,6 +277,40 @@ describe('auth', () => {
       expect(cookieOf(response)).toBeUndefined()
     })
 
+    it('rechecks only a token strictly older than RECHECK_MINUTES', async () => {
+      setClock(T0)
+      const user = account('relu-a-la-limite')
+      await app.collections.userAccounts.insertOne(user)
+      const token = await sessionOf(app, user.username)
+      await app.collections.userAccounts.updateOne({ _id: user._id }, { $set: { isArchived: true } })
+
+      setClock(T0.getTime() + 5 * MINUTE)
+      const response = await app.inject(withSession(token, { method: 'GET', url: '/probe/whoami' }))
+
+      expect(response.statusCode).toBe(200)
+      expect(cookieOf(response)).toBeUndefined()
+    })
+
+    it('refuses a token whose subject is not exactly an account id', async () => {
+      const token = await sessionOf(app, 'saisie')
+      const claims = decodeJwt(token)
+      for (const forgedSub of [`x${claims.sub}`, `${claims.sub}x`]) {
+        const forged = await new SignJWT({ ...claims, sub: forgedSub })
+          .setProtectedHeader({ alg: 'HS256' })
+          .sign(new TextEncoder().encode(config.jwtSecret))
+
+        const response = await app.inject(withSession(forged, { method: 'GET', url: '/probe/whoami' }))
+
+        expect(response.statusCode).toBe(401)
+      }
+    })
+
+    it('puts only the blocked files of the signed-in user in the token', async () => {
+      const token = await sessionOf(app, 'saisie')
+
+      expect(decodeJwt(token)).toMatchObject({ blockedFiles: [] })
+    })
+
     it('reads the account again past RECHECK_MINUTES: current rights and blocked files, same session end', async () => {
       setClock(T0)
       const user = account('droits-changes', { roles: ['canInteractWithClient'] })
@@ -596,6 +630,77 @@ describe('sign-in without rate limit', () => {
       })
       expect(response.statusCode).toBe(401)
     }
+  })
+})
+
+describe('session token size', () => {
+  const LIMIT = 3.5 * 1024
+  let app: App
+  const warnings: { line: Record<string, unknown>; message: string }[] = []
+
+  beforeAll(async () => {
+    app = buildApp(testConfig())
+    // Records what the request's logger is given (the level is `silent`: nothing is written).
+    app.addHook('onRequest', (request, _reply, done) => {
+      request.log.warn = ((line: Record<string, unknown>, message: string) => {
+        warnings.push({ line, message })
+      }) as never
+      done()
+    })
+    await app.ready()
+  })
+  afterAll(async () => {
+    await app.db.dropDatabase()
+    await app.close()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const signedUp = async (username: string) => {
+    const user = account(username)
+    await app.collections.userAccounts.insertOne(user)
+    return user
+  }
+
+  /** Signs `user` in with a role as long as needed for a token of exactly `length` characters (fixed clock). */
+  const signInWithTokenOf = async (user: UserAccountDoc, length: number) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(T0)
+    let padding = Math.ceil(((length - 400) * 3) / 4)
+    for (let attempt = 0; attempt < 20; attempt++) {
+      await app.collections.userAccounts.updateOne({ _id: user._id }, { $set: { roles: ['r'.repeat(padding)] } })
+      warnings.length = 0
+      const size = cookieOf(await signIn(app, user.username))!.value.length
+      if (size === length) return
+      padding += length - size
+    }
+    throw new Error(`no token of ${length} characters`)
+  }
+
+  it('logs no warning for a small token', async () => {
+    await signedUp('petit-jeton')
+
+    const response = await signIn(app, 'petit-jeton')
+
+    expect(response.statusCode).toBe(200)
+    expect(warnings).toEqual([])
+  })
+
+  it('logs no warning for a token of 3.5 KB', async () => {
+    await signInWithTokenOf(await signedUp('jeton-a-la-limite'), LIMIT)
+
+    expect(warnings).toEqual([])
+  })
+
+  it('logs a warning for a token over 3.5 KB, with its size and the user', async () => {
+    const user = await signedUp('gros-jeton')
+
+    await signInWithTokenOf(user, LIMIT + 1)
+
+    expect(warnings).toEqual([
+      { line: { bytes: LIMIT + 1, userId: user._id.toHexString() }, message: 'session token larger than 3.5 KB' },
+    ])
   })
 })
 
