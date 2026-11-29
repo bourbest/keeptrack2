@@ -16,6 +16,7 @@
   ],
   "ignorers": ["log"],
   "concurrency": 8,
+  "timeoutMS": 10000,
   "ignorePatterns": [".dev-data", "dist"],
   "coverageAnalysis": "perTest",
   "incremental": true,
