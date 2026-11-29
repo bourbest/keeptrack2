@@ -5,8 +5,9 @@
 // mutant blocks a source of a clean layer (checks/mutation-clean.txt, exit 1) and is a warning elsewhere; every source
 // that does not block is sealed (reports/mutation/seal.json, git-ignored), which the pre-commit hook checks.
 // Inventory (`--inventory [--package web|shared|server]`): every source of the package, reports in
-// <package>/reports/mutation/; seals like the control. `--mutate "<repo path>:<a>-<b>"` reruns lines while fixing: never
-// seals. One Stryker at a time on the machine; tests failing before any mutation: exit 2, nothing sealed.
+// <package>/reports/mutation/; seals like the control. `--mutate "<repo path>[:<a>-<b>]"` reruns a file (sealed) or
+// lines (never sealed) while fixing. One Stryker at a time on the machine; tests failing before any mutation: exit 2,
+// nothing sealed.
 //
 // `--dry` lists the sources to mutate and stops.
 //
@@ -66,14 +67,18 @@ interface Run {
   /** Stryker patterns, package-relative. */
   mutate: string[]
   seal: boolean
+  /** Sources mutated on a line range only (`--mutate <path>:<a>-<b>`): never sealed. */
+  partial?: Set<string>
   inventory?: boolean
 }
 const runs = new Map<Package, Run>()
 if (values.mutate) {
   for (const spec of values.mutate.split(',').map((s) => s.trim())) {
     const pkg = packageOf(spec)
-    const run: Run = runs.get(pkg) ?? { sources: [], mutate: [], seal: false }
-    run.sources.push(spec.replace(/:\d+-\d+$/, ''))
+    const run: Run = runs.get(pkg) ?? { sources: [], mutate: [], seal: true, partial: new Set() }
+    const source = spec.replace(/:\d+-\d+$/, '')
+    if (source !== spec) run.partial?.add(source)
+    run.sources.push(source)
     run.mutate.push(spec.slice(pkg.dir.length))
     runs.set(pkg, run)
   }
@@ -163,7 +168,7 @@ for (const pkg of PACKAGES) {
     if (remaining.length && isClean(source, clean)) blocking.push(...lines)
     else {
       warnings.push(...lines)
-      if (run.seal) {
+      if (run.seal && !run.partial?.has(source)) {
         const tests = testFilesOf(mutants, testFileById)
         seals[source] = {
           source: hash(atStart.get(source) ?? ''),

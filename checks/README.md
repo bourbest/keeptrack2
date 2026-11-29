@@ -35,7 +35,9 @@ mutant left once its layer is clean. A test added or edited elsewhere leaves it 
 - `--dry` lists the sources to mutate and why, and stops.
 - `--inventory [--package web|shared|server]`: every source of the package, reports in `<package>/reports/mutation/`,
   sealed the same way. The server takes about 40 minutes, the frontend 2, `shared` 15 seconds.
-- `--mutate "server/src/app.ts:40-60"` reruns a line range while fixing; it never seals.
+- `--mutate "server/src/app.ts,server/src/errors.ts:40-60"` reruns files or a line range while fixing. A whole file is
+  sealed like the control (the way to re-measure it after adding tests: a new test does not make a seal stale); a line
+  range never is.
 - One Stryker at a time on the machine: a run waits for the other (`keeptrack-stryker.lock` in the temp folder).
   Concurrent runs starve each other's tests into false timeouts, and a timeout counts as killed.
 - Tests failing before any mutation: exit 2, nothing sealed for the package.
