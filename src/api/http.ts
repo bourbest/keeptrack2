@@ -66,7 +66,8 @@ const fetchResponse = async (method: Method, path: string, body: unknown, option
       // The session cookie (httpOnly, SameSite=Strict, same origin): no other credential to send.
       credentials: 'include',
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      // `JSON.stringify(undefined)` is `undefined`: no body.
+      body: JSON.stringify(body),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     })
   } catch (error) {
