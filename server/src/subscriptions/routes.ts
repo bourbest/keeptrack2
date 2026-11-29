@@ -42,11 +42,8 @@ export const subscriptionRoutes = (scope: FastifyInstance, _options: unknown, do
     const user = currentUser(request)
     const { clientId, fromDate } = request.body
     assertNotBlocked(user, clientId)
-    if (!(await collections.clientFiles.findOne({ _id: clientId }, { projection: { _id: 1 } }))) {
+    if (!(await collections.clientFiles.findOne({ _id: clientId }))) {
       throw badRequest('Client does not exist')
-    }
-    if (await subscriptions.findOne({ userId: user._id, clientId }, { projection: { _id: 1 } })) {
-      throw alreadySubscribed()
     }
     const now = new Date()
     const subscription: ClientFeedSubscriptionDoc = {
@@ -61,7 +58,7 @@ export const subscriptionRoutes = (scope: FastifyInstance, _options: unknown, do
     try {
       await subscriptions.insertOne(subscription)
     } catch (error) {
-      // Subscribed by a concurrent request since the check.
+      // The unique index (`userId`, `clientId`) refuses a second subscription.
       if (isDuplicateKey(error)) throw alreadySubscribed()
       throw error
     }
@@ -72,8 +69,7 @@ export const subscriptionRoutes = (scope: FastifyInstance, _options: unknown, do
   app.delete('/client-feed-subscriptions', async (request, reply) => {
     const user = currentUser(request)
     const filter = { _id: { $in: idsFromBody(request.body) }, userId: user._id }
-    const unfollowed = await subscriptions.find(filter, { projection: { clientId: 1 } }).toArray()
-    if (unfollowed.length === 0) return reply.status(204).send()
+    const unfollowed = await subscriptions.find(filter).toArray()
     await collections.notifications.deleteMany({
       userId: user._id,
       clientId: { $in: unfollowed.map(({ clientId }) => clientId) },

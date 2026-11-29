@@ -29,10 +29,7 @@ export const uploadedFileContentRoutes =
       const user = currentUser(request)
       // The path as the browser sends it: decoded (`%20`), dot segments already resolved by the URL.
       const uri = `${UPLOADED_FILES_PREFIX}/${request.params['*']}`
-      const file = await scope.collections.uploadedFiles.findOne(
-        { uri },
-        { projection: { clientId: 1, name: 1, uri: 1, mimeType: 1 } },
-      )
+      const file = await scope.collections.uploadedFiles.findOne({ uri })
       if (!file) throw notFound()
       assertNotBlocked(user, file.clientId)
       const filePath = uploadedFilePath(uploadRoot, file.uri)
