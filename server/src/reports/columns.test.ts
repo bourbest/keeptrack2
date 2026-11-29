@@ -190,6 +190,30 @@ describe('report columns', () => {
       expect(kindOf({})).toBeNull()
     })
 
+    it('reports no column for a checkbox-list without choices, and an empty cell for a radio-list', () => {
+      const columns = documentColumns(
+        [node('a', 'checkbox-list', { choices: undefined }), node('b', 'radio-list', { choices: undefined })],
+        (row: Row) => row,
+        { lang: 'fr' },
+      )
+      expect(columns.map((column) => column.header)).toEqual(['Id document', 'b fr'])
+      expect(columns[1].value({ _id: new ObjectId(), values: { b: 'x' } })).toBeNull()
+    })
+
+    it('never counts an archived choice without a usable id as present', () => {
+      const archived = node('a', 'checkbox-list', {
+        choices: [
+          { labels: labels('Sans id', 'No id'), isArchived: true },
+          { id: 'k', labels: labels('K', 'K'), isArchived: true },
+        ],
+      })
+      const columns = documentColumns([archived], (row: Row) => row, {
+        lang: 'fr',
+        present: new Map([['a', new Set(['', 'k'])]]),
+      })
+      expect(columns.map((column) => column.header)).toEqual(['Id document', 'a fr - K'])
+    })
+
     it('leaves a rich text stored as an array empty', () => {
       const [, notes] = documentColumns([node('notes', 'rich-text')], (row: Row) => row, { lang: 'fr' })
       expect(notes.value({ _id: new ObjectId(), values: { notes: ['<p>Un</p>'] } })).toBeNull()

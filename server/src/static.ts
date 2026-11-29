@@ -17,7 +17,6 @@ const FILE_NAME = /\/[^/]*\.[^/]+$/
 export const registerStatic = (app: FastifyInstance, root: string, apiPrefix: string) => {
   void app.register(fastifyStatic, {
     root,
-    cacheControl: false,
     setHeaders: (reply, path) => {
       const hashed = path.includes(`${sep}assets${sep}`)
       reply.header('Cache-Control', hashed ? 'public, max-age=31536000, immutable' : 'no-cache')

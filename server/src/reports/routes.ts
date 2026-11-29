@@ -2,7 +2,7 @@ import type { StoredNode } from '@keeptrack/shared/document-validation'
 import { CLIENT_FORM_ID } from '@keeptrack/shared/system-forms'
 import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
-import { ObjectId, type Filter } from 'mongodb'
+import type { Filter, ObjectId } from 'mongodb'
 import { z } from 'zod'
 import { currentUser, notBlocked, requirePermission } from '../auth/guards'
 import { clientForm } from '../clients/client-type'
@@ -52,7 +52,7 @@ const presentChoices = async (
 
 /** A stored document with its client file (`$lookup`), for a template tied to one. */
 interface ReportRow extends ClientDocumentDoc {
-  client?: ClientFileDoc[]
+  client: ClientFileDoc[]
 }
 
 /**
@@ -81,13 +81,10 @@ export const reportRoutes = (scope: FastifyInstance, _options: unknown, done: ()
       if (formTemplateId.toHexString() === CLIENT_FORM_ID) {
         throw badRequest('The client form has no documents to report', { code: 'clientFormNotReportable' })
       }
-      const template = await formTemplates.findOne(
-        { _id: formTemplateId },
-        { projection: { name: 1, clientLink: 1, fields: 1 } },
-      )
+      const template = await formTemplates.findOne({ _id: formTemplateId })
       if (!template) throw new HttpError(404, 'form template not found', { code: 'formTemplateNotFound' })
       const withClient = template.clientLink === 'MANDATORY'
-      const clientFields = withClient ? (await clientForm(collections)).fields : []
+      const clientFields = withClient ? (await clientForm(collections)).fields : undefined
 
       const match: Filter<ClientDocumentDoc> = {
         formId: formTemplateId,
@@ -98,17 +95,17 @@ export const reportRoutes = (scope: FastifyInstance, _options: unknown, done: ()
       }
       // The reported documents' client files, read once if a client field needs them.
       let reportedClientIds: Promise<ObjectId[]> | undefined
-      const clientIds = () =>
-        (reportedClientIds ??= clientDocuments
-          .distinct('clientId', match)
-          .then((ids) => ids.filter((id): id is ObjectId => id instanceof ObjectId)))
+      // A legacy string or empty `clientId` matches no client file (their `_id` is an ObjectId).
+      const clientIds = () => (reportedClientIds ??= clientDocuments.distinct('clientId', match) as Promise<ObjectId[]>)
       const [present, clientPresent] = await Promise.all([
         presentChoices(nodesWithArchivedChoices(template.fields), (path) =>
           clientDocuments.distinct(`values.${path}`, match),
         ),
-        presentChoices(nodesWithArchivedChoices(clientFields), async (path) =>
-          clientFiles.distinct(path, { _id: { $in: await clientIds() } }),
-        ),
+        clientFields
+          ? presentChoices(nodesWithArchivedChoices(clientFields), async (path) =>
+              clientFiles.distinct(path, { _id: { $in: await clientIds() } }),
+            )
+          : new Map<string, ReadonlySet<string>>(),
       ])
 
       const rows = clientDocuments.aggregate<ReportRow>([
@@ -131,8 +128,8 @@ export const reportRoutes = (scope: FastifyInstance, _options: unknown, done: ()
         filename: `${template.name}.xlsx`,
         sheetName: sheetName(template.name, lang === 'fr' ? 'rapport' : 'report'),
         columns: [
-          ...(withClient
-            ? clientColumns(clientFields, (row: ReportRow) => row.client?.[0] ?? null, { lang, present: clientPresent })
+          ...(clientFields
+            ? clientColumns(clientFields, (row: ReportRow) => row.client[0] ?? null, { lang, present: clientPresent })
             : []),
           ...documentColumns(template.fields, (row: ReportRow) => row, { lang, present }),
         ],

@@ -113,7 +113,14 @@ const nodeColumns = <Row>(
   switch (node.controlType) {
     case 'checkbox-list':
       return choicesOf(node)
-        .filter((choice) => !choice.isArchived || present.get(node.id)?.has(idText(choice.id) ?? ''))
+        .filter(
+          (choice) =>
+            !choice.isArchived ||
+            present
+              .get(node.id)
+              ?.values()
+              .some((id) => sameId(id, choice.id)),
+        )
         .map((choice) => ({
           header: `${label} - ${labelOf(choice.labels, lang, '')}`,
           value: (row) => {

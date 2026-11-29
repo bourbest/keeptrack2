@@ -20,7 +20,7 @@ export interface ClientEvent {
  */
 export const notifyFollowers = async (collections: Collections, authorId: ObjectId, event: ClientEvent) => {
   const followers = await collections.clientFeedSubscriptions
-    .find({ clientId: event.clientId, userId: { $ne: authorId } }, { projection: { userId: 1 } })
+    .find({ clientId: event.clientId, userId: { $ne: authorId } })
     .toArray()
   if (followers.length === 0) return
   const now = new Date()
@@ -44,6 +44,5 @@ export const notifyFollowers = async (collections: Collections, authorId: Object
  * ever let their user read them.
  */
 export const deleteNotificationsOf = async (collections: Collections, targetIds: readonly ObjectId[]) => {
-  if (targetIds.length === 0) return
   await collections.notifications.deleteMany({ targetId: { $in: [...targetIds] } })
 }

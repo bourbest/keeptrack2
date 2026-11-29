@@ -21,14 +21,11 @@ const shortcutSchema = z.object({
  * other shortcut (added: the frontend only offered those, backend.md [6]).
  */
 const assertShortcutTarget = async (collections: Collections, formTemplateId: ObjectId) => {
-  const template = await collections.formTemplates.findOne(
-    { _id: formTemplateId },
-    { projection: { isArchived: 1, preventShortcut: 1 } },
-  )
+  const template = await collections.formTemplates.findOne({ _id: formTemplateId })
   if (!template) throw badRequest('form template does not exist')
   if (template.isArchived) throw badRequest('form template is archived')
   if (template.preventShortcut) throw badRequest('form template does not allow shortcuts')
-  const other = await collections.formShortcuts.findOne({ formTemplateId }, { projection: { _id: 1 } })
+  const other = await collections.formShortcuts.findOne({ formTemplateId })
   if (other) throw badRequest('form template already has a shortcut')
 }
 

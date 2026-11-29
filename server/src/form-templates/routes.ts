@@ -91,7 +91,7 @@ export const formTemplateRoutes = (scope: FastifyInstance, _options: unknown, do
 
   app.post('/form-templates/archive', async (request, reply) => {
     const ids = idsFromBody(request.body)
-    if (await templates.findOne({ _id: { $in: ids }, isSystem: true }, { projection: { _id: 1 } })) {
+    if (await templates.findOne({ _id: { $in: ids }, isSystem: true })) {
       throw badRequest('A system form cannot be archived')
     }
     await setArchived(templates, ids, true)
