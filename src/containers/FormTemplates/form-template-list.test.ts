@@ -26,4 +26,9 @@ describe('filterTemplates', () => {
     expect(ids(' A ')).toEqual(['a'])
     expect(ids('lan')).toEqual([])
   })
+
+  it('folds case to lower case', () => {
+    const named = [template('s', 'Maßstab')]
+    expect(filterTemplates(named, { search: 'MAẞ', archived: false }, 'fr')).toHaveLength(1)
+  })
 })

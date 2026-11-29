@@ -57,6 +57,23 @@ describe('report schema', () => {
   })
 })
 
+describe('report schema rule names', () => {
+  it('names the period rule `after-from`', () => {
+    const types = () => {
+      try {
+        reportSchema.validateSync(
+          { formTemplateId: 't1', fromDate: '2026-01-01', toDate: '2025-12-31', excludeIncompleteDocuments: false },
+          { abortEarly: false },
+        )
+      } catch (error) {
+        if (!(error instanceof ValidationError)) throw error
+        return error.inner.map((inner) => inner.type)
+      }
+    }
+    expect(types()).toEqual(['after-from'])
+  })
+})
+
 describe('currentYearPeriod', () => {
   it('spans the local calendar year, even on its last evening', () => {
     expect(currentYearPeriod(new Date(2026, 11, 31, 23, 30))).toEqual({ fromDate: '2026-01-01', toDate: '2026-12-31' })

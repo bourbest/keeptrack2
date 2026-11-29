@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   addGrid,
   applyDrop,
+  canMoveField,
+  canRemoveField,
   canRemoveGrid,
   type DragSource,
   type DropEdge,
@@ -15,7 +17,9 @@ import {
   moveField,
   moveGrid,
   newChoice,
+  newColumn,
   newField,
+  newLine,
   newNodeId,
   newTemplate,
   nextChoiceId,
@@ -83,6 +87,20 @@ describe('ids', () => {
     expect(nextColumnId([{ id: 'c1', label: '', width: null, isArchived: false }])).toBe('c2')
     expect(nextColumnId([{ id: 'col3', label: '', width: null, isArchived: false }])).toBe('c4')
     expect(nextLineId([{ id: 'L2', label: '', isArchived: false }])).toBe('L3')
+  })
+
+  it('gives a new column and a new line the old defaults', () => {
+    expect(newColumn([{ id: 'c3', label: 'x', width: 10, isArchived: false }])).toEqual({
+      id: 'c4',
+      label: 'nouvelle',
+      width: null,
+      isArchived: false,
+    })
+    expect(newLine([{ id: 'L2', label: 'x', isArchived: false }])).toEqual({
+      id: 'L3',
+      label: 'Nouveau',
+      isArchived: false,
+    })
   })
 
   it('numbers the labels of a new choice', () => {
@@ -221,6 +239,15 @@ describe('field operations', () => {
     expect(layout(moveField(sample(), 'a', 'nope', 0))).toEqual(layout(sample()))
   })
 
+  it('keeps system fields from moving or being removed', () => {
+    const system = { ...newField('input', []), isSystem: true }
+    const plain = newField('input', [])
+    expect(canMoveField(system)).toBe(false)
+    expect(canMoveField(plain)).toBe(true)
+    expect(canRemoveField(system)).toBe(false)
+    expect(canRemoveField(plain)).toBe(true)
+  })
+
   it('removes a field', () => {
     expect(layout(removeField(sample(), 'b'))).toEqual(['g1:ac', 'g2:d'])
   })
@@ -307,6 +334,12 @@ describe('applyDrop', () => {
     )!
     expect(result.grids[0].fields.map((field) => field.controlType === 'date')).toEqual([false, true, false, false])
     expect(result.selectedId).toBe(result.grids[0].fields[1].id)
+  })
+
+  it('drops on the end of a section whatever field its target carries', () => {
+    const target = { kind: 'section', gridId: 'g1', fieldId: 'a' } as DropTarget
+    const result = drop({ kind: 'palette', controlType: 'date' }, target, 'left')!
+    expect(result.grids[0].fields.map((field) => field.controlType === 'date')).toEqual([false, false, false, true])
   })
 
   it('moves a field before or after another, or to the end of a section', () => {

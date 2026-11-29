@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { ValidationError } from 'yup'
 import { addGrid, insertField, newField, newTemplate } from './template-editor'
 import {
+  editorPath,
   hasPropertyErrors,
   nodeIdsInError,
   templateEditorSchema,
@@ -220,6 +221,57 @@ describe('templateEditorSchema', () => {
     const columns = (columnCount: number) => [{ ...template.grids[0], columnCount: columnCount as never }]
     expect(errorsOf({ ...template, grids: columns(0) })).toEqual({ 'grids[0].columnCount': ['validation.min'] })
     expect(errorsOf({ ...template, grids: columns(4) })).toEqual({})
+  })
+})
+
+describe('editorPath', () => {
+  it('gives the path back', () => {
+    expect(editorPath('grids.0.fields.2.choices')).toBe('grids.0.fields.2.choices')
+  })
+})
+
+/** Failing validation type by path. */
+const typesOf = (field: FormField, change?: (field: FormField) => void) => {
+  try {
+    templateEditorSchema.validateSync(withField(field, change), { abortEarly: false })
+    return {}
+  } catch (error) {
+    if (!(error instanceof ValidationError)) throw error
+    return Object.fromEntries(
+      error.inner.map((inner): [string, string | undefined] => [
+        (inner.path ?? '').replace('grids[0].fields[0].', ''),
+        inner.type,
+      ]),
+    )
+  }
+}
+
+describe('templateEditorSchema rule names and table lines', () => {
+  it('names the rules', () => {
+    expect(
+      typesOf(newField('paragraph', []), (field) => {
+        field.labels = { fr: '<p></p>', en: '<p>Texte</p>' }
+      }),
+    ).toEqual({ 'labels.fr': 'required' })
+    expect(
+      typesOf(newField('combobox', []), (field) => {
+        const choices = (field as Extract<FormField, { choices: unknown }>).choices
+        choices[1].id = choices[0].id
+      }),
+    ).toEqual({ 'choices[1].id': 'unique' })
+    expect(
+      typesOf(newField('date', []), (field) =>
+        Object.assign(field, { minValue: '2025-02-01', maxValue: '2025-01-01' }),
+      ),
+    ).toEqual({ maxValue: 'afterMin' })
+  })
+
+  it('wants text line labels', () => {
+    expect(
+      typesOf(newField('table', []), (field) => {
+        ;(field as Extract<FormField, { lines: unknown }>).lines[0].label = {} as never
+      }),
+    ).toEqual({ 'lines[0].label': 'typeError' })
   })
 })
 

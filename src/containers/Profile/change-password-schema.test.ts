@@ -17,6 +17,17 @@ const errorsOf = (input: object): Record<string, string[]> => {
   }
 }
 
+/** The failing validation type of each path. */
+const typesOf = (input: object) => {
+  try {
+    changePasswordSchema.validateSync(input, { abortEarly: false })
+    return {}
+  } catch (error) {
+    if (!(error instanceof ValidationError)) throw error
+    return Object.fromEntries(error.inner.map((inner): [string, string | undefined] => [inner.path ?? '', inner.type]))
+  }
+}
+
 describe('change password schema', () => {
   const values = { oldPassword: 'old', newPassword: 'new', confirmPassword: 'new' }
 
@@ -39,5 +50,13 @@ describe('change password schema', () => {
   it('reports no mismatch while the new password or the confirmation is empty', () => {
     expect(errorsOf({ ...values, newPassword: '' })).toEqual({ newPassword: ['validation.required'] })
     expect(errorsOf({ ...values, confirmPassword: '' })).toEqual({ confirmPassword: ['validation.required'] })
+  })
+
+  it('starts with empty fields', () => {
+    expect(changePasswordSchema.getDefault()).toEqual({ oldPassword: '', newPassword: '', confirmPassword: '' })
+  })
+
+  it('names the mismatch rule `equal`', () => {
+    expect(typesOf({ ...values, confirmPassword: 'other' })).toEqual({ confirmPassword: 'equal' })
   })
 })
