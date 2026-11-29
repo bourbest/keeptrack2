@@ -58,7 +58,7 @@ export const accountRoutes = (sessions: Sessions) => (scope: FastifyInstance, _o
   app.post('/accounts', { schema: { body: newAccountSchema } }, async (request) => {
     const body = request.body
     const password = newPasswordOf(body)!
-    if (await accounts.findOne({ username: body.username }, { projection: { _id: 1 } })) throw usernameTaken()
+    if (await accounts.findOne({ username: body.username })) throw usernameTaken()
     const now = new Date()
     const account = {
       ...codecs.userAccounts.toDb({

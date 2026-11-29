@@ -54,6 +54,12 @@ describe('errors', () => {
     app.get('/api/mongo-crash', async () => {
       await app.db.command({ noSuchCommand: 1 })
     })
+    // In a plugin, like the modules: the rate limit hooks the routes registered after it.
+    void app.register((scope, _options, done) => {
+      scope.get('/api/probe-limit', () => ({}))
+      done()
+    })
+    app.get('/api/probe-user', { config: { anonymous: true } }, (request) => ({ user: request.user }))
     app.post('/api/named', { schema: { body: z.object({ name: requiredText }) } }, () => ({}))
     app.post(
       '/api/items/:id',
@@ -77,6 +83,17 @@ describe('errors', () => {
   afterAll(async () => {
     await app.db.dropDatabase()
     await app.close()
+  })
+
+  it('has no user on a request without a session', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/probe-user' })
+    expect(response.json()).toEqual({ user: null })
+  })
+
+  it('rate-limits only the routes that ask for it', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/probe-limit' })
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['x-ratelimit-limit']).toBeUndefined()
   })
 
   it('answers an HttpError with its status, message and code', async () => {
@@ -157,6 +174,75 @@ describe('errors', () => {
     const response = await app.inject({ method: 'GET', url: '/api/mongo-crash' })
     expect(response.statusCode).toBe(500)
     expect(response.json()).toEqual({ message: 'Internal server error' })
+  })
+})
+
+describe('request log', () => {
+  let app: App
+  const logs: { level: string; line: Record<string, unknown>; message: string }[] = []
+  beforeAll(async () => {
+    app = buildApp(testConfig())
+    // Records what the request's logger is given (the level is `silent`: nothing is written).
+    app.addHook('onRequest', (request, _reply, done) => {
+      for (const level of ['info', 'error'] as const) {
+        request.log[level] = ((line: Record<string, unknown>, message: string) => {
+          logs.push({ level, line, message })
+        }) as never
+      }
+      done()
+    })
+    // A response that fails to complete (here a failing `onResponse` hook).
+    app.addHook('onResponse', (request, _reply, done) => {
+      done(request.url === '/api/failing' ? new Error('boom') : undefined)
+    })
+    app.get('/api/fine', () => ({}))
+    app.get('/api/failing', () => ({}))
+    await app.ready()
+  })
+  afterAll(async () => {
+    await app.db.dropDatabase()
+    await app.close()
+  })
+
+  it('logs one line per request, when it completes', async () => {
+    logs.length = 0
+    await app.inject({ method: 'GET', url: '/api/fine?a=1' })
+    expect(logs).toEqual([
+      {
+        level: 'info',
+        line: { method: 'GET', url: '/api/fine?a=1', status: 200, ms: expect.any(Number) as number },
+        message: 'request',
+      },
+    ])
+  })
+
+  it('logs a request that errored as an error, with the error', async () => {
+    logs.length = 0
+    await app.inject({ method: 'GET', url: '/api/failing' })
+    expect(logs).toMatchObject([
+      {
+        level: 'error',
+        line: {
+          method: 'GET',
+          url: '/api/failing',
+          status: 200,
+          ms: expect.any(Number) as number,
+          err: { message: 'boom' },
+        },
+        message: 'request errored',
+      },
+    ])
+  })
+})
+
+describe('log level', () => {
+  it('is LOG_LEVEL', async () => {
+    const app = buildApp(testConfig({ logLevel: 'warn' }))
+    try {
+      expect(app.log.level).toBe('warn')
+    } finally {
+      await app.close()
+    }
   })
 })
 

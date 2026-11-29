@@ -1,4 +1,5 @@
 import { compare, hashSync } from 'bcryptjs'
+import { randomUUID } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
@@ -10,7 +11,7 @@ import { BCRYPT_COST, passwordFields } from './passwords'
 import type { Sessions } from './session'
 
 /** Compared when the username is unknown, so the answer takes as long as a wrong password. */
-const UNKNOWN_USER_HASH = hashSync('no such account', BCRYPT_COST)
+const UNKNOWN_USER_HASH = hashSync(randomUUID(), BCRYPT_COST)
 
 interface AuthOptions {
   /** Sign-in attempts per minute and per IP (`SIGN_IN_RATE_LIMIT`), successful ones included; 0: no limit. */

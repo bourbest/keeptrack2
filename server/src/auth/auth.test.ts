@@ -1,5 +1,5 @@
 import { compare, hashSync } from 'bcryptjs'
-import type { InjectOptions, LightMyRequestResponse } from 'fastify'
+import type { FastifyRequest, InjectOptions, LightMyRequestResponse } from 'fastify'
 import { decodeJwt, SignJWT } from 'jose'
 import { ObjectId } from 'mongodb'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -617,6 +617,14 @@ describe('auth with HTTPS_ONLY', () => {
     expect(cookieOf(response)).toMatchObject({ secure: true, httpOnly: true, sameSite: 'Strict', path: '/' })
     const signOut = await app().inject({ method: 'DELETE', url: '/api/authenticate', headers: https })
     expect(cookieOf(signOut)).toMatchObject({ value: '', secure: true })
+  })
+})
+
+describe('currentUser', () => {
+  it('refuses a request without a session', () => {
+    expect(() => currentUser({ user: null } as FastifyRequest)).toThrow(
+      'currentUser: no session on this route (anonymous route?)',
+    )
   })
 })
 

@@ -14,8 +14,6 @@ import { uploadedFileContentRoutes } from './uploaded-files/content'
 /** The API prefix: every route of the contract lives under it. */
 export const API_PREFIX = '/api'
 
-const ONE_YEAR = 31_536_000
-
 /** HTTPS_ONLY: TLS ends at the proxy (TRUST_PROXY), which tells the original protocol. */
 const redirectToHttps = (app: FastifyInstance) => {
   app.addHook('onRequest', async (request, reply) => {
@@ -62,10 +60,10 @@ export const buildApp = (config: Config) => {
   app.setErrorHandler(errorHandler)
   if (config.httpsOnly) redirectToHttps(app)
 
-  // No CSP yet: Emotion injects inline styles. HSTS only when the site is HTTPS.
+  // No CSP yet: Emotion injects inline styles. HSTS (helmet's default: a year, sub-domains) only when the site is HTTPS.
   void app.register(fastifyHelmet, {
     contentSecurityPolicy: false,
-    hsts: config.httpsOnly ? { maxAge: ONE_YEAR, includeSubDomains: true } : false,
+    hsts: config.httpsOnly,
   })
   void app.register(fastifyCookie)
   // Only the routes that ask for it (`config: { rateLimit }`): the sign-in.

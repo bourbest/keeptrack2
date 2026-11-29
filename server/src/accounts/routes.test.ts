@@ -1,6 +1,6 @@
 import { compare, getRounds } from 'bcryptjs'
-import { ObjectId } from 'mongodb'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { MongoServerError, ObjectId } from 'mongodb'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { SESSION_COOKIE } from '../auth/session'
 import { type Inject, signIn, testAccount, testAccounts } from '../testing/accounts'
 import { setupTestApp } from '../testing/test-app'
@@ -199,6 +199,32 @@ describe('accounts', () => {
         code: 'duplicateKey',
         errors: { username: 'unique' },
       })
+    })
+
+    it('refuses a username taken since the check the same way, and creates nothing', async () => {
+      vi.spyOn(app().collections.userAccounts, 'insertOne').mockRejectedValueOnce(
+        new MongoServerError({ message: 'E11000 duplicate key error', code: 11000 }),
+      )
+      const response = await admin({
+        method: 'POST',
+        url: '/api/accounts',
+        payload: newAccount({ username: 'course' }),
+      })
+      expect(response.statusCode).toBe(400)
+      expect(response.json()).toEqual({
+        message: 'Given entity does not respect Schema',
+        code: 'duplicateKey',
+        errors: { username: 'unique' },
+      })
+      expect(await stored('course')).toBeNull()
+    })
+
+    it('answers another failure of the write with a 500', async () => {
+      vi.spyOn(app().collections.userAccounts, 'insertOne').mockRejectedValueOnce(new Error('disk full'))
+      const response = await admin({ method: 'POST', url: '/api/accounts', payload: newAccount({ username: 'panne' }) })
+      expect(response.statusCode).toBe(500)
+      expect(response.json()).toEqual({ message: 'Internal server error' })
+      expect(await stored('panne')).toBeNull()
     })
 
     it('refuses an unconfirmed password', async () => {
