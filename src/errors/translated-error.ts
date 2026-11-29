@@ -7,6 +7,5 @@ export class TranslatedError extends Error {
     readonly values?: Record<string, unknown>,
   ) {
     super(key)
-    this.name = 'TranslatedError'
   }
 }

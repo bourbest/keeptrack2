@@ -12,6 +12,5 @@ export class TranslatedFieldError extends TranslatedError {
     values?: Record<string, unknown>,
   ) {
     super(key, values)
-    this.name = 'TranslatedFieldError'
   }
 }
