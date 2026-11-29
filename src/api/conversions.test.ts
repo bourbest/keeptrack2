@@ -1,10 +1,11 @@
 import { CLIENT_FORM_ID, EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system-forms'
 import type { Notification } from '@src/types/notification'
 import { describe, expect, it } from 'vitest'
-import { toAccount, toAccountDto } from './account-transform'
+import { toAccount, toAccountDto, toBlockedFile } from './account-transform'
 import { toClientDocument, toClientDocumentDto } from './document-transform'
 import { fromDtoValues, toNullableDateOnly, toNullableNumber } from './dto'
 import { accountFixtures } from './fixtures/accounts'
+import { clientFixtures } from './fixtures/clients'
 import { countNotifications, findOrphans, toNotification } from './notification-transform'
 
 describe('field values', () => {
@@ -153,6 +154,20 @@ describe('account conversion', () => {
     expect(Object.keys(dto).sort()).toEqual(
       ['firstName', 'isArchived', 'lastName', 'organismRole', 'roles', 'username'].sort(),
     )
+  })
+})
+
+describe('blocked file conversion', () => {
+  const dto = { id: 'b1', userId: 'u1', clientId: clientFixtures[0].id, client: null }
+
+  it('reads the ids and the joined client file', () => {
+    const blocked = toBlockedFile({ ...dto, client: clientFixtures[0] })
+    expect(blocked).toMatchObject({ id: 'b1', userId: 'u1', clientId: clientFixtures[0].id })
+    expect(blocked.client?.id).toBe(clientFixtures[0].id)
+  })
+
+  it('has no client when the file no longer exists', () => {
+    expect(toBlockedFile(dto).client).toBeNull()
   })
 })
 
