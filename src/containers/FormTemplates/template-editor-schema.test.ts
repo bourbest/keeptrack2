@@ -1,5 +1,5 @@
 import '@src/i18n/yup-locale'
-import { toFormTemplate } from '@src/api/form-template-api'
+import { toFormTemplate } from '@src/api/form-template-transform'
 import { meetingTemplate, seedFormTemplates } from '@src/api/fixtures/form-templates'
 import type { FormField, FormTemplate } from '@src/types/form-template'
 import type { FieldErrors } from 'react-hook-form'

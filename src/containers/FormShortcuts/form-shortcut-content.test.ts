@@ -1,4 +1,4 @@
-import { toFormTemplate } from '@src/api/form-template-api'
+import { toFormTemplate } from '@src/api/form-template-transform'
 import { seedFormTemplates } from '@src/api/fixtures/form-templates'
 import type { FormShortcut } from '@src/types/form-shortcut'
 import type { FormTemplate } from '@src/types/form-template'

@@ -1,4 +1,4 @@
-import { toFormTemplate } from '@src/api/form-template-api'
+import { toFormTemplate } from '@src/api/form-template-transform'
 import { clientFormTemplate, meetingTemplate } from '@src/api/fixtures/form-templates'
 import type { Choice, FormGrid } from '@src/types/form-template'
 import { afterEach, describe, expect, it, vi } from 'vitest'

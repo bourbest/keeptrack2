@@ -1,4 +1,4 @@
-import { toFormTemplate } from '@src/api/form-template-api'
+import { toFormTemplate } from '@src/api/form-template-transform'
 import { clientFormTemplate } from '@src/api/fixtures/form-templates'
 import { parseDateOnly } from '@src/types/date-only'
 import { describe, expect, it } from 'vitest'

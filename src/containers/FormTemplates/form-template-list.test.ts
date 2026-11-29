@@ -1,4 +1,4 @@
-import { toFormTemplate } from '@src/api/form-template-api'
+import { toFormTemplate } from '@src/api/form-template-transform'
 import { meetingTemplate } from '@src/api/fixtures/form-templates'
 import type { FormTemplate } from '@src/types/form-template'
 import { describe, expect, it } from 'vitest'

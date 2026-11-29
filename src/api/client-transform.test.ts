@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toClient, toClientDto } from './client-api'
+import { toClient, toClientDto } from './client-transform'
 import { clientFixtures as clients } from './fixtures/clients'
 
 describe('client conversion', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toFormTemplate, toFormTemplateDto } from './form-template-api'
+import { toFormTemplate, toFormTemplateDto } from './form-template-transform'
 import { evolutiveNoteTemplate, meetingTemplate, seedFormTemplates } from './fixtures/form-templates'
 
 const fieldsById = (template: ReturnType<typeof toFormTemplate>) =>

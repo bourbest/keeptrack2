@@ -1,5 +1,5 @@
 import '@src/i18n/yup-locale'
-import { toFormTemplate } from '@src/api/form-template-api'
+import { toFormTemplate } from '@src/api/form-template-transform'
 import { clientFormTemplate, meetingTemplate, registrationTemplate } from '@src/api/fixtures/form-templates'
 import { today } from '@src/types/date-only'
 import type { FieldValues } from '@src/types/field-value'

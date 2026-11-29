@@ -27,7 +27,7 @@ pnpm workspace (`pnpm-workspace.yaml`, tool versions in its `catalog`). Root scr
 | `components/<Technical>/` | Domain-free building blocks: `Form`, `Dialog`, `Error`, `Layout`, `Auth`, `Table`                                        |
 | `components/<Domain>/`    | Domain UI shared by several containers, singular name (`Client`, `Document`)                                             |
 | `form-engine/`            | Dynamic forms: internal types, tree walking, schema and defaults generation, entry / read-only / print rendering         |
-| `api/`                    | `<domain>-api.ts` (DTOs, transformation, query and mutation hooks), `query-keys.ts`, `http`, test fixtures (`fixtures/`) |
+| `api/`                    | `<domain>-transform.ts` (DTOs, conversions: pure), `<domain>-api.ts` (HTTP, hooks), `query-keys.ts`, `http`, `fixtures/` |
 | `types/`                  | Domain models (`Client`, `FormTemplate` and its control tree…)                                                           |
 | `errors/`                 | Error types and their text: `HttpError`, `TranslatedError`, `describeError`                                              |
 | `hooks/`                  | Generic hooks (`useRouteParam`)                                                                                          |
@@ -36,8 +36,8 @@ pnpm workspace (`pnpm-workspace.yaml`, tool versions in its `catalog`). Root scr
 
 - A component used by one container lives in that container. At its **2nd consumer** it moves to `components/<Domain>/`. A container never imports another container.
 - The form engine makes no API call: template, values and `onSubmit` come through props. The template editor is a container (`containers/FormTemplates/`): tree walking belongs to the engine, tree editing to the editor.
-- `form-engine/` contents: `template-fields.ts` (tree walking, value paths), `template-schema.ts` / `template-defaults.ts` (pure TS, tested on the template fixtures), `TemplateForm` (entry), `TemplateView` (read-only and print), one component per rendering part (`TemplateGrids`, `TemplateFieldInput`, `TemplateFieldView`, `AddressInput`, `TemplateTable`…), `HtmlContent` (the only HTML injection, through DOMPurify). Its tests may import `api/` to convert the template fixtures (`api/fixtures/`); its code may not.
-- `types/` holds the domain models, persisted data included (the control tree). `form-engine/` keeps only its internal types. DTOs never leave their `api/<domain>-api.ts` (see [data-fetching](data-fetching.md)).
+- `form-engine/` contents: `template-fields.ts` (tree walking, value paths), `template-schema.ts` / `template-defaults.ts` (pure TS, tested on the template fixtures), `TemplateForm` (entry), `TemplateView` (read-only and print), one component per rendering part (`TemplateGrids`, `TemplateFieldInput`, `TemplateFieldView`, `AddressInput`, `TemplateTable`…), `HtmlContent` (the only HTML injection, through DOMPurify). Its tests may import `api/form-template-transform.ts` to convert the template fixtures (`api/fixtures/`); its code may not.
+- `types/` holds the domain models, persisted data included (the control tree). `form-engine/` keeps only its internal types. DTOs never leave `api/` (see [data-fetching](data-fetching.md)).
 
 ### Boundaries
 
@@ -50,6 +50,7 @@ Enforced by `import-js/no-restricted-paths` (eslint-plugin-import-x run by oxlin
 | `form-engine/`                                                        | `containers/`, `api/`, `components/<Domain>/` (`Form`, `Dialog`, `Error` allowed) |
 | `components/Form`, `Dialog`, `Error`, `Layout`, `Auth`, `Table`       | `form-engine/`, `components/<Domain>/`                                            |
 | `api/`                                                                | `containers/`, `components/`, `form-engine/`                                      |
+| `api/*-transform.ts`                                                  | `http`, `session`, `query-keys`, `query-client`, `download-blob`, `*-api.ts`      |
 | `types/`, `errors/`                                                   | anything else in `src/` (`shared/` allowed)                                       |
 | `shared/`                                                             | `src/`, `server/` (a leaf)                                                        |
 | `src/`                                                                | `server/` (HTTP only)                                                             |

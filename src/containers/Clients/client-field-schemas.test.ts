@@ -1,6 +1,6 @@
 import '@src/i18n/yup-locale'
-import { toClient } from '@src/api/client-api'
-import { toFormTemplate } from '@src/api/form-template-api'
+import { toClient } from '@src/api/client-transform'
+import { toFormTemplate } from '@src/api/form-template-transform'
 import { clientFixtures } from '@src/api/fixtures/clients'
 import { clientFormTemplate } from '@src/api/fixtures/form-templates'
 import { getDefaultValues } from '@src/form-engine/template-defaults'

@@ -1,19 +1,18 @@
 import { isPageError } from '@src/errors/http-error'
-import type { Client, ClientFilters, ClientSystemValues, PurgeCandidate } from '@src/types/client'
+import type { Client, ClientFilters } from '@src/types/client'
 import type { Page, PageRequest, Unsaved } from '@src/types/common'
-import type { AddressValue, FieldValues } from '@src/types/field-value'
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { downloadBlob } from './download-blob'
 import {
-  fromDtoValues,
-  pageQuery,
-  passthroughOf,
-  toDate,
-  toNullableDate,
-  toPage,
-  type DtoRecord,
-  type PageDto,
-} from './dto'
+  mergeSearchResults,
+  SEARCH_RESULT_COUNT,
+  toClient,
+  toClientDto,
+  toPurgeCandidate,
+  type ClientDto,
+  type PurgeCandidateDto,
+} from './client-transform'
+import { pageQuery, toPage, type PageDto } from './dto'
 import { http } from './http'
 import {
   accountQueryKeys,
@@ -24,97 +23,6 @@ import {
   subscriptionQueryKeys,
   uploadedFileQueryKeys,
 } from './query-keys'
-
-// The old server stores a client flat: its metadata and the values of the client template's fields side by side.
-
-interface ClientDto extends DtoRecord {
-  id?: string
-  isArchived?: boolean
-  createdOn?: string
-  modifiedOn?: string
-  acceptPublipostageModifiedOn?: string | null
-}
-
-interface PurgeCandidateDto extends DtoRecord {
-  id: string
-  firstName?: string
-  lastName?: string
-  gender?: string
-  clientTypeId?: string
-  createdOn: string
-  maxModificationDate: string
-}
-
-const CLIENT_META_KEYS = ['id', 'isArchived', 'createdOn', 'modifiedOn', 'acceptPublipostageModifiedOn']
-// Added by the server on reads: `clientType` is its French label of `clientTypeId` (the label is resolved from the
-// client template, in the current language), `fullName` its search key.
-const SERVER_COMPUTED_KEYS = ['clientType', 'fullName']
-
-const EMPTY_ADDRESS: AddressValue = { civicNumber: '', streetName: '', app: '', city: '', postalCode: '' }
-
-export const SYSTEM_DEFAULTS: ClientSystemValues = {
-  firstName: '',
-  lastName: '',
-  gender: '',
-  pronoun: '',
-  birthDate: null,
-  originId: '',
-  clientTypeId: '',
-  notes: '',
-  email: '',
-  acceptPublipostage: false,
-  mainPhoneNumber: { value: '', messageOption: '' },
-  alternatePhoneNumber: { value: '', messageOption: '' },
-  address: EMPTY_ADDRESS,
-}
-
-const withSystemDefaults = (values: FieldValues): ClientSystemValues & FieldValues => {
-  const merged = { ...SYSTEM_DEFAULTS, ...values } as ClientSystemValues & FieldValues
-  // Nested system values may be partial in old data.
-  merged.mainPhoneNumber = { ...SYSTEM_DEFAULTS.mainPhoneNumber, ...merged.mainPhoneNumber }
-  merged.alternatePhoneNumber = { ...SYSTEM_DEFAULTS.alternatePhoneNumber, ...merged.alternatePhoneNumber }
-  merged.address = { ...EMPTY_ADDRESS, ...merged.address }
-  return merged
-}
-
-export const toClient = (dto: ClientDto): Client => ({
-  id: String(dto.id),
-  isArchived: dto.isArchived === true,
-  createdOn: toDate(String(dto.createdOn)),
-  modifiedOn: toDate(String(dto.modifiedOn)),
-  acceptPublipostageModifiedOn: toNullableDate(dto.acceptPublipostageModifiedOn),
-  values: withSystemDefaults(fromDtoValues(passthroughOf(dto, [...CLIENT_META_KEYS, ...SERVER_COMPUTED_KEYS]))),
-})
-
-export const toClientDto = (client: Client | Unsaved<Client>): ClientDto => ({
-  ...client.values,
-  ...('id' in client && {
-    id: client.id,
-    createdOn: client.createdOn.toISOString(),
-    modifiedOn: client.modifiedOn.toISOString(),
-  }),
-  isArchived: client.isArchived,
-  acceptPublipostageModifiedOn: client.acceptPublipostageModifiedOn?.toISOString() ?? null,
-})
-
-export const toPurgeCandidate = (dto: PurgeCandidateDto): PurgeCandidate => ({
-  id: dto.id,
-  firstName: dto.firstName ?? '',
-  lastName: dto.lastName ?? '',
-  gender: dto.gender ?? '',
-  clientTypeId: dto.clientTypeId ?? '',
-  createdOn: toDate(dto.createdOn),
-  lastModifiedOn: toDate(dto.maxModificationDate),
-  passthrough: passthroughOf(dto, [
-    'id',
-    'firstName',
-    'lastName',
-    'gender',
-    'clientTypeId',
-    'createdOn',
-    'maxModificationDate',
-  ]),
-})
 
 const getClients = async (filters: ClientFilters, page: PageRequest, signal: AbortSignal) =>
   toPage(
@@ -145,10 +53,6 @@ export const useGetClients = (filters: ClientFilters, page: PageRequest) =>
     placeholderData: keepPreviousData,
   })
 
-const SEARCH_RESULT_COUNT = 10
-
-const fullNameOf = (client: Client) => `${client.values.firstName} ${client.values.lastName}`
-
 /**
  * Active and archived files: the old server filters one or the other (`isArchived=false` by default), so both are
  * asked, then merged in full name order.
@@ -159,12 +63,7 @@ const searchAllClients = async (search: string, signal: AbortSignal): Promise<Pa
     getClients({ search, isArchived: false }, page, signal),
     getClients({ search, isArchived: true }, page, signal),
   ])
-  return {
-    totalCount: active.totalCount + archived.totalCount,
-    items: [...active.items, ...archived.items]
-      .sort((a, b) => fullNameOf(a).localeCompare(fullNameOf(b), 'fr', { sensitivity: 'base' }))
-      .slice(0, SEARCH_RESULT_COUNT),
-  }
+  return mergeSearchResults(active, archived)
 }
 
 /**

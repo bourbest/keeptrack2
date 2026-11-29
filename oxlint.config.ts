@@ -23,7 +23,7 @@ const boundaryZones = [
     except: pathBuilders,
   })),
   {
-    // Tests excepted: they run the engine on the template fixtures, converted by the API module.
+    // Tests excepted: they run the engine on the template fixtures, converted by form-template-transform.ts.
     target: 'src/form-engine/**/!(*.test).{ts,tsx}',
     from: ['src/containers/**', 'src/api/**', 'src/components/!(Form|Dialog|Error)/**'],
     message: 'The form engine receives its template, values and onSubmit through props.',
@@ -33,6 +33,12 @@ const boundaryZones = [
     from: ['src/form-engine/**', domainComponents],
   })),
   { target: 'src/api', from: ['src/containers/**', 'src/components/**', 'src/form-engine/**'] },
+  {
+    // `**/`: resolved with backslashes on Windows, where `\*` would read as an escaped star (is-glob).
+    target: 'src/api/**/*-transform.ts',
+    from: ['src/api/**/{http,session,query-keys,query-client,download-blob}.ts', 'src/api/**/*-api.ts'],
+    message: 'A *-transform.ts module is pure: HTTP, TanStack and the cache live in its *-api.ts.',
+  },
   ...['types', 'errors'].map((folder) => ({
     target: `src/${folder}`,
     from: [`src/!(${folder})/**`, 'src/*.*'],
@@ -59,6 +65,13 @@ const boundaryZones = [
   // tests/e2e/ may import server/ (each worker starts a server and loads the seed into its database).
   ...['src', 'shared', 'server'].map((target) => ({ target, from: 'tests/**', message: 'Code never imports tests/.' })),
 ]
+
+// DTOs stay in src/api/ (relative imports there): nothing else imports a `…Dto` type.
+const dtoImports = {
+  group: ['@src/api/*'],
+  importNamePattern: 'Dto$',
+  message: 'DTOs never leave src/api/: import the domain model from types/.',
+}
 
 // Ported from the ESLint config (presets expanded by @oxlint/migrate), plus oxlint's correctness category.
 export default defineConfig({
@@ -311,11 +324,17 @@ export default defineConfig({
     'typescript/prefer-optional-chain': 'error',
     'import-js/no-extraneous-dependencies': 'error',
     'import-js/no-restricted-paths': ['error', { basePath: import.meta.dirname, zones: boundaryZones }],
+    'no-restricted-imports': ['error', { patterns: [dtoImports] }],
     'keeptrack/no-spinner-in-button': 'error',
     'keeptrack/no-theme-default-prop': 'error',
     'keeptrack/prefer-tooltip-icon-button': 'error',
   },
   overrides: [
+    {
+      // Command line scripts: their output is the console.
+      files: ['checks/**'],
+      rules: { 'no-console': 'off' },
+    },
     {
       // @eslint/js rules TypeScript already checks (typescript-eslint's eslint-recommended).
       files: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'],
@@ -340,6 +359,22 @@ export default defineConfig({
         'prefer-const': 'error',
         'prefer-rest-params': 'error',
         'prefer-spread': 'error',
+      },
+    },
+    {
+      // Pure conversions, held to zero surviving mutants: no TanStack, no React.
+      files: ['src/api/*-transform.ts'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            paths: ['@tanstack/react-query', 'react'].map((name) => ({
+              name,
+              message: 'A *-transform.ts module is pure: hooks and the cache live in its *-api.ts.',
+            })),
+            patterns: [dtoImports],
+          },
+        ],
       },
     },
     {
