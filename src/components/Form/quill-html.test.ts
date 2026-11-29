@@ -119,4 +119,19 @@ describe('Quill 1 HTML in Tiptap', () => {
   it('leaves HTML without Quill indents untouched', () => {
     expect(fromQuillHtml(quillFixtures[0].html)).toBe(quillFixtures[0].html)
   })
+
+  it('returns HTML without Quill indents as is, not re-serialized', () => {
+    expect(fromQuillHtml('<p>a<br/>b &amp; c</p>')).toBe('<p>a<br/>b &amp; c</p>')
+  })
+
+  it('opens an item to host the nesting when the first item is already indented', () => {
+    expect(fromQuillHtml('<ul><li class="ql-indent-1">A</li></ul>')).toBe('<ul><li><ul><li>A</li></ul></li></ul>')
+  })
+
+  it('reads indents of several digits and leaves classes that only look like an indent', () => {
+    const html = '<ul><li class="ql-indent-1x">A</li><li class="my-ql-indent-1">B</li></ul><p class="ql-indent-1">C</p>'
+    expect(fromQuillHtml(html)).toBe(html)
+    const deep = fromQuillHtml('<ul><li class="ql-indent-10">A</li></ul>')
+    expect(deep.match(/<ul>/g)).toHaveLength(11)
+  })
 })
