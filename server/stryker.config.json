@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "vitest",
-  "plugins": ["@stryker-mutator/vitest-runner"],
+  "plugins": ["@stryker-mutator/vitest-runner", "./stryker-ignorers.mjs"],
   "vitest": {
     "configFile": "vitest.config.ts"
   },
@@ -14,6 +14,7 @@
     "!src/main.ts",
     "!scripts/dev*.ts"
   ],
+  "ignorers": ["log"],
   "concurrency": 8,
   "ignorePatterns": [".dev-data", "dist"],
   "coverageAnalysis": "perTest",
