@@ -121,7 +121,7 @@ export const saveUploadedFile = async (filePath: string, content: FilePart): Pro
   await mkdir(path.dirname(filePath), { recursive: true })
   const partial = `${filePath}.${randomUUID()}.part`
   try {
-    await pipeline(content, createWriteStream(partial, { flags: 'wx' }))
+    await pipeline(content, createWriteStream(partial))
     if (content.truncated) {
       await rm(partial, { force: true })
       return false

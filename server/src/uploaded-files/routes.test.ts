@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { ObjectId } from 'mongodb'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { NotificationDoc, UploadedFileDoc } from '../db/collections'
 import { type Inject, signIn, testAccounts } from '../testing/accounts'
 import { T0, testClient, testClientForm } from '../testing/clients'
@@ -426,9 +426,21 @@ describe('uploaded files', () => {
         uri: '/public/uploaded-files/5c/68/5c68cc728942ac414cc80f58.x./../../../../index.html',
       })
       await app().collections.uploadedFiles.insertOne(file)
+      const warn = vi.fn()
+      const child = app().log.child.bind(app().log)
+      const spy = vi.spyOn(app().log, 'child').mockImplementation((...args) => {
+        const logger = child(...args)
+        logger.warn = warn as never
+        return logger
+      })
       const response = await upload(admin, file, multipart('<script>', 'index.html', 'text/html'))
+      spy.mockRestore()
       expect(response.statusCode).toBe(400)
       expect(response.json()).toEqual({ message: 'Invalid file uri' })
+      expect(warn).toHaveBeenCalledWith(
+        { fileId: file._id, uri: file.uri },
+        'uploaded file outside UPLOAD_ROOT: content refused',
+      )
       expect(existsSync(path.join(uploadRoot, 'index.html'))).toBe(false)
     })
   })
@@ -473,6 +485,13 @@ describe('uploaded files', () => {
       const invalid = await admin({ method: 'PUT', url: fileUrl(files.leo), payload: { name: '', documentDate: 'x' } })
       expect(invalid.statusCode).toBe(400)
       expect(invalid.json()).toMatchObject({ message: 'Given entity does not respect Schema' })
+    })
+
+    it('404 when the file vanishes between the check and the update', async () => {
+      const update = vi.spyOn(app().collections.uploadedFiles, 'findOneAndUpdate').mockResolvedValueOnce(null)
+      const payload = { name: 'x', documentDate: '2024-07-01T00:00:00.000Z' }
+      expect((await admin({ method: 'PUT', url: fileUrl(files.leo), payload })).statusCode).toBe(404)
+      update.mockRestore()
     })
   })
 

@@ -91,7 +91,7 @@ export const uploadedFileRoutes =
       const user = currentUser(request)
       const { name, clientId, documentDate } = request.body
       assertNotBlocked(user, clientId)
-      const client = await collections.clientFiles.findOne({ _id: clientId }, { projection: { _id: 1 } })
+      const client = await collections.clientFiles.findOne({ _id: clientId })
       if (!client) throw badRequest('Client does not exist')
       const id = new ObjectId()
       const now = new Date()
@@ -116,7 +116,7 @@ export const uploadedFileRoutes =
     // The first file part, streamed to disk; its declared MIME type recorded (added), served with the content.
     app.put('/uploaded-files/:id/content', { schema: { params: idParams } }, async (request) => {
       const user = currentUser(request)
-      const file = await uploadedFiles.findOne({ _id: request.params.id }, { projection: { clientId: 1, uri: 1 } })
+      const file = await uploadedFiles.findOne({ _id: request.params.id })
       if (!file) throw badRequest('File does not exist')
       assertNotBlocked(user, file.clientId)
       const filePath = uploadedFilePath(uploadRoot, file.uri)
@@ -134,7 +134,7 @@ export const uploadedFileRoutes =
         throw new HttpError(413, `File too large (${maxUploadBytes} bytes at most)`)
       }
       const mimeType = mimeTypeOf(part.mimetype)
-      await uploadedFiles.updateOne({ _id: file._id }, mimeType ? { $set: { mimeType } } : { $unset: { mimeType: '' } })
+      await uploadedFiles.updateOne({ _id: file._id }, mimeType ? { $set: { mimeType } } : { $unset: { mimeType: 1 } })
       return { success: true }
     })
 
@@ -157,7 +157,7 @@ export const uploadedFileRoutes =
     app.delete('/uploaded-files', async (request, reply) => {
       const user = currentUser(request)
       const ids = idsFromBody(request.body)
-      const files = await uploadedFiles.find({ _id: { $in: ids } }, { projection: { clientId: 1, uri: 1 } }).toArray()
+      const files = await uploadedFiles.find({ _id: { $in: ids } }).toArray()
       for (const file of files) assertNotBlocked(user, file.clientId)
       await removeUploadedFiles({ uploadRoot, log: request.log }, files)
       await deleteNotificationsOf(collections, ids)

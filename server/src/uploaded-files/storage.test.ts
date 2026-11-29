@@ -1,9 +1,18 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { afterAll, describe, expect, it, vi } from 'vitest'
-import { removeUploadedFile, replaceFile, saveUploadedFile, uploadedFilePath } from './storage'
+import type { FastifyBaseLogger } from 'fastify'
+import { ObjectId } from 'mongodb'
+import {
+  isMissing,
+  removeUploadedFile,
+  removeUploadedFiles,
+  replaceFile,
+  saveUploadedFile,
+  uploadedFilePath,
+} from './storage'
 
 const root = mkdtempSync(path.join(tmpdir(), 'kt-storage-'))
 
@@ -33,6 +42,8 @@ describe('uploadedFilePath', () => {
     '/public/index.html',
     '/public/uploaded-files-other/a.pdf',
     '/etc/passwd',
+    // Inside the files folder, but without the /public/uploaded-files/ prefix.
+    '/other0/uploaded-files/a.pdf',
     '/public/',
     'public/a',
     '',
@@ -54,6 +65,30 @@ describe('removeUploadedFile', () => {
   it('throws anything else', async () => {
     // A directory cannot be unlinked (EPERM / EISDIR).
     await expect(removeUploadedFile(root)).rejects.toThrow()
+  })
+})
+
+describe('isMissing', () => {
+  it('is true for ENOENT only; null and undefined are not errors to read', () => {
+    expect(isMissing(Object.assign(new Error('x'), { code: 'ENOENT' }))).toBe(true)
+    expect(isMissing(Object.assign(new Error('x'), { code: 'EPERM' }))).toBe(false)
+    expect(isMissing(null)).toBe(false)
+    expect(isMissing(undefined)).toBe(false)
+  })
+})
+
+describe('removeUploadedFiles', () => {
+  it('removes the contents; a uri outside the files folder is left in place, with a warning', async () => {
+    const inside = { _id: new ObjectId(), uri: '/public/uploaded-files/aa/bb/in.txt' }
+    const outside = { _id: new ObjectId(), uri: '/public/index.html' }
+    const insidePath = uploadedFilePath(root, inside.uri)!
+    mkdirSync(path.dirname(insidePath), { recursive: true })
+    writeFileSync(insidePath, 'fictif')
+    const warn = vi.fn()
+    await removeUploadedFiles({ uploadRoot: root, log: { warn } as unknown as FastifyBaseLogger }, [inside, outside])
+    expect(existsSync(insidePath)).toBe(false)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn).toHaveBeenCalledWith({ fileId: outside._id, uri: outside.uri }, expect.stringContaining('UPLOAD_ROOT'))
   })
 })
 
@@ -81,6 +116,21 @@ describe('replaceFile', () => {
   it('throws any other error at once', async () => {
     const rename = vi.fn<(from: string, to: string) => Promise<void>>().mockRejectedValue(failure('ENOENT'))
     await expect(replaceFile('a', 'b', { rename, delaysMs })).rejects.toThrow('ENOENT')
+    expect(rename).toHaveBeenCalledTimes(1)
+  })
+
+  it('has default delays: a held target is retried', async () => {
+    const rename = vi
+      .fn<(from: string, to: string) => Promise<void>>()
+      .mockRejectedValueOnce(failure('EPERM'))
+      .mockResolvedValueOnce()
+    await replaceFile('a', 'b', { rename })
+    expect(rename).toHaveBeenCalledTimes(2)
+  })
+
+  it('throws a rejection without an error object at once', async () => {
+    const rename = vi.fn<(from: string, to: string) => Promise<void>>().mockRejectedValue(undefined)
+    await expect(replaceFile('a', 'b', { rename, delaysMs })).rejects.toBeUndefined()
     expect(rename).toHaveBeenCalledTimes(1)
   })
 
