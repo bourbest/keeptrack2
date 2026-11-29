@@ -34,17 +34,8 @@ type ClientBody = z.output<typeof clientSchema>
 const INVALID_CLIENT = 'Document does not respect Form Schema'
 
 // Metadata the server keeps (`createdOn`, `isArchived`: archive / restore, `acceptPublipostageModifiedOn`) or
-// computes (`clientType`, `fullName`): never written from the body.
-const NOT_VALUES = new Set([
-  'id',
-  '_id',
-  'isArchived',
-  'createdOn',
-  'modifiedOn',
-  'acceptPublipostageModifiedOn',
-  'clientType',
-  'fullName',
-])
+// computes (`clientType`): never written from the body (`modifiedOn` and `fullName` are overwritten on write).
+const NOT_VALUES = new Set(['id', '_id', 'isArchived', 'createdOn', 'acceptPublipostageModifiedOn', 'clientType'])
 
 /**
  * The client form's values of a body, validated against the form first (`shared/`, as the mock: 400 by field), its
@@ -145,7 +136,7 @@ export const clientRoutes =
     app.put('/client-files/:id', { ...access, schema: { params: idParams, body: clientSchema } }, async (request) => {
       const { id } = request.params
       assertNotBlocked(currentUser(request), id)
-      const stored = await clientFiles.findOne({ _id: id }, { projection: { acceptPublipostage: 1 } })
+      const stored = await clientFiles.findOne({ _id: id })
       if (!stored) throw notFound()
       const values = await clientValues(collections, request.body)
       const now = new Date()
@@ -173,10 +164,7 @@ export const clientRoutes =
     // The client files the user follows, with their type label; every account (its own subscriptions).
     app.get('/my-clients', async (request) => {
       const user = currentUser(request)
-      const subscriptions = await collections.clientFeedSubscriptions
-        .find({ userId: user._id }, { projection: { clientId: 1 } })
-        .toArray()
-      if (subscriptions.length === 0) return []
+      const subscriptions = await collections.clientFeedSubscriptions.find({ userId: user._id }).toArray()
       const [clients, labels] = await Promise.all([
         clientFiles
           .find({ $and: [{ _id: { $in: subscriptions.map(({ clientId }) => clientId) } }, notBlocked(user, '_id')] })

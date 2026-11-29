@@ -76,10 +76,10 @@ type Env = Record<string, string | undefined>
 
 /** An empty variable counts as unset. */
 const parse = <T extends z.ZodType>(target: T, env: Env): z.output<T> => {
-  const defined = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== undefined && value !== ''))
+  const defined = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ''))
   const result = target.safeParse(defined)
   if (result.success) return result.data
-  const lines = result.error.issues.map((issue) => `  ${issue.path.join('.')}: ${issue.message}`)
+  const lines = result.error.issues.map((issue) => `  ${issue.path.join()}: ${issue.message}`)
   throw new ConfigError(`Invalid configuration:\n${lines.join('\n')}`)
 }
 

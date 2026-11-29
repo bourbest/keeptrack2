@@ -55,18 +55,22 @@ export const codecFor =
   <const Hidden extends Field<Doc> = never, const Derived extends Hidden = never>(
     fields: CodecFields<Doc, Hidden, Derived>,
   ): Codec<Doc, Hidden, Derived> => {
-    const { objectIds = [], dates = [], hidden = [], derive } = fields
+    const { objectIds, dates, hidden, derive } = fields
     const fromDb = (doc: Doc) => {
       const { _id, ...rest } = toWire(doc as Record<string, unknown>)
-      for (const field of hidden) delete rest[field]
+      hidden?.forEach((field) => delete rest[field])
       return { id: _id, ...rest } as Entity<Doc, Hidden>
     }
     const toDb = (entity: Record<string, unknown>) => {
       const { id, ...rest } = entity
       const doc: Record<string, unknown> =
         id === undefined ? rest : { _id: typeof id === 'string' ? toObjectId(id) : id, ...rest }
-      for (const field of objectIds) if (doc[field] != null) doc[field] = toObjectId(doc[field])
-      for (const field of dates) if (doc[field] != null) doc[field] = toDate(doc[field])
+      objectIds?.forEach((field) => {
+        if (doc[field] != null) doc[field] = toObjectId(doc[field])
+      })
+      dates?.forEach((field) => {
+        if (doc[field] != null) doc[field] = toDate(doc[field])
+      })
       return derive ? { ...doc, ...derive.compute(doc) } : doc
     }
     return { fromDb, toDb: toDb as Codec<Doc, Hidden, Derived>['toDb'] }

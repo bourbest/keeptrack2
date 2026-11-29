@@ -2,9 +2,18 @@ import type { StoredNode } from '@keeptrack/shared/document-validation'
 import { Decimal128, ObjectId } from 'mongodb'
 import { describe, expect, it } from 'vitest'
 import { HttpError } from '../errors'
-import { toDate, toObjectId, toWire, valuesToDb, zObjectId } from './convert'
+import { isObjectIdString, toDate, toObjectId, toWire, valuesToDb, zObjectId } from './convert'
 
 const ID = '5bf88f6c0eb2621ae8703175'
+
+describe('isObjectIdString', () => {
+  it('accepts a 24 hex characters string only, not what merely prints as one', () => {
+    expect(isObjectIdString(ID)).toBe(true)
+    expect(isObjectIdString(new ObjectId(ID))).toBe(false)
+    expect(isObjectIdString([ID])).toBe(false)
+    expect(isObjectIdString(undefined)).toBe(false)
+  })
+})
 
 describe('toObjectId', () => {
   it('converts a 24 hex characters id', () => {
@@ -55,6 +64,17 @@ describe('toWire', () => {
   it('leaves a driver value that is not a plain object as it is', () => {
     const amount = Decimal128.fromString('12.50')
     expect(toWire({ amount }).amount).toBe(amount)
+  })
+
+  it('keeps null, undefined and primitives', () => {
+    expect(toWire(null)).toBeNull()
+    expect(toWire(undefined)).toBeUndefined()
+    expect(toWire({ a: undefined, b: 'x', c: 2, d: true })).toEqual({ a: undefined, b: 'x', c: 2, d: true })
+  })
+
+  it('converts the fields of an object without prototype', () => {
+    const bare = Object.assign(Object.create(null) as object, { id: new ObjectId(ID) })
+    expect(toWire(bare)).toEqual({ id: ID })
   })
 
   it('answers null for an invalid date, as JSON', () => {

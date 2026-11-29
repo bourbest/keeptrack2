@@ -57,6 +57,11 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...required, PORT: '', STATIC_DIR: '' })).toMatchObject({ port: 5050, staticDir: undefined })
   })
 
+  it('treats an undefined variable as unset', () => {
+    expect(loadConfig({ ...required, PORT: undefined })).toMatchObject({ port: 5050 })
+    expect(() => loadConfig({ ...required, JWT_SECRET: undefined })).toThrow('  JWT_SECRET: ')
+  })
+
   it('lists every invalid variable', () => {
     const load = () => loadConfig({ PORT: 'abc', JWT_SECRET: 'short', HTTPS_ONLY: 'maybe' })
     expect(load).toThrow(ConfigError)

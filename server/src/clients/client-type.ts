@@ -9,10 +9,7 @@ import { HttpError } from '../errors'
  * did not create) → 500, as the old server.
  */
 export const clientForm = async (collections: Collections) => {
-  const form = await collections.formTemplates.findOne(
-    { _id: new ObjectId(CLIENT_FORM_ID) },
-    { projection: { fields: 1 } },
-  )
+  const form = await collections.formTemplates.findOne({ _id: new ObjectId(CLIENT_FORM_ID) })
   if (!form) throw new HttpError(500, 'System Client Form Template not found')
   return form
 }

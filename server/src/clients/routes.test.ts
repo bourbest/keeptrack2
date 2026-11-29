@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { ObjectId } from 'mongodb'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { ClientFeedSubscriptionDoc, NotificationDoc } from '../db/collections'
 import { type Inject, signIn, testAccounts } from '../testing/accounts'
 import { T0, testClient, testClientForm } from '../testing/clients'
@@ -340,6 +340,29 @@ describe('client files', () => {
       expect(doc!.acceptPublipostageModifiedOn).toEqual(doc!.modifiedOn)
     })
 
+    it('acceptPublipostageModifiedOn stays when the consent does not change', async () => {
+      const client = testClient('Mia', 'Caron', { acceptPublipostage: true, acceptPublipostageModifiedOn: T0 })
+      await app().collections.clientFiles.insertOne(client)
+      await admin({
+        method: 'PUT',
+        url: `/api/client-files/${client._id.toHexString()}`,
+        payload: clientBody({ firstName: 'Mia', lastName: 'Caron', acceptPublipostage: true }),
+      })
+      expect((await stored(client._id))!.acceptPublipostageModifiedOn).toEqual(T0)
+    })
+
+    it('404 when the client file disappears during the update', async () => {
+      const client = testClient('Eli', 'Roy')
+      await app().collections.clientFiles.insertOne(client)
+      vi.spyOn(app().collections.clientFiles, 'findOneAndUpdate').mockResolvedValueOnce(null)
+      const response = await admin({
+        method: 'PUT',
+        url: `/api/client-files/${client._id.toHexString()}`,
+        payload: clientBody({ firstName: 'Eli', lastName: 'Roy' }),
+      })
+      expect(response.statusCode).toBe(404)
+    })
+
     it('403 without the right or on a blocked file, 404 unknown', async () => {
       const url = (id: ObjectId) => `/api/client-files/${id.toHexString()}`
       expect((await saisie({ method: 'PUT', url: url(leo._id), payload: clientBody() })).statusCode).toBe(403)
@@ -437,5 +460,22 @@ describe('client files with a malformed client form', () => {
       ['Ariane', 'Ado'],
       ['Louis', undefined],
     ])
+  })
+})
+
+describe('client files without the client form', () => {
+  const app = setupTestApp({ signInRateLimit: 0, uploadRoot })
+  const accounts = testAccounts()
+
+  it('500 System Client Form Template not found', async () => {
+    await app().collections.userAccounts.insertMany(Object.values(accounts))
+    // Another template: the client form is looked up by its id.
+    await app().collections.formTemplates.insertOne(testMeetingForm())
+    const admin = await signIn(app(), 'admin')
+
+    const response = await admin({ method: 'POST', url: '/api/client-files', payload: clientBody() })
+
+    expect(response.statusCode).toBe(500)
+    expect(response.json()).toMatchObject({ message: 'System Client Form Template not found' })
   })
 })
