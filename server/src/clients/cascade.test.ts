@@ -1,12 +1,14 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import type { FastifyBaseLogger } from 'fastify'
 import { ObjectId } from 'mongodb'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, type Mock, vi } from 'vitest'
 import type { ClientDocumentDoc, ClientFileDoc, UploadedFileDoc } from '../db/collections'
 import { type Inject, signIn, testAccounts } from '../testing/accounts'
 import { T0, testClient, testClientForm } from '../testing/clients'
 import { setupTestApp } from '../testing/test-app'
+import { deleteClientFiles } from './cascade'
 import { purgeLimit } from './purge'
 
 const uploadRoot = mkdtempSync(path.join(tmpdir(), 'kt-cascade-'))
@@ -237,6 +239,26 @@ describe('client files deletion', () => {
           .statusCode,
       ).toBe(403)
       expect((await admin({ method: 'DELETE', url: '/api/client-files', payload: [] })).statusCode).toBe(400)
+    })
+  })
+
+  describe('deleteClientFiles', () => {
+    const logger = () => ({ info: vi.fn(), warn: vi.fn() }) as unknown as FastifyBaseLogger & { info: Mock }
+
+    it('logs the client files and the number of uploaded files deleted', async () => {
+      const { client, files } = await insertGraph()
+      const log = logger()
+      await deleteClientFiles({ collections: app().collections, uploadRoot, log }, [client._id])
+      expect(log.info).toHaveBeenCalledExactlyOnceWith(
+        { clientIds: [client._id], files: files.length },
+        'client files deleted',
+      )
+    })
+
+    it('does nothing without ids', async () => {
+      const log = logger()
+      await deleteClientFiles({ collections: app().collections, uploadRoot, log }, [])
+      expect(log.info).not.toHaveBeenCalled()
     })
   })
 

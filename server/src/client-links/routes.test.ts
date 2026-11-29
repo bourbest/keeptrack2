@@ -1,6 +1,6 @@
-import { ObjectId } from 'mongodb'
-import { beforeAll, describe, expect, it } from 'vitest'
-import type { ClientLinkDoc } from '../db/collections'
+import { type FindCursor, ObjectId } from 'mongodb'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { ClientFileDoc, ClientLinkDoc } from '../db/collections'
 import { type Inject, signIn, testAccounts } from '../testing/accounts'
 import { T0, testClient, testClientForm } from '../testing/clients'
 import { setupTestApp } from '../testing/test-app'
@@ -82,6 +82,23 @@ describe('client links', () => {
         firstName: 'Zoé',
       })
       expect(body.find(({ id }) => id === links.camilleDeleted._id.toHexString())?.client).toBeNull()
+    })
+
+    it('reads the other ends only from the client files', async () => {
+      const { clientFiles } = app().collections
+      const original = clientFiles.find.bind(clientFiles)
+      const reads: FindCursor<ClientFileDoc>[] = []
+      const spy = vi.spyOn(clientFiles, 'find').mockImplementation((...args: Parameters<typeof original>) => {
+        const cursor = original(...args)
+        reads.push(cursor.clone())
+        return cursor
+      })
+      await admin({ method: 'GET', url: url(zoe._id) })
+      spy.mockRestore()
+      expect(reads).toHaveLength(1)
+      expect(
+        (await reads[0].toArray()).map(({ _id }) => _id.toHexString()).toSorted((a, b) => a.localeCompare(b)),
+      ).toEqual([camille._id, leo._id].map((id) => id.toHexString()).toSorted((a, b) => a.localeCompare(b)))
     })
 
     it('leaves out the links to a file blocked for the user; 403 on the blocked file itself', async () => {

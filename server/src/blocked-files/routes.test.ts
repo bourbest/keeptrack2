@@ -1,6 +1,6 @@
 import { CLIENT_FORM_ID } from '@keeptrack/shared/system-forms'
-import { ObjectId } from 'mongodb'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { type FindCursor, ObjectId } from 'mongodb'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { ClientFileDoc, FormTemplateDoc } from '../db/collections'
 import { type Inject, signIn, testAccounts } from '../testing/accounts'
 import { setupTestApp } from '../testing/test-app'
@@ -100,6 +100,21 @@ describe('blocked files', () => {
         },
       })
       expect(orphan).toMatchObject({ clientId: deletedClientId.toHexString(), client: null })
+    })
+
+    it('reads only the blocked client files', async () => {
+      const { clientFiles } = app().collections
+      const original = clientFiles.find.bind(clientFiles)
+      const reads: FindCursor<ClientFileDoc>[] = []
+      const spy = vi.spyOn(clientFiles, 'find').mockImplementation((...args: Parameters<typeof original>) => {
+        const cursor = original(...args)
+        reads.push(cursor.clone())
+        return cursor
+      })
+      await admin({ method: 'GET', url: url(accounts.saisie._id) })
+      spy.mockRestore()
+      expect(reads).toHaveLength(1)
+      expect((await reads[0].toArray()).map(({ _id }) => _id)).toEqual([clients[0]._id])
     })
 
     it('an account without blocked files: []', async () => {

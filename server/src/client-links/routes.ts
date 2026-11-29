@@ -38,7 +38,6 @@ export const clientLinkRoutes = (scope: FastifyInstance, _options: unknown, done
     const links = await clientLinks.find(linksOf(clientId)).toArray()
     const otherEnd = otherEndOf(clientId)
     const shown = links.filter((link) => !isBlocked(user, otherEnd(link)))
-    if (shown.length === 0) return []
     const [others, labels] = await Promise.all([
       clientFiles.find({ _id: { $in: shown.map(otherEnd) } }).toArray(),
       clientTypeLabels(collections),
@@ -67,15 +66,12 @@ export const clientLinkRoutes = (scope: FastifyInstance, _options: unknown, done
         throw badRequest('At least one end of the link does not exist')
       }
       // No unique index on `ClientLink` (production has none): checked here, in either direction.
-      const existing = await clientLinks.findOne(
-        {
-          $or: [
-            { clientId1, clientId2 },
-            { clientId1: clientId2, clientId2: clientId1 },
-          ],
-        },
-        { projection: { _id: 1 } },
-      )
+      const existing = await clientLinks.findOne({
+        $or: [
+          { clientId1, clientId2 },
+          { clientId1: clientId2, clientId2: clientId1 },
+        ],
+      })
       if (existing) throw badRequest('This link already exists')
       const now = new Date()
       const link: ClientLinkDoc = { _id: new ObjectId(), clientId1, clientId2, createdOn: now, modifiedOn: now }

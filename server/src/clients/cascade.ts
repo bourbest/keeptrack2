@@ -26,12 +26,12 @@ export const deleteClientFiles = async (
 ) => {
   if (clientIds.length === 0) return
   const ids = [...clientIds]
-  const files = await collections.uploadedFiles.find({ clientId: { $in: ids } }, { projection: { uri: 1 } }).toArray()
+  const files = await collections.uploadedFiles.find({ clientId: { $in: ids } }).toArray()
   await removeUploadedFiles({ uploadRoot, log }, files)
   await collections.uploadedFiles.deleteMany({ clientId: { $in: ids } })
   await collections.clientDocuments.deleteMany({ clientId: { $in: idForms(ids) } })
   const linkFilter = { $or: [{ clientId1: { $in: ids } }, { clientId2: { $in: ids } }] }
-  const links = await collections.clientLinks.find(linkFilter, { projection: { _id: 1 } }).toArray()
+  const links = await collections.clientLinks.find(linkFilter).toArray()
   // A notification's `clientId` is the followed client file's: always an ObjectId (subscriptions store one).
   await collections.notifications.deleteMany({
     $or: [{ clientId: { $in: ids } }, { targetId: { $in: links.map(({ _id }) => _id) } }],

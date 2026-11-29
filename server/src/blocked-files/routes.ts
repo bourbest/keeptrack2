@@ -27,7 +27,6 @@ export const blockedFileRoutes = (scope: FastifyInstance, _options: unknown, don
   // Each with its client file joined (null once deleted), as the old server and the mock.
   app.get('/accounts/:userId/blocked-files', { schema: { params: userParams } }, async (request) => {
     const blocked = await blockedFiles.find({ userId: request.params.userId }).toArray()
-    if (blocked.length === 0) return []
     const [clients, labels] = await Promise.all([
       clientFiles.find({ _id: { $in: blocked.map(({ clientId }) => clientId) } }).toArray(),
       clientTypeLabels(app.collections),
@@ -45,11 +44,11 @@ export const blockedFileRoutes = (scope: FastifyInstance, _options: unknown, don
     async (request) => {
       const { userId } = request.params
       const { clientId } = request.body
-      if (!(await userAccounts.findOne({ _id: userId }, { projection: { _id: 1 } }))) throw notFound()
-      if (await blockedFiles.findOne({ userId, clientId }, { projection: { _id: 1 } })) {
+      if (!(await userAccounts.findOne({ _id: userId }))) throw notFound()
+      if (await blockedFiles.findOne({ userId, clientId })) {
         throw badRequest('This client file is already blocked')
       }
-      if (!(await clientFiles.findOne({ _id: clientId }, { projection: { _id: 1 } }))) {
+      if (!(await clientFiles.findOne({ _id: clientId }))) {
         throw badRequest('client does not exist')
       }
       const now = new Date()
