@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb'
-import { beforeAll, describe, expect, it } from 'vitest'
-import type { ClientDocumentDoc, ClientFeedSubscriptionDoc, NotificationDoc } from '../db/collections'
+import type { FindCursor } from 'mongodb'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { ClientDocumentDoc, ClientFileDoc, ClientFeedSubscriptionDoc, NotificationDoc } from '../db/collections'
 import { type Inject, signIn, testAccounts } from '../testing/accounts'
 import { T0, testClient } from '../testing/clients'
 import { testDocument, testMeetingForm, testNoteForm, testRegistrationForm } from '../testing/documents'
@@ -507,6 +508,12 @@ describe('client documents', () => {
       expect(await stored(document._id)).toEqual(document)
     })
 
+    it('404 when the document disappears during the update', async () => {
+      const document = await insert(testDocument(meeting, adminAccount._id, camille._id))
+      vi.spyOn(app().collections.clientDocuments, 'findOneAndUpdate').mockResolvedValueOnce(null)
+      expect((await put(admin, document._id, body())).statusCode).toBe(404)
+    })
+
     it('404 on an unknown document, 400 on invalid values', async () => {
       expect((await put(admin, new ObjectId(), body())).statusCode).toBe(404)
       const response = await put(admin, docs.adminMeeting._id, body({ values: {} }))
@@ -519,6 +526,22 @@ describe('client documents', () => {
   })
 
   describe('notifications', () => {
+    it('a document without a client file notifies nobody', async () => {
+      const { clientFeedSubscriptions, notifications } = app().collections
+      await clientFeedSubscriptions.insertOne({
+        ...subscription(intervenantAccount._id, new ObjectId()),
+        clientId: null,
+      } as unknown as ClientFeedSubscriptionDoc)
+      const response = await admin({
+        method: 'POST',
+        url: '/api/client-documents',
+        payload: body({ formId: hex(registration._id), clientId: null, values: {} }),
+      })
+      expect(response.statusCode).toBe(200)
+      const id = new ObjectId(response.json<{ id: string }>().id)
+      expect(await notifications.find({ targetId: id }).toArray()).toEqual([])
+    })
+
     it('created on creation and change, for every follower but the author (old fields and types)', async () => {
       const marie = testClient('Marie', 'Côté')
       const { clientFiles, clientFeedSubscriptions, notifications } = app().collections
@@ -642,6 +665,21 @@ describe('client documents', () => {
       expect(byId.get(hex(docs.intervenantDraft._id))?.client).not.toHaveProperty('fullName')
       expect(byId.get(hex(docs.intervenantStringDraft._id))?.client).toMatchObject({ id: hex(leo._id) })
       expect(byId.get(hex(docs.intervenantNoClientDraft._id))?.client).toBeNull()
+    })
+
+    it('reads only the client files of the drafts', async () => {
+      const { clientFiles } = app().collections
+      const original = clientFiles.find.bind(clientFiles)
+      const reads: FindCursor<ClientFileDoc>[] = []
+      const spy = vi.spyOn(clientFiles, 'find').mockImplementation((...args: Parameters<typeof original>) => {
+        const cursor = original(...args)
+        reads.push(cursor.clone())
+        return cursor
+      })
+      await intervenant({ method: 'GET', url: '/api/client-documents/my-incomplete/list' })
+      spy.mockRestore()
+      expect(reads).toHaveLength(1)
+      expect(sorted((await reads[0].toArray()).map(({ _id }) => _id))).toEqual(sorted([camille._id, leo._id]))
     })
 
     it('every account, its own drafts only', async () => {

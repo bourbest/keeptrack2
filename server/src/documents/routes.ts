@@ -39,20 +39,9 @@ type DocumentBody = z.output<typeof documentSchema>
 const INVALID_DOCUMENT = 'Document does not respect Form Schema'
 
 // Set by the server: the author and `createdOn` on creation (frozen afterwards), `isArchived` by `DELETE`.
-const SERVER_FIELDS = new Set([
-  'id',
-  '_id',
-  'ownerId',
-  'authorName',
-  'authorRole',
-  'createdOn',
-  'modifiedOn',
-  'isArchived',
-])
+const SERVER_FIELDS = new Set(['id', '_id', 'ownerId', 'authorName', 'authorRole', 'createdOn', 'isArchived'])
 
 type Rights = Pick<ClientDocumentDoc, 'ownerId' | 'formId' | 'status'>
-
-const RIGHTS_PROJECTION = { clientId: 1, ownerId: 1, formId: 1, status: 1 }
 
 const isAuthor = (user: SessionUser, document: Pick<ClientDocumentDoc, 'ownerId'>) =>
   String(document.ownerId) === user.id
@@ -91,10 +80,7 @@ const documentFromBody = async (
   body: DocumentBody,
   formId: ObjectId = body.formId,
 ) => {
-  const template = await collections.formTemplates.findOne(
-    { _id: formId },
-    { projection: { clientLink: 1, fields: 1 } },
-  )
+  const template = await collections.formTemplates.findOne({ _id: formId })
   if (!template) throw badRequest('Form does not exist')
   const { status } = body
   if (!isStatus(status)) throw badRequest(INVALID_DOCUMENT, { errors: { status: 'oneOf' } })
@@ -103,7 +89,7 @@ const documentFromBody = async (
   const clientId = body.clientId ?? null
   if (template.clientLink === 'MANDATORY') {
     if (!clientId) throw badRequest(INVALID_DOCUMENT, { errors: { clientId: 'required' } })
-    const client = await collections.clientFiles.findOne({ _id: new ObjectId(clientId) }, { projection: { _id: 1 } })
+    const client = await collections.clientFiles.findOne({ _id: new ObjectId(clientId) })
     if (!client) throw badRequest('Client does not exist')
   }
   assertNotBlocked(user, clientId)
@@ -194,12 +180,13 @@ export const documentRoutes = (scope: FastifyInstance, _options: unknown, done: 
     const drafts = await clientDocuments
       .find({ $and: [{ ownerId: user._id, status: 'DRAFT', isArchived: false }, notBlocked(user)] })
       .toArray()
-    const clientIds = drafts.flatMap(({ clientId }) => objectIdOf(clientId) ?? [])
-    const clients =
-      clientIds.length === 0 ? [] : await collections.clientFiles.find({ _id: { $in: clientIds } }).toArray()
+    // A draft without a client file gives a null id, which matches nothing.
+    const clientIds = drafts.map(({ clientId }) => objectIdOf(clientId)) as ObjectId[]
+    const clients = await collections.clientFiles.find({ _id: { $in: clientIds } }).toArray()
     const clientsById = new Map(clients.map((client) => [client._id.toHexString(), client]))
     return drafts.map((document) => {
-      const client = clientsById.get(objectIdOf(document.clientId)?.toHexString() ?? '')
+      const id = objectIdOf(document.clientId)
+      const client = id && clientsById.get(id.toHexString())
       return { ...codecs.clientDocuments.fromDb(document), client: client ? codecs.clientFiles.fromDb(client) : null }
     })
   })
@@ -216,7 +203,7 @@ export const documentRoutes = (scope: FastifyInstance, _options: unknown, done: 
   app.put('/client-documents/:id', { schema: { params: idParams, body: documentSchema } }, async (request) => {
     const user = currentUser(request)
     const { id } = request.params
-    const stored = await clientDocuments.findOne({ _id: id }, { projection: RIGHTS_PROJECTION })
+    const stored = await clientDocuments.findOne({ _id: id })
     if (!stored) throw notFound()
     assertNotBlocked(user, stored.clientId)
     if (!canWrite(user, stored)) throw forbidden()
@@ -240,7 +227,7 @@ export const documentRoutes = (scope: FastifyInstance, _options: unknown, done: 
   app.delete('/client-documents', async (request, reply) => {
     const user = currentUser(request)
     const ids = idsFromBody(request.body)
-    const documents = await clientDocuments.find({ _id: { $in: ids } }, { projection: RIGHTS_PROJECTION }).toArray()
+    const documents = await clientDocuments.find({ _id: { $in: ids } }).toArray()
     if (documents.length !== new Set(ids.map((id) => id.toHexString())).size) throw notFound()
     for (const document of documents) {
       assertNotBlocked(user, document.clientId)
