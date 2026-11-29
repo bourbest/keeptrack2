@@ -18,5 +18,5 @@
     "noUncheckedSideEffectImports": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["./src", "./scripts", "./vitest.config.ts", "./tsdown.config.ts"]
+  "include": ["./src", "./scripts", "./vitest.config.ts", "./tsdown.config.ts", "./stryker-ignorers.ts"]
 }

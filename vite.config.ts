@@ -30,5 +30,5 @@ export default defineConfig({
   },
   server: { proxy: { '/api': BACKEND, '/public/uploaded-files': BACKEND } },
   // Unit tests only: tests/e2e/ is Playwright's.
-  test: { include: ['src/**/*.test.{ts,tsx}'] },
+  test: { include: ['src/**/*.test.{ts,tsx}', 'checks/**/*.test.ts'] },
 })

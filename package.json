@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "preinstall": "npx only-allow pnpm",
+    "prepare": "node checks/install-hooks.ts",
     "start": "pnpm --filter @keeptrack/server start",
     "dev": "pnpm run \"/^dev:(server|web)$/\"",
     "dev:web": "vite",
     "dev:server": "pnpm --filter @keeptrack/server dev",
     "dev:reset": "pnpm --filter @keeptrack/server dev:reset",
     "initdb": "pnpm --filter @keeptrack/server initdb",
-    "check": "tsc && pnpm -r run check",
+    "check": "tsc && tsc -p checks && pnpm -r run check",
     "build": "vite build && pnpm -r --if-present run build",
     "release": "pnpm build && node -e \"const fs = require('node:fs'); fs.rmSync('release', { recursive: true, force: true }); fs.cpSync('dist', 'release/web', { recursive: true })\" && pnpm --filter @keeptrack/server --config.inject-workspace-packages=true --config.node-linker=hoisted deploy --prod release/server && pnpm install --frozen-lockfile",
     "build:e2e": "vite build --mode e2e --outDir dist-e2e",
@@ -21,8 +22,7 @@
     "preview": "vite preview",
     "test": "vitest run && pnpm -r run test",
     "test:e2e": "playwright test",
-    "mutate": "stryker run",
-    "mutate:all": "stryker run && pnpm -r run mutate"
+    "mutate": "node checks/mutation.ts"
   },
   "dependencies": {
     "@atlaskit/pragmatic-drag-and-drop": "^4.0.0",

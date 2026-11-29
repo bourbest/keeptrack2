@@ -1,0 +1,2 @@
+# Clean layers of the mutation testing control: no surviving or uncovered mutant allowed (checks/README.md). One
+# repo-relative glob per line, kept by hand: a layer enters once its sources are clean, and only the developer drops one.
