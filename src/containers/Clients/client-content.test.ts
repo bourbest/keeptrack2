@@ -57,6 +57,13 @@ describe('getPreviewType', () => {
     expect(getPreviewType('rapport.PDF')).toBe('application/pdf')
     expect(getPreviewType('photo.jpeg')).toBe('image/jpeg')
     expect(getPreviewType('notes.txt')).toBe('text/plain')
+    expect(getPreviewType('scan.png')).toBe('image/png')
+    expect(getPreviewType('photo.jpg')).toBe('image/jpeg')
+    expect(getPreviewType('anim.gif')).toBe('image/gif')
+    expect(getPreviewType('image.webp')).toBe('image/webp')
+    expect(getPreviewType('image.bmp')).toBe('image/bmp')
+    expect(getPreviewType('archive.tar.pdf')).toBe('application/pdf')
+    expect(getPreviewType('.pdf')).toBe('application/pdf')
   })
 
   it('downloads the rest, SVG and HTML included', () => {

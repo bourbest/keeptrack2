@@ -21,9 +21,12 @@ export const getAccountSchema = (isNew: boolean) =>
       .string()
       .default('')
       .when('password', ([password]: string[], schema) => (password ? schema.required() : schema))
-      .test('equal', PASSWORD_MISMATCH, function (value) {
-        const { password } = this.parent as { password: string }
-        return !password || !value || value === password
+      .test({
+        message: PASSWORD_MISMATCH,
+        test(value) {
+          const { password } = this.parent as { password: string }
+          return !password || !value || value === password
+        },
       }),
     permissions: yup.array(yup.mixed<Permission>().required()).required().default([]),
   })

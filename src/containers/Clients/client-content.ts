@@ -32,8 +32,8 @@ const PREVIEW_TYPES: Record<string, string> = {
 
 /** The type to open a file with in a tab, by its name's extension; `null` when it is downloaded instead. */
 export const getPreviewType = (fileName: string): string | null => {
-  const extension = fileName.includes('.') ? fileName.split('.').pop()!.toLowerCase() : ''
-  return PREVIEW_TYPES[extension] ?? null
+  const dot = fileName.lastIndexOf('.')
+  return dot < 0 ? null : (PREVIEW_TYPES[fileName.slice(dot + 1).toLowerCase()] ?? null)
 }
 
 /** A file about to be sent: its own name and the local day it was last modified. */
