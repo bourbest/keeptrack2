@@ -280,6 +280,35 @@ describe('form template conversion', () => {
     expect(table.controlType === 'table' && [table.columns[0].label, table.lines[0].label]).toEqual(['', ''])
   })
 
+  it('reads missing labels as empty and a list that is not an array as empty', () => {
+    const dto = {
+      ...seedFormTemplates[0],
+      documentDateLabels: undefined,
+      fields: [
+        { id: 'g1', controlType: 'grid', columnCount: 1, order: 0, parentId: 'c0', isSystem: false },
+        { id: 'list', controlType: 'radio-list', parentId: 'g1', order: 0, labels: { fr: 'F' }, choices: 'oops' },
+        { id: 'table', controlType: 'table', parentId: 'g1', order: 1, columns: null, lines: {} },
+        { id: 'check', controlType: 'checkbox', parentId: 'g1', order: 2 },
+      ],
+    } as unknown as Parameters<typeof toFormTemplate>[0]
+    const template = toFormTemplate(dto)
+    const fields = fieldsById(template)
+    const list = fields.get('list')
+    const table = fields.get('table')
+
+    expect(template.documentDateLabels).toEqual({ fr: '', en: '' })
+    expect(list).toMatchObject({ labels: { fr: 'F', en: '' }, choices: [] })
+    expect(table).toMatchObject({ columns: [], lines: [] })
+    expect(fields.get('check')?.labels).toEqual({ fr: '', en: '' })
+  })
+
+  it('keeps a node without parent out of the grids and sends it back', () => {
+    const orphan = { id: 'orphan', controlType: 'input', order: 0 }
+    const template = toFormTemplate({ ...meetingTemplate, fields: [...meetingTemplate.fields, orphan] })
+    expect(fieldsById(template).has('orphan')).toBe(false)
+    expect(toFormTemplateDto(template).fields.find((node) => node.id === 'orphan')).toEqual(orphan)
+  })
+
   // Unknown attributes only: a known one leaking would survive a control type change in the editor.
   it('keeps only unknown attributes in every passthrough', () => {
     const legacy = { legacy: 'x' }

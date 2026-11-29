@@ -186,9 +186,9 @@ const toFormField = (dto: NodeDto & { controlType: ControlType }): FormField => 
 export const toFormTemplate = (dto: FormTemplateDto): FormTemplate => {
   const nodes = dto.fields
   const gridNodes = nodes.filter((node) => node.controlType === 'grid' && node.parentId === ROOT_ID).sort(byOrder)
-  const gridIds = new Set(gridNodes.map((grid) => grid.id))
+  const gridIds = new Set<string | undefined>(gridNodes.map((grid) => grid.id))
   const isModeledField = (node: NodeDto): node is NodeDto & { controlType: ControlType } =>
-    isControlType(node.controlType) && node.parentId !== undefined && gridIds.has(node.parentId)
+    isControlType(node.controlType) && gridIds.has(node.parentId)
 
   const grids = gridNodes.map((grid): FormGrid => ({
     id: grid.id,

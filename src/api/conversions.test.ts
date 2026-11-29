@@ -2,8 +2,8 @@ import { CLIENT_FORM_ID, EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system
 import type { Notification } from '@src/types/notification'
 import { describe, expect, it } from 'vitest'
 import { toAccount, toAccountDto, toBlockedFile } from './account-transform'
-import { toClientDocument, toClientDocumentDto } from './document-transform'
-import { fromDtoValues, toNullableDateOnly, toNullableNumber } from './dto'
+import { toClientDocument, toClientDocumentDto, toIncompleteDocument } from './document-transform'
+import { fromDtoValues, pageQuery, toItems, toNullableDateOnly, toNullableNumber, toPage } from './dto'
 import { accountFixtures } from './fixtures/accounts'
 import { clientFixtures } from './fixtures/clients'
 import { countNotifications, findOrphans, toNotification } from './notification-transform'
@@ -104,6 +104,49 @@ describe('document conversion', () => {
     const document = toClientDocument(complete)
     expect(document).toMatchObject({ status: 'complete', isArchived: true })
     expect(toClientDocumentDto(document)).toEqual(complete)
+  })
+})
+
+describe('incomplete document conversion', () => {
+  const documentDto = {
+    id: 'd1',
+    formId: EVOLUTIVE_NOTE_FORM_ID,
+    clientId: 'c1',
+    status: 'DRAFT' as const,
+    documentDate: '2024-03-01T00:00:00.000Z',
+    values: {},
+    ownerId: 'u1',
+    createdOn: '2024-03-01T20:00:00.000Z',
+    modifiedOn: '2024-03-02T20:00:00.000Z',
+  }
+
+  it('reads the document with its client file, the missing author as empty', () => {
+    const incomplete = toIncompleteDocument({ ...documentDto, client: clientFixtures[0] })
+    expect(incomplete).toMatchObject({ id: 'd1', authorName: '', authorRole: null })
+    expect(incomplete.client).toMatchObject({ id: clientFixtures[0].id })
+    expect(incomplete.client?.values).toMatchObject({ firstName: 'Irina', lastName: 'Clement' })
+  })
+
+  it('keeps a missing client file as null', () => {
+    expect(toIncompleteDocument({ ...documentDto, client: null }).client).toBeNull()
+  })
+})
+
+describe('list helpers', () => {
+  it('asks for a page sorted by full name', () => {
+    expect(pageQuery({ page: 2, pageSize: 25 })).toEqual({
+      page: 2,
+      limit: 25,
+      sortby: 'fullname',
+      sortdirection: 'asc',
+    })
+    expect(pageQuery({ page: 1, pageSize: 10, sortDirection: 'desc' }).sortdirection).toBe('desc')
+  })
+
+  it('converts the entities of a list and of a page', () => {
+    const dto = { totalCount: 7, entities: [1, 2, 3] }
+    expect(toItems(dto, (n) => n * 2)).toEqual([2, 4, 6])
+    expect(toPage(dto, (n) => n * 2)).toEqual({ totalCount: 7, items: [2, 4, 6] })
   })
 })
 
