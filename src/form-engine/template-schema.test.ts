@@ -36,6 +36,17 @@ const errorsOf = (template = meeting, values: FieldValues = validMeeting()) => {
   }
 }
 
+/** The name of the failed rule by path. */
+const rulesOf = (template = meeting, values: FieldValues = validMeeting(), strict = false) => {
+  try {
+    getTemplateSchema(template).validateSync({ values }, { abortEarly: false, strict })
+    return {}
+  } catch (error) {
+    if (!(error instanceof ValidationError)) throw error
+    return Object.fromEntries(error.inner.map((inner) => [inner.path ?? '', inner.type]))
+  }
+}
+
 describe('getDefaultValues', () => {
   it('gives each type its default', () => {
     expect(getDefaultValues(meeting)).toEqual({
@@ -184,6 +195,27 @@ describe('getTemplateSchema', () => {
       expect(postalCodeError(postalCode), postalCode).toBeUndefined()
     for (const postalCode of ['G1A-1A1', '12345', 'G2I 6Z2', 'W1A 1A1', 'D1A 1A1', 'XG1A 1A1', 'G1A 1A1X'])
       expect(postalCodeError(postalCode), postalCode).toBe('validation.postalCode')
+  })
+
+  it('names the failed rule', () => {
+    const required = structuredClone(meeting)
+    for (const field of required.grids.flatMap((grid) => grid.fields))
+      if (field.controlType === 'date') field.required = true
+    expect(rulesOf(required, { ...validMeeting(), c5: '', c6: null, c17: '<p><br></p>' })).toEqual({
+      'values.c5': 'required',
+      'values.c6': 'required',
+      'values.c17': 'required',
+    })
+    expect(rulesOf(meeting, { ...validMeeting(), c5: '9', c9: ['9'], c6: '2019-12-31' })).toEqual({
+      'values.c5': 'oneOf',
+      'values.c9': 'oneOf',
+      'values.c6': 'min',
+    })
+    expect(rulesOf(meeting, { ...validMeeting(), c6: '2031-01-01' })).toEqual({ 'values.c6': 'max' })
+  })
+
+  it('treats a missing required text as empty', () => {
+    expect(rulesOf(meeting, { ...validMeeting(), c5: undefined }, true)).toEqual({ 'values.c5': 'required' })
   })
 
   it('nests dotted ids', () => {

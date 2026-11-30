@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   dateOnlyFromIso,
   dateOnlyToEndOfDayIso,
@@ -6,10 +6,13 @@ import {
   isDateOnly,
   parseDateOnly,
   toDateOnly,
+  today,
   toLocalDate,
 } from './date-only'
 
 describe('DateOnly', () => {
+  afterEach(() => vi.useRealTimers())
+
   it('accepts existing days only', () => {
     expect(isDateOnly('2024-02-29')).toBe(true)
     expect(isDateOnly('2025-02-29')).toBe(false)
@@ -22,6 +25,7 @@ describe('DateOnly', () => {
     // Date.UTC maps the years 0-99 to 19xx.
     expect(isDateOnly('0050-01-01')).toBe(false)
     expect(isDateOnly('2024-02-01T00:00:00.000Z')).toBe(false)
+    for (const value of [null, undefined, 20240201, ['2024-02-01'], new Date(0)]) expect(isDateOnly(value)).toBe(false)
     expect(() => parseDateOnly('nope')).toThrow(new RangeError("Not a 'YYYY-MM-DD' day: nope"))
   })
 
@@ -29,6 +33,12 @@ describe('DateOnly', () => {
     const lateEvening = new Date(2024, 2, 1, 23, 30)
     expect(toDateOnly(lateEvening)).toBe('2024-03-01')
     expect(toLocalDate(parseDateOnly('2024-03-01'))).toEqual(new Date(2024, 2, 1))
+  })
+
+  it('gives today in the local time zone', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2024, 2, 1, 23, 30))
+    expect(today()).toBe('2024-03-01')
   })
 
   it('reads a stored timestamp as its UTC day and writes UTC midnight', () => {
