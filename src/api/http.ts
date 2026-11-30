@@ -29,7 +29,7 @@ export interface DownloadedFile {
 }
 
 const buildUrl = (path: string, { query = {}, fromServerRoot }: RequestOptions = {}): URL => {
-  const apiUrl = new URL(BASE_URL || '/', window.location.origin)
+  const apiUrl = new URL(BASE_URL, window.location.origin)
   const url = new URL(fromServerRoot ? path : BASE_URL + path, fromServerRoot ? apiUrl.origin : window.location.origin)
   for (const [key, value] of Object.entries(query)) {
     if (value != null) url.searchParams.set(key, String(value))

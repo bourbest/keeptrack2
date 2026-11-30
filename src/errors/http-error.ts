@@ -6,6 +6,7 @@ export class HttpError extends Error {
     readonly data?: unknown,
   ) {
     super(message)
+    this.name = new.target.name
   }
 }
 

@@ -6,7 +6,7 @@ const MAX_INDENT = 8
 /** Sinks or lifts a list item; shifts a paragraph's indent otherwise. */
 export const shiftIndent = (editor: Editor, delta: 1 | -1) => {
   if (editor.isActive('listItem'))
-    return delta > 0 ? editor.commands.sinkListItem('listItem') : editor.commands.liftListItem('listItem')
+    return delta === 1 ? editor.commands.sinkListItem('listItem') : editor.commands.liftListItem('listItem')
   const indent = (editor.getAttributes('paragraph').indent as number | undefined) ?? 0
   return editor.commands.updateAttributes('paragraph', { indent: Math.min(MAX_INDENT, Math.max(0, indent + delta)) })
 }
