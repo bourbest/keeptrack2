@@ -13,6 +13,7 @@
     "test": "vitest run",
     "build": "tsdown",
     "dev": "tsx scripts/dev.ts",
+    "dev:local-db": "tsx scripts/dev.ts --local-db",
     "dev:reset": "tsx scripts/dev-reset.ts",
     "start": "node --env-file=.env dist/main.js",
     "initdb": "tsx --env-file-if-exists=.env src/initdb/main.ts"
