@@ -40,17 +40,31 @@ const mergeUnder = (defaults: Record<string, unknown>, value: Record<string, unk
 }
 
 /**
+ * A radio list's or a combobox's value as the old app stored it: `false` (radio lists) is no choice, a one-element array
+ * (comboboxes) its element. Anything else unreadable is kept, for the schema to refuse.
+ */
+const fromLegacyChoice = (value: unknown) => {
+  if (value === false) return ''
+  if (Array.isArray(value) && value.length === 1 && typeof value[0] === 'string') return value[0]
+  return value
+}
+
+/**
  * The template's defaults with `values` on top: fields added to the template after a document was saved get their
  * default, old partial addresses and tables are completed. A `null` is kept for a date (an empty date), replaced for
- * any other type.
+ * any other type. A single choice the old app stored as `false` or as an array is read (`fromLegacyChoice`). Keys
+ * without a field (removed fields, titles and paragraphs) are kept as they are: the old app sent them back.
  */
 export const getDefaultValues = (template: FormTemplate, values: FieldValues = {}): FieldValues => {
   const result = structuredClone(values)
   for (const field of getValueFields(template)) {
-    const value = getPath(result, field.id)
+    const stored = getPath(result, field.id)
+    const value =
+      field.controlType === 'radio-list' || field.controlType === 'combobox' ? fromLegacyChoice(stored) : stored
     const fallback = getFieldDefault(field)
     if (value === undefined || (value === null && field.controlType !== 'date')) setPath(result, field.id, fallback)
     else if (isRecord(fallback) && isRecord(value)) setPath(result, field.id, mergeUnder(fallback, value))
+    else setPath(result, field.id, value)
   }
   return result
 }

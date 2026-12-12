@@ -16,6 +16,7 @@ import type {
 import { type Entity, valuesToDb } from '../../db/convert'
 import { ADMIN_ID, INTERVENANT_ID, SAISIE_ID, type SeedAccount, seedAccounts, seedListOptions } from './accounts'
 import { meetingTemplate, registrationTemplate, type SeedTemplate, seedFormTemplates } from './form-templates'
+import { legacyDocuments } from './legacy-documents'
 
 // Fictitious data, reproducible: a fixed faker seed, dates relative to `now`. Written as the API sends it (string ids,
 // ISO dates), then stored by the server's codecs (`createSeed`). Dev and E2E only: nothing in src/ imports it.
@@ -35,6 +36,8 @@ const CLIENT_COUNT = 150
  */
 const ACTIVE_PURGEABLE_INDEX = 140
 const DAY_MS = 86_400_000
+/** The active client file holding the legacy documents: past the 70 that get documents, linked to none. */
+const LEGACY_CLIENT_INDEX = 70
 
 const iso = (date: Date) => date.toISOString()
 
@@ -365,6 +368,14 @@ export const seedEntities = (now = new Date()) => {
     addDocument(template, clientId, daysBefore(now, 30), 'DRAFT')
     Object.assign(documents.at(-1)!, authorOf(saisie))
   }
+  // Documents as the old app stored them (step 15), on a file without other documents.
+  documents.push(
+    ...legacyDocuments(
+      activeClients[LEGACY_CLIENT_INDEX].id,
+      { author: authorOf(admin), noteAuthor: authorOf(intervenant) },
+      now,
+    ),
+  )
 
   return {
     formTemplates: structuredClone(seedFormTemplates),

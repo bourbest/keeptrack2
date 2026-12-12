@@ -109,6 +109,51 @@ describe('getDefaultValues', () => {
     getDefaultValues(meeting, values)
     expect(values).toEqual({ c18: { city: 'Québec' } })
   })
+
+  it('reads the old app’s choice values: false or null as empty, a one-element array as its element', () => {
+    const registration = toFormTemplate(registrationTemplate)
+    expect(getDefaultValues(meeting, { c5: ['2'], c8: false })).toMatchObject({ c5: '2', c8: '' })
+    expect(getDefaultValues(meeting, { c5: false, c8: null })).toMatchObject({ c5: '', c8: '' })
+    expect(getDefaultValues(registration, { c2: ['1'] })).toMatchObject({ c2: '1' })
+  })
+
+  it('keeps a choice value it cannot read, for the schema to refuse', () => {
+    expect(getDefaultValues(meeting, { c5: ['1', '2'], c8: true })).toMatchObject({ c5: ['1', '2'], c8: true })
+    // Malformed on purpose: outside the modeled types.
+    const notText = { c5: [true] } as unknown as FieldValues
+    expect(getDefaultValues(meeting, notText)).toMatchObject({ c5: [true] })
+  })
+
+  it('keeps the old app’s values without a field: unknown keys, titles and paragraphs', () => {
+    const values = getDefaultValues(meeting, { c2: '', c3: '', c21: true, c22: '2019-05-01', c23: ['a'], c24: null })
+    expect(values).toMatchObject({ c2: '', c3: '', c21: true, c22: '2019-05-01', c23: ['a'], c24: null })
+  })
+})
+
+describe('a legacy document re-saved', () => {
+  const resolved = (values: FieldValues) =>
+    getTemplateSchema(meeting).validateSync({ values: getDefaultValues(meeting, values) }, { abortEarly: false }).values
+
+  it('keeps the unknown keys and sends a combobox’s one-element array as its element', () => {
+    expect(
+      resolved({ ...validMeeting(), c2: '', c3: '', c5: ['2'], c21: true, c22: '2019-05-01', c23: ['a'], c24: null }),
+    ).toMatchObject({ c2: '', c3: '', c5: '2', c21: true, c22: '2019-05-01', c23: ['a'], c24: null })
+  })
+
+  it('refuses only the faulty fields: a required radio at false, missing required fields, an empty rich text', () => {
+    expect(errorsOf(meeting, getDefaultValues(meeting, { ...validMeeting(), c8: false }))).toEqual({
+      'values.c8': 'validation.required',
+    })
+    const { c8: _c8, c12: _c12, c13: _c13, c10: _c10, c14: _c14, ...missing } = validMeeting()
+    expect(errorsOf(meeting, getDefaultValues(meeting, { ...missing, c17: '' }))).toEqual({
+      'values.c8': 'validation.required',
+      'values.c12': 'validation.required',
+      'values.c17': 'validation.required',
+    })
+    expect(errorsOf(meeting, getDefaultValues(meeting, { ...validMeeting(), c17: '<p><br></p><p></p>' }))).toEqual({
+      'values.c17': 'validation.required',
+    })
+  })
 })
 
 describe('getTemplateSchema', () => {

@@ -43,6 +43,11 @@ export class PageDossierClient {
     return this.page.getByRole('tab', { name: new RegExp(`^${libelle}`) })
   }
 
+  /** The print view's document cards, by their title: "<template> — <day>". */
+  titresDocumentsImprimes(modele: string) {
+    return this.page.getByRole('main').getByRole('heading', { level: 3, name: new RegExp(`^${modele} — `) })
+  }
+
   /** The link to a linked file, by its full name. */
   lienDossierLie(nomComplet: string) {
     return this.page.getByRole('main').getByRole('link', { name: nomComplet, exact: true })

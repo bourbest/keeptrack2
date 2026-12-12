@@ -354,6 +354,34 @@ describe('validation of document values', () => {
     })
   })
 
+  it('accepts the legacy shapes the new form sends back: unknown keys, titles, missing optional fields', () => {
+    const legacy = {
+      c2: '',
+      c5: '1',
+      c8: '2',
+      c12: '45',
+      c17: '<p><br></p><p></p>',
+      removed: new Date('2019-05-01T00:00:00.000Z'),
+      flag: true,
+      list: ['a'],
+      gone: null,
+    }
+    expect(validateValues(template, legacy)).toEqual(legacy)
+  })
+
+  it('refuses, as the old server, a single choice stored as false or as an array, and missing required fields', () => {
+    expect(errorsOf(() => validateValues(template, { ...validValues, c5: ['1'], c8: false }, 'values.'))).toEqual({
+      'values.c5': 'isOfTypeString',
+      'values.c8': 'isOfTypeString',
+    })
+    const { c8: _c8, c12: _c12, ...missing } = validValues
+    expect(errorsOf(() => validateValues(template, { ...missing, c17: '' }, 'values.'))).toEqual({
+      'values.c8': 'required',
+      'values.c12': 'required',
+      'values.c17': 'required',
+    })
+  })
+
   it('accepts an archived choice already stored', () => {
     expect(errorsOf(() => validateValues(template, { ...validValues, c5: '3' }))).toBeUndefined()
   })

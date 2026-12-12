@@ -115,6 +115,20 @@ describe('report columns', () => {
     expect(cells.slice(1)).toEqual(Array.from({ length: 9 }, () => null))
   })
 
+  it('reads the legacy values: a choice as a one-element array, false, titles and unknown keys', () => {
+    const cells = columnsOf('fr').map((column) =>
+      column.value({
+        _id: new ObjectId(),
+        values: { title: '', text: '', kind: ['a'], notes: '<p><br></p><p></p>', removed: new Date(), other: true },
+      }),
+    )
+    expect(cells.slice(1)).toEqual(['', null, 'Aîné', null, null, null, null, null, null])
+    const kindOf = (kind: unknown) => columnsOf('fr')[3].value({ _id: new ObjectId(), values: { kind } })
+    expect(kindOf(false)).toBeNull()
+    expect(kindOf(null)).toBeNull()
+    expect(kindOf(['a', 'a'])).toBeNull()
+  })
+
   describe('odd production data', () => {
     const oddFields = [
       node('onlyEn', 'input', { labels: { en: 'Only en' } }),

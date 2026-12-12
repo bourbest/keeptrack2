@@ -25,6 +25,14 @@ Règle de l'étape : chaque cas réel entre dans le seed (`server/src/testing/se
    - un « document hérité » dans le seed pour chaque forme ;
    - `TemplateView` (fiche, page du document, impression) et le rapport Excel affichent ces documents sans erreur ;
    - le ré-enregistrement d'un document hérité par `TemplateForm` puis `validateValues` (`shared/src/document-validation.ts`) réussit ou refuse sur le champ fautif. Vérifier d'abord ce que fait le code actuel, puis trancher comme l'ancienne app : clés orphelines gardées telles quelles ou retirées, `false` sur un radio lu comme vide.
+
+   **Réalisé (2026-12-12).** Constat avant correction : l'affichage (`TemplateView`, impression, rapport) ne cassait sur aucune forme ; le formulaire refusait un radio à `false` comme « Valeur invalide » (yup le convertit en `'false'`) et un combobox en tableau (erreur de type), sans que l'utilisateur puisse comprendre ; le rapport laissait vide le combobox en tableau ; le reste (clés orphelines, titres `''`, nœuds absents, optionnels vides, rich text vide) se comportait déjà comme l'ancienne app.
+   - Seed : `server/src/testing/seed/legacy-documents.ts`, cinq documents à ids fixes sur le dossier fictif de Lorrain Collet (actif, sans autre document ni lien), ajoutés après tous les tirages : quatre « Suivi de rencontre » (radio requis à `false`, à `null` ou absent ; combobox `['2']` / `['1']` ; titres et paragraphe à `''` ; clés orphelines booléen, `Date`, chaîne, tableau, null ; input, checkbox, textarea absents ; rich text `''` ou `<p><br></p><p></p>`) et une note évolutive complétée d'un autre auteur sans durée ni texte. `LEGACY_SERVER_ERRORS` : les erreurs que `validateValues` donne à chacun ; `seed.test.ts` exclut ces ids du test « valeurs acceptées » et vérifie à part qu'ils échouent exactement sur ces champs.
+   - Front : `getDefaultValues` (`src/form-engine/template-defaults.ts`) lit un radio-list / combobox à `false` comme vide et un tableau d'un élément (chaîne) comme son élément ; toute autre valeur illisible reste, et le schéma la refuse sur le champ. Les clés sans champ restent dans les valeurs envoyées.
+   - Rapport : `server/src/reports/columns.ts`, un combobox / radio-list en tableau d'un élément donne le libellé de son choix.
+   - Serveur : `validateValues` inchangé (mêmes refus que l'ancien serveur : `false` ou tableau sur un choix → `isOfTypeString`, requis absent → `required`) ; le front ne lui envoie plus ces formes.
+   - Tests : `template-schema.test.ts` (lecture et ré-enregistrement), `document-validation.test.ts` (formes héritées), `columns.test.ts`, `server/src/documents/legacy-documents.test.ts` (seed chargé : lecture, refus par champ, ré-enregistrement, rapport), E2E `tests/e2e/documents-herites.spec.ts` (impression, affichage, refus sur le champ fautif, ré-enregistrement, note en lecture seule ; `PageDossierClient.titresDocumentsImprimes`).
+   - Reporté : une clé orpheline de type `Date` revient du front en `'AAAA-MM-JJ'` (chaîne) au ré-enregistrement (l'ancienne app la réécrivait en chaîne ISO) ; la garder en `Date` demanderait au serveur de reprendre les clés orphelines stockées. À trancher avec la note évolutive et son ancien champ date `c3` (sous-étape 4). Pas de radio-list optionnel sur un modèle de document du seed : `null` sur un radio optionnel est prouvé par les tests unitaires (`getDefaultValues`), et sur un dossier par la sous-étape 3 (`originId`).
 2. **`documentDate` avec une heure.**
    - 664 documents sur 1528 (modèles en date saisie) ont une heure de 12 h à 21 h UTC ; 3 valeurs `date` sont à 04 h ou 05 h UTC.
    - Seed : des `documentDate` et des valeurs date à ces heures.
@@ -73,6 +81,13 @@ Règle de l'étape : chaque cas réel entre dans le seed (`server/src/testing/se
 
 (à consigner par chaque sous-étape)
 
+- [15.1] `false` sur un radio-list (et un combobox) est lu comme vide par le formulaire, comme le demandait le plan : un radio requis à `false` est refusé « Ce champ est requis » sur ce champ, un optionnel s'enregistre vide. L'ancienne app refusait (`isOfTypeString`) sans rien afficher de compréhensible. Le serveur garde le refus de l'ancien serveur.
+- [15.1] Un combobox stocké en tableau d'un élément est lu comme son élément, par le formulaire (enregistré ensuite en chaîne) et par le rapport (libellé du choix). Écart à l'ancienne app (refus au ré-enregistrement, cellule vide au rapport) : la valeur était affichée à l'écran, la perdre ou la refuser était un bris.
+- [15.1] Clés orphelines (champs retirés, titres et paragraphes à `''`) gardées telles quelles, comme l'ancienne app : le front les renvoie, le serveur les stocke sans les valider. Une `Date` orpheline revient en chaîne (voir « Reporté »).
+- [15.1] Nœuds absents des valeurs : valeur par défaut au formulaire (case décochée, texte vide), « Non » / vide en lecture, cellule vide au rapport ; un requis absent est refusé sur son champ, comme l'ancienne app.
+- [15.1] Rich text requis fait de paragraphes vides : refusé par le formulaire (règle existante, plus stricte que l'ancien serveur, qui l'accepte toujours).
+
 ## Journal
 
 - 2026-12-12 : plan écrit à partir de la comparaison des données restaurées et du seed (structure seulement) ; orchestration en sous-agents séquentiels, un par sous-étape.
+- 2026-12-12 : 15.1 réalisée (documents hérités au seed, lecture des choix hérités par le formulaire et le rapport, tests unitaires, serveur et E2E).

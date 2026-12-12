@@ -42,6 +42,7 @@ Format : une puce par point, l'étape d'origine entre crochets, le comportement 
 
 ## Contrat et comportement
 
+- [15] Un choix unique (radio-list, combobox) stocké `false` ou en tableau d'un élément, et un requis absent des valeurs : l'ancien serveur refusait le document au ré-enregistrement (`isOfTypeString`, `required`) ; il gardait les clés sans champ telles que reçues (`transform` de sapin), une `Date` revenant en chaîne. Inchangé côté serveur ; le front lit ces choix (15.1).
 - [2] Recherche « commence par » sur `prénom nom` : chercher par nom de famille ne trouve rien → préfixe sur prénom **ou** nom. Reporté par l'étape 12 (demande un changement du front et du mock) ; ancien comportement d'ici là.
 - [2] Rapport : `documentDate <= toDate` à minuit UTC exclut le dernier jour (le front envoie `T23:59:59.999Z` en attendant) → borne de fin exclusive au lendemain. Inchangé en 12.9 (bornes comprises comme avant : la correction demande de changer ce que le front envoie).
 - [2] `documentDate` = jour **UTC** (date du jour fixée par le front, `new Date()` avant : lendemain après 19 h–20 h) ; dates stockées en minuit UTC ou midi local selon le chemin de saisie → stocker un jour sans heure de façon uniforme **(schéma ?)**. Non traité par l'étape 12 (non-objectif : schéma).

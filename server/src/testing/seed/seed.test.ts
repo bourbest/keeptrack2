@@ -6,6 +6,12 @@ import { describe, expect, it } from 'vitest'
 import { setupTestDb } from '../test-app'
 import { SEED_PASSWORD } from './accounts'
 import { REGISTRATION_FORM_ID, seedFormTemplates } from './form-templates'
+import {
+  LEGACY_DOCUMENT_IDS,
+  LEGACY_FALSE_RADIO_ID,
+  LEGACY_MISSING_FIELDS_ID,
+  LEGACY_SERVER_ERRORS,
+} from './legacy-documents'
 import { createSeed, loadSeed, seedEntities } from './seed'
 
 const NOW = new Date('2026-10-25T12:00:00.000Z')
@@ -28,7 +34,7 @@ describe('seed', () => {
   it('stores values that their template accepts, so that a seeded entry can be saved as is', () => {
     const seed = seedEntities(NOW)
     const templates = new Map(seed.formTemplates.map((template) => [template.id, template]))
-    for (const document of seed.documents) {
+    for (const document of seed.documents.filter(({ id }) => !LEGACY_DOCUMENT_IDS.includes(id))) {
       expect(
         errorsOf(() => validateValues(templates.get(document.formId)!, document.values)),
         document.id,
@@ -41,6 +47,32 @@ describe('seed', () => {
         client.id,
       ).toBeUndefined()
     }
+  })
+
+  it('stores legacy documents that the old rules refuse on their faulty fields only', () => {
+    const seed = seedEntities(NOW)
+    const templates = new Map(seed.formTemplates.map((template) => [template.id, template]))
+    const legacy = seed.documents.filter(({ id }) => LEGACY_DOCUMENT_IDS.includes(id))
+    expect(legacy.map(({ id }) => id)).toEqual(LEGACY_DOCUMENT_IDS)
+    for (const document of legacy) {
+      expect(
+        errorsOf(() => validateValues(templates.get(document.formId)!, document.values)),
+        document.id,
+      ).toEqual(LEGACY_SERVER_ERRORS[document.id])
+    }
+  })
+
+  it('stores the legacy shapes as the old server did: an unknown key holding a Date, titles as empty strings', async () => {
+    const seed = await createSeed(NOW)
+    const valuesOf = (id: string) => seed.clientDocuments.find(({ _id }) => _id.toHexString() === id)!.values
+    expect(valuesOf(LEGACY_FALSE_RADIO_ID)).toMatchObject({
+      c2: '',
+      c3: '',
+      c5: ['2'],
+      c8: false,
+      c22: expect.any(Date) as Date,
+    })
+    expect(Object.keys(valuesOf(LEGACY_MISSING_FIELDS_ID)).toSorted()).toEqual(['c17', 'c2', 'c3', 'c5'])
   })
 
   it('stores templates that pass the template validation, quirks of the old data included', () => {

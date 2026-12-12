@@ -98,7 +98,7 @@ export type PresentChoices = ReadonlyMap<string, ReadonlySet<string>>
  * The columns of one node, its value read from `source(row)` at the node's id (a dotted id is a path). A
  * `checkbox-list` has a column per active choice, and per archived choice present in the reported values (`present`;
  * the old report dropped them, backend.md [3]): `1` when checked. An `address`, five parts. A choice (`combobox`,
- * `radio-list`), its label. A rich text, its plain text. Anything else, the stored value (a `date` a `Date`).
+ * `radio-list`), its label (a one-element array read as its element). A rich text, its plain text. Anything else, the stored value (a `date` a `Date`).
  */
 const nodeColumns = <Row>(
   node: StoredNode,
@@ -144,7 +144,9 @@ const nodeColumns = <Row>(
         {
           header: label,
           value: (row) => {
-            const value = read(row)
+            const stored = read(row)
+            // The old app stored some single choices as a one-element array (its report left them empty).
+            const value: unknown = Array.isArray(stored) && stored.length === 1 ? (stored as unknown[])[0] : stored
             const choice = choicesOf(node).find((candidate) => sameId(value, candidate.id))
             return choice ? labelOf(choice.labels, lang, '') || null : null
           },
