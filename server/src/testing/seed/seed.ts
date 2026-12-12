@@ -16,6 +16,7 @@ import type {
 import { type Entity, valuesToDb } from '../../db/convert'
 import { ADMIN_ID, INTERVENANT_ID, SAISIE_ID, type SeedAccount, seedAccounts, seedListOptions } from './accounts'
 import { meetingTemplate, registrationTemplate, type SeedTemplate, seedFormTemplates } from './form-templates'
+import { legacyClients } from './legacy-clients'
 import { legacyDocuments } from './legacy-documents'
 import { timedDocuments } from './timed-documents'
 
@@ -383,6 +384,8 @@ export const seedEntities = (now = new Date()) => {
       draftAuthor: authorOf(intervenant),
     }),
   )
+  // Client files as the old app stored them (step 15), active, without documents, links nor subscriptions.
+  clients.push(...legacyClients(now))
 
   return {
     formTemplates: structuredClone(seedFormTemplates),

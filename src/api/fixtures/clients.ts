@@ -204,3 +204,64 @@ export const clientFixtures: ({ id: string; createdOn: string; modifiedOn: strin
     },
   },
 ]
+
+/**
+ * Legacy client files of the seed (server/src/testing/seed/legacy-clients.ts), as the API sends them: keys the old app
+ * never wrote (`pronoun`, `notes`, `acceptPublipostageModifiedOn`), free phones, emails, postal codes and civic numbers.
+ */
+export const legacyClientFixtures: ({ id: string; createdOn: string; modifiedOn: string } & Record<string, unknown>)[] =
+  [
+    {
+      id: '6a1f0000000000000000c001',
+      isArchived: false,
+      createdOn: '2025-09-20T12:00:00.000Z',
+      modifiedOn: '2025-12-29T12:00:00.000Z',
+      firstName: 'Marie-Ève',
+      lastName: 'Gagnon-Roy',
+      gender: 'F',
+      clientTypeId: '1',
+      birthDate: '1984-03-10T05:00:00.000Z',
+      originId: null,
+      email: '',
+      acceptPublipostage: false,
+      mainPhoneNumber: { value: '', messageOption: '' },
+      alternatePhoneNumber: { value: '', messageOption: '' },
+      address: { civicNumber: '-', streetName: '-', app: '', city: '-', postalCode: '-' },
+    },
+    {
+      id: '6a1f0000000000000000c002',
+      isArchived: false,
+      createdOn: '2025-09-20T12:00:00.000Z',
+      modifiedOn: '2025-12-29T12:00:00.000Z',
+      firstName: 'Jean-François',
+      lastName: "D'Amours",
+      gender: 'M',
+      clientTypeId: '2',
+      birthDate: null,
+      originId: '1',
+      notes: 'Rappeler le <span class="ql-size-small">lundi</span><br>Préfère le matin',
+      email: 'jf damours@exemple.ca',
+      acceptPublipostage: true,
+      mainPhoneNumber: { value: '418 555-0142 cell', messageOption: '' },
+      alternatePhoneNumber: { value: 'Travail : 418-555-0199', messageOption: '2' },
+      address: { civicNumber: '12A', streetName: 'rue des Érables', app: '', city: 'Québec', postalCode: 'g1r 4p5' },
+    },
+    {
+      id: '6a1f0000000000000000c003',
+      isArchived: false,
+      createdOn: '2025-09-20T12:00:00.000Z',
+      modifiedOn: '2025-12-29T12:00:00.000Z',
+      firstName: 'Élise',
+      lastName: "L'Heureux",
+      gender: 'F',
+      clientTypeId: '1',
+      birthDate: null,
+      originId: '',
+      notes: '',
+      email: 'elise.lheureux@exemple',
+      acceptPublipostage: false,
+      mainPhoneNumber: { value: '1-418-555-0163' },
+      alternatePhoneNumber: { value: '', messageOption: '' },
+      address: { civicNumber: '10-12', streetName: 'avenue Royale', app: '3', city: 'Beauport', postalCode: 'inco' },
+    },
+  ]

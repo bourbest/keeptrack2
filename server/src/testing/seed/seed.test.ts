@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { setupTestDb } from '../test-app'
 import { SEED_PASSWORD } from './accounts'
 import { REGISTRATION_FORM_ID, seedFormTemplates } from './form-templates'
+import { LEGACY_CLIENT_IDS, LEGACY_CLIENT_SERVER_ERRORS, LEGACY_DASHES_ID } from './legacy-clients'
 import {
   LEGACY_DOCUMENT_IDS,
   LEGACY_FALSE_RADIO_ID,
@@ -42,7 +43,7 @@ describe('seed', () => {
       ).toBeUndefined()
     }
     const clientTemplate = templates.get(CLIENT_FORM_ID)!
-    for (const client of seed.clients) {
+    for (const client of seed.clients.filter(({ id }) => !LEGACY_CLIENT_IDS.includes(id))) {
       expect(
         errorsOf(() => validateValues(clientTemplate, { ...client })),
         client.id,
@@ -61,6 +62,29 @@ describe('seed', () => {
         document.id,
       ).toEqual(LEGACY_SERVER_ERRORS[document.id])
     }
+  })
+
+  it('stores legacy client files that the old rules refuse on the missing pronoun only, after the drawn ones', () => {
+    const seed = seedEntities(NOW)
+    const clientTemplate = seed.formTemplates.find(({ id }) => id === CLIENT_FORM_ID)!
+    const legacy = seed.clients.slice(-LEGACY_CLIENT_IDS.length)
+    expect(legacy.map(({ id }) => id)).toEqual(LEGACY_CLIENT_IDS)
+    for (const client of legacy) {
+      expect(client).not.toHaveProperty('pronoun')
+      expect(client).not.toHaveProperty('acceptPublipostageModifiedOn')
+      expect(
+        errorsOf(() => validateValues(clientTemplate, { ...client })),
+        client.id,
+      ).toEqual(LEGACY_CLIENT_SERVER_ERRORS[client.id])
+    }
+  })
+
+  it('stores a legacy birth date with its time, as a Date', async () => {
+    const seed = await createSeed(NOW)
+    const client = seed.clientFiles.find(({ _id }) => _id.toHexString() === LEGACY_DASHES_ID)!
+    expect(client.birthDate).toEqual(new Date('1984-03-10T05:00:00.000Z'))
+    expect(client.fullName).toBe('Marie-Ève Gagnon-Roy')
+    expect(client).not.toHaveProperty('notes')
   })
 
   it('stores the legacy shapes as the old server did: an unknown key holding a Date, titles as empty strings', async () => {

@@ -45,7 +45,7 @@
 
 - A form built from a `FormTemplate` is a `TemplateForm` (`src/form-engine/`): it generates the yup schema (`getTemplateSchema`), the defaults (`getDefaultValues`, merged under the stored values; a single choice the old app stored as `false` or a one-element array read as empty or its element; keys without a field kept) and the controls. Never assemble them by hand.
 - The template's values are always under `values`; the consumer maps them in and out (a client's values included).
-- Format rules on template fields (email, phone) come through `fieldSchemas`, by field id, concatenated to the generated schema (a module constant: `clientFieldSchemas`). Not through `extraSchema`: yup's object `concat` replaces `values` whole instead of merging it. The engine checks the postal code of every address.
+- Format rules on template fields (email, phone) come through `fieldSchemas`, by field id, concatenated to the generated schema (a module constant: `clientFieldSchemas`). Not through `extraSchema`: yup's object `concat` replaces `values` whole instead of merging it. The engine checks the postal code of every address. These format rules (the old app had none) skip a value left as stored (`TemplateForm`'s `values`): a legacy value saves as is, a typed one is checked.
 - Fields outside the template (status, document date, client) come through `extraSchema` (memoized), `extraValues` for an edit form, and `renderExtra`, rendered above the template's fields.
 - Read-only display (consultation, print): `TemplateView`. Stored HTML is shown through `HtmlContent` only (DOMPurify).
 - The engine decides nothing about rights: the consumer chooses between `TemplateForm` and `TemplateView`.

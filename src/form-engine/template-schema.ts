@@ -2,14 +2,27 @@ import type { ValidationMessage } from '@src/i18n/yup-locale'
 import { isDateOnly, type DateOnly } from '@src/types/date-only'
 import type { FieldValues, TableValue } from '@src/types/field-value'
 import type { Choice, DateField, FormTemplate } from '@src/types/form-template'
-import { array, boolean, isSchema, mixed, object, string, type AnySchema, type ObjectSchema } from 'yup'
+import {
+  array,
+  boolean,
+  isSchema,
+  lazy,
+  mixed,
+  object,
+  string,
+  type AnySchema,
+  type Lazy,
+  type ObjectSchema,
+} from 'yup'
 import { isRichTextEmpty } from './rich-text-html'
 import { getFieldDefault } from './template-defaults'
-import { getValueFields, VALUES_KEY, type ValueField } from './template-fields'
+import { getPath, getValueFields, VALUES_KEY, type ValueField } from './template-fields'
 
 // The old server's rules (`getValidationsForField`), checked the same way whatever the document status: required,
 // maxLength, oneOf (archived choices included), date bounds. Stricter on two points that the server accepts: an empty
-// required checkbox list, and an empty rich text (`<p><br></p>`).
+// required checkbox list, and an empty rich text (`<p><br></p>`). The format rules the old app did not have (postal
+// code, the `fieldSchemas` of the client file: email, phones) skip a value left as stored: a legacy value stays
+// saveable as is, a typed one is checked.
 
 export interface TemplateFormValues {
   [VALUES_KEY]: FieldValues
@@ -23,6 +36,18 @@ const INVALID = { key: 'validation.invalid' } satisfies ValidationMessage
  * checked nothing; the old form limited it to 7 characters.
  */
 const POSTAL_CODE = /^[ABCEGHJKLMNPRSTVXY]\d[ABCEGHJKLMNPRSTV-Z] ?\d[ABCEGHJKLMNPRSTV-Z]\d$/i
+
+/** A field's schema: lazy when a stored value escapes its format rules. */
+type FieldSchema = AnySchema | Lazy<unknown>
+
+/** `schema`, then `format` but on the `stored` value (none: a new entry, every value checked). */
+const formatUnlessStored = (schema: AnySchema, format: AnySchema, stored: unknown): FieldSchema =>
+  stored === undefined ? schema.concat(format) : lazy((value) => (value === stored ? schema : schema.concat(format)))
+
+const postalCode = string().matches(POSTAL_CODE, {
+  message: { key: 'validation.postalCode' } satisfies ValidationMessage,
+  excludeEmptyString: true,
+})
 
 /** Required means "not blank", as on the server. */
 const text = (required: boolean, maxLength?: number | null) => {
@@ -43,7 +68,8 @@ const date = (field: DateField) => {
     .test('max', { key: 'validation.dateMax' }, (value) => !value || !maxValue || value <= maxValue)
 }
 
-const fieldSchema = (field: ValueField): AnySchema => {
+/** `stored`: the field's stored value, when editing. */
+const fieldSchema = (field: ValueField, stored: unknown): AnySchema => {
   switch (field.controlType) {
     case 'input':
     case 'textarea':
@@ -74,10 +100,11 @@ const fieldSchema = (field: ValueField): AnySchema => {
         streetName: text(field.required),
         app: text(false),
         city: text(field.required),
-        postalCode: text(field.required).matches(POSTAL_CODE, {
-          message: { key: 'validation.postalCode' } satisfies ValidationMessage,
-          excludeEmptyString: true,
-        }),
+        postalCode: formatUnlessStored(
+          text(field.required),
+          postalCode,
+          (stored as Partial<Record<string, unknown>> | null | undefined)?.postalCode,
+        ),
       })
     case 'table':
       return mixed<TableValue>().default(() => getFieldDefault(field) as TableValue)
@@ -85,7 +112,7 @@ const fieldSchema = (field: ValueField): AnySchema => {
 }
 
 interface ShapeTree {
-  [key: string]: AnySchema | ShapeTree
+  [key: string]: FieldSchema | ShapeTree
 }
 
 const toObjectSchema = (tree: ShapeTree): AnySchema =>
@@ -97,12 +124,14 @@ const toObjectSchema = (tree: ShapeTree): AnySchema =>
 
 /**
  * The yup schema of a template's values, under `values`; a dotted field id is a nested object. Titles and paragraphs
- * have no value. `fieldSchemas` adds rules to fields by id (an email, a phone number), concatenated to the generated
- * schema. Memoize it: `FormContainer` rebuilds its resolver when the schema changes.
+ * have no value. `fieldSchemas` adds format rules to fields by id (an email, a phone number), concatenated to the
+ * generated schema. `stored`: the values being edited, whose format rules skip a value left as stored. Memoize it:
+ * `FormContainer` rebuilds its resolver when the schema changes.
  */
 export const getTemplateSchema = (
   template: FormTemplate,
   fieldSchemas: Record<string, AnySchema> = {},
+  stored: FieldValues = {},
 ): ObjectSchema<TemplateFormValues> => {
   const tree: ShapeTree = {}
   for (const field of getValueFields(template)) {
@@ -113,8 +142,9 @@ export const getTemplateSchema = (
       const next = node[key]
       node = (next && !isSchema(next) ? next : (node[key] = {})) as ShapeTree
     }
+    const value = getPath(stored, field.id)
     const extra = fieldSchemas[field.id]
-    node[last] = extra ? fieldSchema(field).concat(extra) : fieldSchema(field)
+    node[last] = extra ? formatUnlessStored(fieldSchema(field, value), extra, value) : fieldSchema(field, value)
   }
   return object({ [VALUES_KEY]: toObjectSchema(tree) }) as unknown as ObjectSchema<TemplateFormValues>
 }

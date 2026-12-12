@@ -25,7 +25,7 @@ export type TemplateFormProps<TExtraSchema extends AnyObjectSchema> = Pick<
   | 'stickyActions'
 > & {
   template: FormTemplate
-  /** Stored values, by field id; missing ones get their default. */
+  /** Stored values, by field id; missing ones get their default. A stored value escapes the format rules. */
   values?: FieldValues
   /** Rules added to template fields, by field id (`email: string().email()`). A module constant, or memoized. */
   fieldSchemas?: Record<string, AnySchema>
@@ -50,9 +50,9 @@ const TemplateForm = <TExtraSchema extends AnyObjectSchema = ObjectSchema<Record
   ...containerProps
 }: TemplateFormProps<TExtraSchema>) => {
   const schema = useMemo((): AnyObjectSchema => {
-    const templateSchema = getTemplateSchema(template, fieldSchemas)
+    const templateSchema = getTemplateSchema(template, fieldSchemas, values)
     return extraSchema ? templateSchema.concat(extraSchema) : templateSchema
-  }, [template, fieldSchemas, extraSchema])
+  }, [template, fieldSchemas, values, extraSchema])
   const defaultValues = useMemo(
     (): TemplateFormData<TExtraSchema> => ({
       ...(extraValues ?? (extraSchema?.getDefault() as InferType<TExtraSchema> | undefined)),

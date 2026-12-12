@@ -1,11 +1,14 @@
 import '@src/i18n/yup-locale'
 import { toClient } from '@src/api/client-transform'
 import { toFormTemplate } from '@src/api/form-template-transform'
-import { clientFixtures } from '@src/api/fixtures/clients'
+import { clientFixtures, legacyClientFixtures } from '@src/api/fixtures/clients'
 import { clientFormTemplate } from '@src/api/fixtures/form-templates'
 import { getDefaultValues } from '@src/form-engine/template-defaults'
 import { getTemplateSchema } from '@src/form-engine/template-schema'
+import type { FieldValues } from '@src/types/field-value'
+import { set } from 'react-hook-form'
 import { describe, expect, it } from 'vitest'
+import { ValidationError } from 'yup'
 import { clientFieldSchemas } from './client-field-schemas'
 
 const isValidPhone = (value: string) => clientFieldSchemas['mainPhoneNumber.value'].isValidSync(value)
@@ -56,6 +59,72 @@ describe('clientFieldSchemas', () => {
     }
     expect(messageOf(clientFieldSchemas['mainPhoneNumber.value'], '555')).toEqual({ key: 'validation.phone' })
     expect(messageOf(clientFieldSchemas.email, 'a@b')).toEqual({ key: 'validation.email' })
+  })
+
+  describe('on a legacy client file', () => {
+    const template = toFormTemplate(clientFormTemplate)
+    /** Errors by path, with their i18n key, of `edit` applied to the form's values of `dto`. */
+    const errorsOf = (dto: (typeof legacyClientFixtures)[number], edit: (values: FieldValues) => void = () => {}) => {
+      const stored = toClient(dto).values
+      const values = getDefaultValues(template, stored)
+      edit(values)
+      try {
+        getTemplateSchema(template, clientFieldSchemas, stored).validateSync({ values }, { abortEarly: false })
+        return {}
+      } catch (error) {
+        if (!(error instanceof ValidationError)) throw error
+        return Object.fromEntries(
+          error.inner.map((inner) => [inner.path ?? '', (inner.message as unknown as { key: string }).key]),
+        )
+      }
+    }
+
+    it('reads the missing keys and a null choice as empty', () => {
+      const values = getDefaultValues(template, toClient(legacyClientFixtures[0]).values)
+      expect(values).toMatchObject({ pronoun: '', originId: '', notes: '', birthDate: '1984-03-10' })
+      expect(getDefaultValues(template, toClient(legacyClientFixtures[2]).values).mainPhoneNumber).toEqual({
+        value: '1-418-555-0163',
+        messageOption: '',
+      })
+    })
+
+    it('refuses the missing pronoun only: the stored free values stay, as the old app had no format rule', () => {
+      for (const dto of legacyClientFixtures)
+        expect(errorsOf(dto), dto.id).toEqual({ 'values.pronoun': 'validation.required' })
+      for (const dto of legacyClientFixtures)
+        expect(
+          errorsOf(dto, (values) => (values.pronoun = '1')),
+          dto.id,
+        ).toEqual({})
+    })
+
+    it('checks the format of a changed value', () => {
+      const [dashes, freeText] = legacyClientFixtures
+      expect(
+        errorsOf(freeText, (values) => {
+          values.pronoun = '1'
+          values.email = 'jf@exemple'
+          set(values, 'mainPhoneNumber.value', '418 555-0143 cell')
+          set(values, 'address.postalCode', 'g1r')
+        }),
+      ).toEqual({
+        'values.email': 'validation.email',
+        'values.mainPhoneNumber.value': 'validation.phone',
+        'values.address.postalCode': 'validation.postalCode',
+      })
+      expect(
+        errorsOf(dashes, (values) => {
+          values.pronoun = '2'
+          values.email = 'a b@c.ca'
+          set(values, 'alternatePhoneNumber.value', 'Travail')
+          set(values, 'address.postalCode', '--')
+        }),
+      ).toEqual({
+        'values.email': 'validation.email',
+        'values.alternatePhoneNumber.value': 'validation.phone',
+        'values.address.postalCode': 'validation.postalCode',
+      })
+    })
   })
 
   it('accepts the seed clients, so that a seeded file can be edited', () => {
