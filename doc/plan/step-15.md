@@ -94,6 +94,12 @@ Règle de l'étape : chaque cas réel entre dans le seed (`server/src/testing/se
    - jusqu'à 58 documents sur un même dossier (le seed en a 6 au plus).
 
    Seed : ces formes, avec un dossier de 60 documents. Vérifier le tableau de bord, les pastilles, le marquage « lu », la saisie rapide par ce raccourci, la pagination ou le défilement des documents d'un dossier, et la cascade de suppression.
+8. **Révision initdb 13 : normaliser les formes simples.** Décidé avec l'utilisateur (2026-12-12). Conversions, toutes relues par l'ancien serveur (retour arrière) :
+   - valeur `false` d'un radio-list → `null` (73 documents) ;
+   - valeur combobox en tableau d'un élément `['x']` → `'x'` (1) ;
+   - `headerLevel` en chaîne → nombre (69 titres), dans tous les modèles.
+
+   La tolérance à la lecture (15.1, 15.4) reste : après un retour arrière, l'ancien éditeur réécrit ces formes et la révision ne repasse pas. Tests initdb comme pour la révision 12 (idempotence, modèle ou document sans ces formes inchangé, ids du dernier nœud pour l'id en double), `doc/deploiement.md`, `prod-counts` (nombre de révisions).
 
 ## Décisions
 
