@@ -16,6 +16,7 @@ import type {
 import { type Entity, valuesToDb } from '../../db/convert'
 import { ADMIN_ID, INTERVENANT_ID, SAISIE_ID, type SeedAccount, seedAccounts, seedListOptions } from './accounts'
 import { meetingTemplate, registrationTemplate, type SeedTemplate, seedFormTemplates } from './form-templates'
+import { legacyAccounts, legacyAccountStorage, legacyAuthorDocuments } from './legacy-accounts'
 import { legacyClients } from './legacy-clients'
 import { legacyDocuments } from './legacy-documents'
 import { legacyTemplateDocuments, legacyTemplates } from './legacy-templates'
@@ -48,6 +49,8 @@ const TIMED_CLIENT_INDEX = 81
 const LEGACY_TEMPLATE_CLIENT_INDEX = 83
 /** The active client file holding the documents with long texts: past the links, followed by none. */
 const LONG_TEXT_CLIENT_INDEX = 85
+/** The active client file holding the documents of the legacy authors: past the links, followed by none. */
+const LEGACY_AUTHOR_CLIENT_INDEX = 87
 
 const iso = (date: Date) => date.toISOString()
 
@@ -391,6 +394,7 @@ export const seedEntities = (now = new Date()) => {
     }),
     ...legacyTemplateDocuments(activeClients[LEGACY_TEMPLATE_CLIENT_INDEX].id, authorOf(admin), now),
     ...longTextDocuments(activeClients[LONG_TEXT_CLIENT_INDEX].id, authorOf(admin), now),
+    ...legacyAuthorDocuments(activeClients[LEGACY_AUTHOR_CLIENT_INDEX].id, now),
   )
   // Client files as the old app stored them (step 15), active, without documents, links nor subscriptions.
   clients.push(...legacyClients(now))
@@ -403,7 +407,7 @@ export const seedEntities = (now = new Date()) => {
     links: uniqueLinks,
     subscriptions,
     notifications,
-    accounts: structuredClone(seedAccounts),
+    accounts: structuredClone([...seedAccounts, ...legacyAccounts]),
     blockedFiles,
     formShortcuts,
     listOptions: structuredClone(seedListOptions),
@@ -472,6 +476,8 @@ export const createSeed = async (now = new Date()): Promise<SeedDocuments> => {
       seed.accounts.map(async ({ password, ...account }) => ({
         ...codecs.userAccounts.toDb(account),
         passwordHash: await hashOf(password),
+        // A legacy account (step 15): its old server's hash, a stale `fullName`.
+        ...legacyAccountStorage[account.id],
       })),
     ),
     blockedFiles: seed.blockedFiles.map((blocked) => codecs.blockedFiles.toDb(blocked)),

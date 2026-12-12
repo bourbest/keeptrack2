@@ -66,8 +66,8 @@ export interface UserAccountDoc extends Timestamps {
   organismRole: string | null
   roles: string[]
   isArchived: boolean
-  /** Legacy. */
-  email?: string
+  /** Legacy: never written by this server; null or '' on some production accounts. */
+  email?: string | null
   /** Added (12.4): a token issued before it is refused. */
   passwordChangedOn?: Date
 }

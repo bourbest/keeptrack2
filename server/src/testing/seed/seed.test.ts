@@ -6,6 +6,13 @@ import { describe, expect, it } from 'vitest'
 import { setupTestDb } from '../test-app'
 import { SEED_PASSWORD } from './accounts'
 import { REGISTRATION_FORM_ID, seedFormTemplates } from './form-templates'
+import {
+  LEGACY_ACCOUNT_IDS,
+  LEGACY_AUTHOR_DOCUMENT_IDS,
+  LEGACY_FORMER_NAME,
+  LEGACY_NO_ROLE_ID,
+  LEGACY_RENAMED_ID,
+} from './legacy-accounts'
 import { LEGACY_CLIENT_IDS, LEGACY_CLIENT_SERVER_ERRORS, LEGACY_DASHES_ID } from './legacy-clients'
 import {
   LEGACY_DOCUMENT_IDS,
@@ -127,8 +134,8 @@ describe('seed', () => {
     expect(seed.formTemplates.slice(-legacyTemplates.length)).toEqual(legacyTemplates)
     const templates = new Map(seed.formTemplates.map((template) => [template.id, template]))
     const legacy = seed.documents.slice(
-      -LEGACY_TEMPLATE_DOCUMENT_IDS.length - LONG_TEXT_DOCUMENT_IDS.length,
-      -LONG_TEXT_DOCUMENT_IDS.length,
+      -LEGACY_TEMPLATE_DOCUMENT_IDS.length - LONG_TEXT_DOCUMENT_IDS.length - LEGACY_AUTHOR_DOCUMENT_IDS.length,
+      -LONG_TEXT_DOCUMENT_IDS.length - LEGACY_AUTHOR_DOCUMENT_IDS.length,
     )
     expect(legacy.map(({ id }) => id)).toEqual(LEGACY_TEMPLATE_DOCUMENT_IDS)
     for (const document of legacy) {
@@ -144,9 +151,12 @@ describe('seed', () => {
     expect(seed.blockedFiles.some((blocked) => blocked.clientId === clientId)).toBe(false)
   })
 
-  it('stores the long texts last, valid, on a file of their own', () => {
+  it('stores the long texts after every drawn document, valid, on a file of their own', () => {
     const seed = seedEntities(NOW)
-    const long = seed.documents.slice(-LONG_TEXT_DOCUMENT_IDS.length)
+    const long = seed.documents.slice(
+      -LONG_TEXT_DOCUMENT_IDS.length - LEGACY_AUTHOR_DOCUMENT_IDS.length,
+      -LEGACY_AUTHOR_DOCUMENT_IDS.length,
+    )
     expect(long.map(({ id }) => id)).toEqual(LONG_TEXT_DOCUMENT_IDS)
     const [clientId] = new Set(long.map((document) => document.clientId))
     expect(seed.documents.filter((document) => document.clientId === clientId)).toEqual(long)
@@ -172,6 +182,38 @@ describe('seed', () => {
     }
     expect(LONG_INPUT).toHaveLength(255)
     expect(LONG_INPUT).not.toContain('\n')
+  })
+
+  it('stores the documents of the legacy authors last, valid, on a file of their own', () => {
+    const seed = seedEntities(NOW)
+    const legacy = seed.documents.slice(-LEGACY_AUTHOR_DOCUMENT_IDS.length)
+    expect(legacy.map(({ id }) => id)).toEqual(LEGACY_AUTHOR_DOCUMENT_IDS)
+    const [clientId] = new Set(legacy.map((document) => document.clientId))
+    expect(seed.documents.filter((document) => document.clientId === clientId)).toEqual(legacy)
+    expect(seed.files.some((file) => file.clientId === clientId)).toBe(false)
+    expect(seed.links.some((link) => [link.clientId1, link.clientId2].includes(clientId!))).toBe(false)
+    expect(seed.subscriptions.some((subscription) => subscription.clientId === clientId)).toBe(false)
+    expect(seed.blockedFiles.some((blocked) => blocked.clientId === clientId)).toBe(false)
+    expect(seed.accounts.slice(-LEGACY_ACCOUNT_IDS.length).map(({ id }) => id)).toEqual(LEGACY_ACCOUNT_IDS)
+  })
+
+  it('stores the legacy accounts as production has them: old hash, null or empty email, no role, stale fullName', async () => {
+    const seed = await createSeed(NOW)
+    const account = (id: string) => seed.userAccounts.find(({ _id }) => _id.toHexString() === id)!
+    const renamed = account(LEGACY_RENAMED_ID)
+    const noRole = account(LEGACY_NO_ROLE_ID)
+    for (const legacy of [renamed, noRole]) {
+      expect(legacy.passwordHash).toMatch(/^\$2a\$08\$/)
+      expect(await compare(SEED_PASSWORD, legacy.passwordHash)).toBe(true)
+    }
+    expect(renamed).toMatchObject({ email: null, fullName: LEGACY_FORMER_NAME, firstName: 'Gisèle', lastName: 'Côté' })
+    expect(noRole).toMatchObject({ email: '', organismRole: null, fullName: 'Réjean Fortin' })
+    const documents = seed.clientDocuments.filter(({ ownerId }) => LEGACY_ACCOUNT_IDS.includes(ownerId.toHexString()))
+    expect(documents.map(({ authorName, authorRole }) => [authorName, authorRole])).toEqual([
+      [LEGACY_FORMER_NAME, 'INTER'],
+      ['Réjean Fortin', null],
+      ['Réjean Fortin', null],
+    ])
   })
 
   it('stores the legacy template shapes: string header levels, a repeated id, no order, choice values, same names', async () => {

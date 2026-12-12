@@ -206,6 +206,13 @@ describe('account conversion', () => {
     expect(toAccount(legacy as typeof archived)).toMatchObject({ organismRole: null, isArchived: false })
   })
 
+  it('round-trips a legacy email null or empty (legacy-accounts.ts) untouched', () => {
+    for (const email of [null, '']) {
+      const legacy = { ...accountFixtures[0], email }
+      expect(toAccountDto(toAccount(legacy))).toEqual(legacy)
+    }
+  })
+
   it('sends no id or dates for an unsaved account', () => {
     const { id: _id, createdOn: _created, modifiedOn: _modified, passthrough, ...rest } = toAccount(accountFixtures[0])
     const dto = toAccountDto({ ...rest, passthrough })

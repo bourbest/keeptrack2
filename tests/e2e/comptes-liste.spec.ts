@@ -2,7 +2,7 @@ import { expect, test } from './fixtures'
 
 // The seed's fictitious accounts (server/src/testing/seed/accounts.ts), all with the same password: admin
 // (Administrateur admin, signed in), saisie (Alex Gagnon), intervenant (Camille Tremblay), coordo (Dominique Bouchard),
-// and desactive (Sam Roy, archived).
+// gpelletier (Gisèle Côté) and rfortin (Réjean Fortin) (legacy-accounts.ts), and desactive (Sam Roy, archived).
 const MOT_DE_PASSE = 'ok'
 
 test.describe('Liste des comptes', () => {
@@ -12,8 +12,15 @@ test.describe('Liste des comptes', () => {
   })
 
   test('liste les comptes actifs par ordre de prénom', async ({ pageComptes }) => {
-    await expect(pageComptes.liste.lignes).toHaveCount(4)
-    await expect(pageComptes.liste.lignes).toContainText(['Administrateur', 'Alex', 'Camille', 'Dominique'])
+    await expect(pageComptes.liste.lignes).toHaveCount(6)
+    await expect(pageComptes.liste.lignes).toContainText([
+      'Administrateur',
+      'Alex',
+      'Camille',
+      'Dominique',
+      'Gisèle',
+      'Réjean',
+    ])
   })
 
   test('filtre les comptes dont le prénom nom commence par la recherche', async ({ page, pageComptes }) => {
@@ -50,7 +57,7 @@ test.describe('Liste des comptes', () => {
     await dialogueConfirmation.confirmer('Archiver')
 
     await expect(notification.message).toHaveText('2 comptes archivés')
-    await expect(pageComptes.liste.lignes).toHaveCount(2)
+    await expect(pageComptes.liste.lignes).toHaveCount(4)
     await expect(pageComptes.ligne('Alex Gagnon')).toBeHidden()
     await expect(pageComptes.selection).toBeHidden()
   })
@@ -63,7 +70,7 @@ test.describe('Liste des comptes', () => {
 
     await expect(dialogueConfirmation.dialogue).toBeHidden()
     await expect(pageComptes.caseCompte('Alex Gagnon')).toBeChecked()
-    await expect(pageComptes.liste.lignes).toHaveCount(4)
+    await expect(pageComptes.liste.lignes).toHaveCount(6)
   })
 
   test('restaure un compte archivé', async ({ pageComptes, notification }) => {
