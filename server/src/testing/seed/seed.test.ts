@@ -31,6 +31,7 @@ import {
   REPEATED_NODE_ID,
 } from './legacy-templates'
 import { LONG_INPUT, LONG_NEXT_STEPS, LONG_REPORT, LONG_TEXT_DOCUMENT_IDS, LONG_TEXT_MEETING_ID } from './long-texts'
+import { DUPLICATE_NOTIFICATION_IDS, NOTE_SHORTCUT_ID, VOLUME_ARCHIVED_DRAFT_ID, VOLUME_CLIENT_ID } from './minor-cases'
 import { createSeed, loadSeed, seedEntities } from './seed'
 import { TIMED_AFTERNOON_ID, TIMED_DOCUMENT_IDS } from './timed-documents'
 
@@ -272,6 +273,29 @@ describe('seed', () => {
     // As on the server, the author of a change is not notified.
     const owners = new Map([...seed.documents, ...seed.files].map((target) => [target.id, target.ownerId]))
     expect(seed.notifications.some((n) => owners.get(n.targetId) === n.userId)).toBe(false)
+  })
+
+  it('seeds the minor cases on a file of their own: 60 documents and an archived draft, duplicates, missing targets', () => {
+    const seed = seedEntities(NOW)
+    const documents = seed.documents.filter((d) => d.clientId === VOLUME_CLIENT_ID)
+    expect(documents).toHaveLength(61)
+    expect(documents.filter((d) => d.isArchived).map(({ id, status }) => [id, status])).toEqual([
+      [VOLUME_ARCHIVED_DRAFT_ID, 'DRAFT'],
+    ])
+    expect(documents.filter((d) => d.modifiedOn > d.createdOn).length).toBeGreaterThan(30)
+    expect(seed.links.some((link) => [link.clientId1, link.clientId2].includes(VOLUME_CLIENT_ID))).toBe(false)
+    const subscriptions = seed.subscriptions.filter((s) => s.clientId === VOLUME_CLIENT_ID)
+    expect(subscriptions).toHaveLength(1)
+    expect(subscriptions[0].fromDate < subscriptions[0].createdOn).toBe(true)
+    const notifications = seed.notifications.filter((n) => n.clientId === VOLUME_CLIENT_ID)
+    const [first, second] = notifications.filter((n) => DUPLICATE_NOTIFICATION_IDS.includes(n.id))
+    expect({ ...first, id: '' }).toEqual({ ...second, id: '' })
+    const targetIds = new Set([...seed.documents, ...seed.links].map(({ id }) => id))
+    expect(notifications.filter((n) => !targetIds.has(n.targetId)).map(({ type }) => type)).toEqual([
+      'CLIENT_DOCUMENT_CREATED',
+      'CLIENT_LINK_CREATED',
+    ])
+    expect(seed.formShortcuts.find((s) => s.id === NOTE_SHORTCUT_ID)?.formTemplateId).toBe(EVOLUTIVE_NOTE_FORM_ID)
   })
 
   it('stores what the old server stores: ObjectId, Date, fullName, clientId by clientLink, hashed passwords', async () => {

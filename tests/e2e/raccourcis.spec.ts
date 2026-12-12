@@ -1,7 +1,8 @@
 import { expect, test } from './fixtures'
 
-// Fictitious seed data (server/src/testing/seed/seed.ts, form-templates.ts): two shortcuts, in this order,
-// "Inscription" / "Registration" to "Inscription à une activité" and "Rencontre" / "Meeting" to "Suivi de rencontre".
+// Fictitious seed data (server/src/testing/seed/seed.ts, form-templates.ts, minor-cases.ts): three shortcuts, in this
+// order, "Inscription" / "Registration" to "Inscription à une activité", "Rencontre" / "Meeting" to "Suivi de
+// rencontre" and "Note rapide" / "Quick note" to "Note évolutive".
 // 25 active templates, of which "Participant" refuses shortcuts; "Ancien questionnaire" and a namesake of "Bilan de
 // participation" (legacy-templates.ts) are archived.
 const INCONNU = '000000000000000000000000'
@@ -14,9 +15,10 @@ test.describe('Liste des raccourcis', () => {
   })
 
   test('liste les raccourcis avec leurs libellés français et anglais', async ({ pageRaccourcis }) => {
-    await expect(pageRaccourcis.liste.lignes).toHaveCount(2)
+    await expect(pageRaccourcis.liste.lignes).toHaveCount(3)
     await expect(pageRaccourcis.liste.lignes.first()).toContainText('InscriptionRegistration')
-    await expect(pageRaccourcis.liste.lignes.last()).toContainText('RencontreMeeting')
+    await expect(pageRaccourcis.liste.lignes.nth(1)).toContainText('RencontreMeeting')
+    await expect(pageRaccourcis.liste.lignes.last()).toContainText('Note rapideQuick note')
   })
 
   test('supprime le raccourci coché après confirmation et le retire de la saisie rapide', async ({
@@ -32,7 +34,7 @@ test.describe('Liste des raccourcis', () => {
     await dialogueConfirmation.confirmer('Supprimer')
 
     await expect(notification.message).toHaveText('1 raccourci supprimé')
-    await expect(pageRaccourcis.liste.lignes).toHaveCount(1)
+    await expect(pageRaccourcis.liste.lignes).toHaveCount(2)
     await expect(pageRaccourcis.ligne('Inscription')).toHaveCount(0)
     await pageApplication.navigation.ouvrir()
     await expect(pageApplication.navigation.section('Saisie rapide')).toBeVisible()
@@ -45,7 +47,7 @@ test.describe('Liste des raccourcis', () => {
     await pageRaccourcis.supprimer()
     await dialogueConfirmation.annuler()
 
-    await expect(pageRaccourcis.liste.lignes).toHaveCount(2)
+    await expect(pageRaccourcis.liste.lignes).toHaveCount(3)
   })
 
   test('supprime tous les raccourcis et retire la section Saisie rapide du menu', async ({
@@ -57,10 +59,10 @@ test.describe('Liste des raccourcis', () => {
     await pageRaccourcis.toutSelectionner()
 
     await pageRaccourcis.supprimer()
-    await expect(dialogueConfirmation.dialogue).toContainText('Supprimer ces 2 raccourcis ?')
+    await expect(dialogueConfirmation.dialogue).toContainText('Supprimer ces 3 raccourcis ?')
     await dialogueConfirmation.confirmer('Supprimer')
 
-    await expect(notification.message).toHaveText('2 raccourcis supprimés')
+    await expect(notification.message).toHaveText('3 raccourcis supprimés')
     await expect(pageRaccourcis.etatVide).toBeVisible()
     await pageApplication.navigation.ouvrir()
     await expect(pageApplication.navigation.section('Administration')).toBeVisible()
@@ -87,7 +89,7 @@ test.describe('Nouveau raccourci', () => {
     await pageFormulaireRaccourci.enregistrer()
 
     await expect(page).toHaveURL('/form-shortcuts')
-    await expect(pageRaccourcis.liste.lignes).toHaveCount(3)
+    await expect(pageRaccourcis.liste.lignes).toHaveCount(4)
     await expect(pageRaccourcis.ligne('Zoo')).toContainText('Zoo therapy')
     await pageApplication.navigation.allerA('Zoo')
     await expect(pageApplication.titre).toHaveText('Zoothérapie')
@@ -115,9 +117,9 @@ test.describe('Nouveau raccourci', () => {
   }) => {
     await pageFormulaireRaccourci.ouvrirListeModeles()
 
-    await expect(pageFormulaireRaccourci.optionsModeles).toHaveCount(22)
+    await expect(pageFormulaireRaccourci.optionsModeles).toHaveCount(21)
     await expect(pageFormulaireRaccourci.optionModele('Bilan de participation')).toHaveCount(1)
-    await expect(pageFormulaireRaccourci.optionModele('Note évolutive')).toBeVisible()
+    await expect(pageFormulaireRaccourci.optionModele('Note évolutive')).toHaveCount(0)
     await expect(pageFormulaireRaccourci.optionModele('Participant')).toHaveCount(0)
     await expect(pageFormulaireRaccourci.optionModele('Suivi de rencontre')).toHaveCount(0)
     await expect(pageFormulaireRaccourci.optionModele('Inscription à une activité')).toHaveCount(0)
@@ -137,7 +139,7 @@ test.describe('Nouveau raccourci', () => {
     await dialogueConfirmation.confirmer('Abandonner')
 
     await expect(page).toHaveURL('/form-shortcuts')
-    await expect(pageRaccourcis.liste.lignes).toHaveCount(2)
+    await expect(pageRaccourcis.liste.lignes).toHaveCount(3)
   })
 })
 

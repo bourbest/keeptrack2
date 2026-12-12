@@ -11,13 +11,13 @@ test.describe('Liste des clients', () => {
   test('liste les dossiers actifs par ordre de prénom, 25 par page', async ({ pageClients }) => {
     await expect(pageClients.liste.lignes).toHaveCount(25)
     await expect(pageClients.liste.lignes).toContainText(['Acacie', 'Achille', 'Adalbéron', 'Agilberte', 'Aldonce'])
-    await expect(pageClients.plage).toHaveText('1–25 sur 135')
+    await expect(pageClients.plage).toHaveText('1–25 sur 136')
   })
 
   test('affiche la page suivante', async ({ page, pageClients }) => {
     await pageClients.liste.allerPageSuivante()
 
-    await expect(pageClients.plage).toHaveText('26–50 sur 135')
+    await expect(pageClients.plage).toHaveText('26–50 sur 136')
     await expect(page).toHaveURL('/clients?page=2')
   })
 
@@ -53,17 +53,17 @@ test.describe('Liste des clients', () => {
     await pageClients.toutSelectionner()
 
     await expect(pageClients.selection).toHaveText('25 dossiers sélectionnés')
-    await expect(pageClients.caseDossier('Arsinoé Lefebvre')).toBeChecked()
+    await expect(pageClients.caseDossier('Alexanne Cousin')).toBeChecked()
   })
 
   test('oublie la sélection en changeant de page', async ({ pageClients }) => {
     await pageClients.cocher('Acacie Louis')
 
     await pageClients.liste.allerPageSuivante()
-    await expect(pageClients.plage).toHaveText('26–50 sur 135')
+    await expect(pageClients.plage).toHaveText('26–50 sur 136')
     await pageClients.liste.allerPagePrecedente()
 
-    await expect(pageClients.plage).toHaveText('1–25 sur 135')
+    await expect(pageClients.plage).toHaveText('1–25 sur 136')
     await expect(pageClients.caseDossier('Acacie Louis')).not.toBeChecked()
     await expect(pageClients.selection).toBeHidden()
   })
@@ -82,7 +82,7 @@ test.describe('Liste des clients', () => {
     await expect(notification.message).toHaveText('2 dossiers archivés')
     await expect(pageClients.ligne('Acacie Louis')).toBeHidden()
     await expect(pageClients.ligne('Achille Gautier')).toBeHidden()
-    await expect(pageClients.plage).toHaveText('1–25 sur 133')
+    await expect(pageClients.plage).toHaveText('1–25 sur 134')
   })
 
   test('garde le dossier si l’archivage est annulé', async ({ pageClients, dialogueConfirmation }) => {
@@ -93,7 +93,7 @@ test.describe('Liste des clients', () => {
 
     await expect(dialogueConfirmation.dialogue).toBeHidden()
     await expect(pageClients.caseDossier('Acacie Louis')).toBeChecked()
-    await expect(pageClients.plage).toHaveText('1–25 sur 135')
+    await expect(pageClients.plage).toHaveText('1–25 sur 136')
   })
 
   test('restaure un dossier archivé', async ({ pageClients, notification }) => {

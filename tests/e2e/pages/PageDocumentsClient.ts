@@ -25,6 +25,11 @@ export class PageDocumentsClient {
     return this.page.getByRole('option', { name: modele, exact: true })
   }
 
+  /** "Nouveau" / "Modifié": the unread notification badges of the listed documents; a click marks one as read. */
+  badges(libelle: string) {
+    return this.liste.lignes.getByRole('button', { name: libelle, exact: true })
+  }
+
   /** The dialog opens with its templates listed. */
   async ouvrirChoixDuModele() {
     await this.boutonNouveauDocument.click()

@@ -11,6 +11,7 @@ test.describe('Tableau de bord', () => {
   test('liste les dossiers suivis par ordre de prénom', async ({ pageTableauDeBord }) => {
     await expect(pageTableauDeBord.listeDossiersSuivis.lignes).toContainText([
       'Achille',
+      'Alexanne',
       'Angilberte',
       'Arnould',
       'Berthe',

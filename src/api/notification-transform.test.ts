@@ -59,6 +59,17 @@ describe('notification conversion', () => {
 })
 
 describe('notification counts', () => {
+  it('counts identical notifications once, and marks them all as read', () => {
+    const duplicates = [notification({ id: 'n1' }), notification({ id: 'n2' })]
+
+    const counts = countNotifications(duplicates)
+
+    expect(counts.byClient.get('c1')).toMatchObject({ newDocuments: 1 })
+    expect(counts.byClientSubject.get('c1')).toMatchObject({ document: 1 })
+    expect(counts.byTarget.get('t1')?.notificationIds).toEqual(['n1', 'n2'])
+    expect(targetNotificationIds(duplicates, 't1')).toEqual(['n1', 'n2'])
+  })
+
   it('counts a document by distinct target, a creation taking precedence', () => {
     const counts = countNotifications([
       notification({ id: 'n1', type: 'documentModified', targetId: 'd1' }),

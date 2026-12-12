@@ -21,6 +21,7 @@ import { legacyClients } from './legacy-clients'
 import { legacyDocuments } from './legacy-documents'
 import { legacyTemplateDocuments, legacyTemplates } from './legacy-templates'
 import { longTextDocuments } from './long-texts'
+import { minorCases } from './minor-cases'
 import { timedDocuments } from './timed-documents'
 
 // Fictitious data, reproducible: a fixed faker seed, dates relative to `now`. Written as the API sends it (string ids,
@@ -381,8 +382,12 @@ export const seedEntities = (now = new Date()) => {
     addDocument(template, clientId, daysBefore(now, 30), 'DRAFT')
     Object.assign(documents.at(-1)!, authorOf(saisie))
   }
+  // Minor cases and volume (step 15.7): a faker of their own, on a client file of their own, before the other step 15
+  // documents and client files (which their tests find at the end).
+  const minor = minorCases(now, { author: authorOf(admin), noteAuthor: authorOf(intervenant) })
   // Documents as the old app stored them (step 15), on a file without other documents.
   documents.push(
+    ...minor.documents,
     ...legacyDocuments(
       activeClients[LEGACY_CLIENT_INDEX].id,
       { author: authorOf(admin), noteAuthor: authorOf(intervenant) },
@@ -397,7 +402,10 @@ export const seedEntities = (now = new Date()) => {
     ...legacyAuthorDocuments(activeClients[LEGACY_AUTHOR_CLIENT_INDEX].id, now),
   )
   // Client files as the old app stored them (step 15), active, without documents, links nor subscriptions.
-  clients.push(...legacyClients(now))
+  clients.push(minor.client, ...legacyClients(now))
+  subscriptions.push(minor.subscription)
+  notifications.push(...minor.notifications)
+  formShortcuts.push(minor.shortcut)
 
   return {
     formTemplates: structuredClone([...seedFormTemplates, ...legacyTemplates]),
