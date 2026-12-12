@@ -178,3 +178,4 @@ Règle de l'étape : chaque cas réel entre dans le seed (`server/src/testing/se
 - 2026-12-12 : 15.6 réalisée (comptes et auteurs hérités au seed ; comportement actuel conforme à l'ancienne app, prouvé par des tests unitaires, serveur et E2E ; type `email` null admis).
 - 2026-12-12 : 15.7 réalisée (cas mineurs et dossier de 60 documents au seed, faker à part ; comportement actuel conforme, aucune source de production changée ; tests unitaires, serveur et E2E).
 - 2026-12-12 : 15.8 réalisée (révision initdb 13 : `headerLevel` en nombre, radio-list `false` → `null`, combobox `['x']` → `'x'`, par lots, sans toucher `modifiedOn` ; seed inchangé ; preuve E2E du modèle système au raccourci rétablie).
+- 2026-12-12 : passe E2E complète après 15.8 : 286 verts, 2 comptes décalés par le seed de 15.7 et non couverts par l'E2E ciblé (`clients-herites.spec.ts` export 136, `connexion.spec.ts` 13 dossiers suivis), corrigés puis verts. Étape terminée.

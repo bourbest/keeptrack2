@@ -123,6 +123,6 @@ test.describe('Dossiers hérités', () => {
     const tableur = await lireTableur(await pageClients.exporter())
 
     expect(tableur.entete).toContain('Pronom')
-    expect(tableur.nombreDeLignes).toBe(1 + 135)
+    expect(tableur.nombreDeLignes).toBe(1 + 136)
   })
 })

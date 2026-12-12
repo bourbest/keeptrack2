@@ -134,7 +134,7 @@ test.describe('Expiration de la session', () => {
     await dialogueReconnexion.seReconnecter(MOT_DE_PASSE)
 
     await expect(dialogueReconnexion.dialogue).toBeHidden()
-    await expect(pageTableauDeBord.listeDossiersSuivis.lignes).toHaveCount(12)
+    await expect(pageTableauDeBord.listeDossiersSuivis.lignes).toHaveCount(13)
   })
 
   test('garde le dialogue ouvert si le mot de passe est invalide', async ({ dialogueReconnexion }) => {
