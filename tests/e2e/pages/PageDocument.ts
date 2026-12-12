@@ -75,6 +75,10 @@ export class PageDocument {
     await this.champs.remplir(libelle, valeur)
   }
 
+  async ajouterALaFin(libelle: string, texte: string) {
+    await this.champs.ajouterALaFin(libelle, texte)
+  }
+
   async choisirDansListe(libelle: string, option: string) {
     await this.champs.choisirDansListe(libelle, option)
   }

@@ -7,7 +7,7 @@ import { lireTableur } from './telechargements'
 // its archived choice "Irrégulière", a checkbox "Collation prise" then a radio list "Satisfaction" (last of its section,
 // stored without order) sharing one id, whose value is the radio list's, and 65 sections of fillers ("Question 1" to
 // "Question 65"): 69 sections, 276 nodes (production's largest has 274). An evolution note of admin keeps the value of a
-// removed date field.
+// removed date field. A third document on the active one (long-texts.ts, Jeannot Legrand's file) is reported too.
 const MEYER = '6cb7a2dfeb9a8c2dbda872d2'
 const MODELE = '6a1f0000000000000000c001'
 const BILAN = '6a1f0000000000000000c101' // "Satisfaction": "Neutre".
@@ -145,7 +145,7 @@ test.describe('Modèles hérités', () => {
 
     expect(tableur.entete).toContain('Satisfaction')
     expect(tableur.entete).not.toContain('Collation prise')
-    expect(tableur.nombreDeLignes).toBe(1 + 2)
+    expect(tableur.nombreDeLignes).toBe(1 + 3)
   })
 
   test('ouvre le modèle dans l’éditeur et l’enregistre sans perte', async ({

@@ -3,6 +3,12 @@ import { useEffect, useMemo, useRef } from 'react'
 import { fromQuillHtml } from './quill-html'
 import { richTextExtensions } from './rich-text-extensions'
 
+/**
+ * Tabs and repeated spaces kept as typed, as Quill kept them (its editor shows white space as is, like Tiptap's): the
+ * default parsing collapses them, and the first edit of a legacy text would lose its indents.
+ */
+const parseOptions = { preserveWhitespace: true } as const
+
 export interface RichTextEditorOptions {
   value: string
   onChange: (html: string) => void
@@ -47,6 +53,7 @@ export const useRichTextEditor = ({
   const editor = useEditor({
     extensions: richTextExtensions,
     content: fromQuillHtml(value),
+    parseOptions,
     editable: !disabled,
     editorProps,
     onUpdate: ({ editor: e }) => {
@@ -59,7 +66,7 @@ export const useRichTextEditor = ({
   useEffect(() => {
     if (value === emittedRef.current) return
     emittedRef.current = value
-    editor.commands.setContent(fromQuillHtml(value), { emitUpdate: false })
+    editor.commands.setContent(fromQuillHtml(value), { emitUpdate: false, parseOptions })
   }, [editor, value])
 
   useEffect(() => editor.setEditable(!disabled, false), [editor, disabled])

@@ -13,6 +13,8 @@ describe('sanitizeHtml', () => {
     '<p><a href="http://example.org/a" name="top">lien</a></p>',
     '<ol start="3" type="a"><li><p>Trois</p></li></ol>',
     'Texte « brut » &amp; l’été',
+    // Quill's white space (step 15.5): tabs and repeated spaces.
+    '<p>\tRetrait  et\t\ttabulations, <strong><u>gras souligné</u></strong>.</p><p><br></p><p>\t\tFin.</p>',
   ])('keeps %s', (html) => {
     expect(sanitizeHtml(html)).toBe(html)
   })

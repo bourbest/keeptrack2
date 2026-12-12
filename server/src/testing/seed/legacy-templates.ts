@@ -244,7 +244,7 @@ const fillerValues = (): Record<string, unknown> =>
   )
 
 /** The legacy template's values: titles and paragraphs as `''`, the shared id holding the radio list's choice. */
-const legacyValues = (repeated: Record<string, unknown>): Record<string, unknown> => ({
+export const legacyValues = (repeated: Record<string, unknown>): Record<string, unknown> => ({
   c2: '',
   c3: '',
   c4: '',

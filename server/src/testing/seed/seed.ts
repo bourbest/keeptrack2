@@ -19,6 +19,7 @@ import { meetingTemplate, registrationTemplate, type SeedTemplate, seedFormTempl
 import { legacyClients } from './legacy-clients'
 import { legacyDocuments } from './legacy-documents'
 import { legacyTemplateDocuments, legacyTemplates } from './legacy-templates'
+import { longTextDocuments } from './long-texts'
 import { timedDocuments } from './timed-documents'
 
 // Fictitious data, reproducible: a fixed faker seed, dates relative to `now`. Written as the API sends it (string ids,
@@ -45,6 +46,8 @@ const LEGACY_CLIENT_INDEX = 70
 const TIMED_CLIENT_INDEX = 81
 /** The active client file holding the documents on the legacy templates: past the links, followed by none. */
 const LEGACY_TEMPLATE_CLIENT_INDEX = 83
+/** The active client file holding the documents with long texts: past the links, followed by none. */
+const LONG_TEXT_CLIENT_INDEX = 85
 
 const iso = (date: Date) => date.toISOString()
 
@@ -387,6 +390,7 @@ export const seedEntities = (now = new Date()) => {
       draftAuthor: authorOf(intervenant),
     }),
     ...legacyTemplateDocuments(activeClients[LEGACY_TEMPLATE_CLIENT_INDEX].id, authorOf(admin), now),
+    ...longTextDocuments(activeClients[LONG_TEXT_CLIENT_INDEX].id, authorOf(admin), now),
   )
   // Client files as the old app stored them (step 15), active, without documents, links nor subscriptions.
   clients.push(...legacyClients(now))

@@ -23,6 +23,7 @@ import {
   legacyTemplates,
   REPEATED_NODE_ID,
 } from './legacy-templates'
+import { LONG_INPUT, LONG_NEXT_STEPS, LONG_REPORT, LONG_TEXT_DOCUMENT_IDS, LONG_TEXT_MEETING_ID } from './long-texts'
 import { createSeed, loadSeed, seedEntities } from './seed'
 import { TIMED_AFTERNOON_ID, TIMED_DOCUMENT_IDS } from './timed-documents'
 
@@ -125,7 +126,10 @@ describe('seed', () => {
     const seed = seedEntities(NOW)
     expect(seed.formTemplates.slice(-legacyTemplates.length)).toEqual(legacyTemplates)
     const templates = new Map(seed.formTemplates.map((template) => [template.id, template]))
-    const legacy = seed.documents.slice(-LEGACY_TEMPLATE_DOCUMENT_IDS.length)
+    const legacy = seed.documents.slice(
+      -LEGACY_TEMPLATE_DOCUMENT_IDS.length - LONG_TEXT_DOCUMENT_IDS.length,
+      -LONG_TEXT_DOCUMENT_IDS.length,
+    )
     expect(legacy.map(({ id }) => id)).toEqual(LEGACY_TEMPLATE_DOCUMENT_IDS)
     for (const document of legacy) {
       expect(
@@ -138,6 +142,36 @@ describe('seed', () => {
     expect(seed.links.some((link) => [link.clientId1, link.clientId2].includes(clientId!))).toBe(false)
     expect(seed.subscriptions.some((subscription) => subscription.clientId === clientId)).toBe(false)
     expect(seed.blockedFiles.some((blocked) => blocked.clientId === clientId)).toBe(false)
+  })
+
+  it('stores the long texts last, valid, on a file of their own', () => {
+    const seed = seedEntities(NOW)
+    const long = seed.documents.slice(-LONG_TEXT_DOCUMENT_IDS.length)
+    expect(long.map(({ id }) => id)).toEqual(LONG_TEXT_DOCUMENT_IDS)
+    const [clientId] = new Set(long.map((document) => document.clientId))
+    expect(seed.documents.filter((document) => document.clientId === clientId)).toEqual(long)
+    expect(seed.links.some((link) => [link.clientId1, link.clientId2].includes(clientId!))).toBe(false)
+    expect(seed.subscriptions.some((subscription) => subscription.clientId === clientId)).toBe(false)
+    expect(seed.blockedFiles.some((blocked) => blocked.clientId === clientId)).toBe(false)
+  })
+
+  it('stores the long texts in the shapes of production: lines, 255 characters, Quill HTML of about 4800', async () => {
+    const seed = await createSeed(NOW)
+    const valuesOf = (id: string) => seed.clientDocuments.find(({ _id }) => _id.toHexString() === id)!.values
+    const meeting = valuesOf(LONG_TEXT_MEETING_ID)
+    expect(meeting.c15).toBe(LONG_NEXT_STEPS)
+    expect(LONG_NEXT_STEPS.length).toBeGreaterThan(700)
+    expect(LONG_NEXT_STEPS.length).toBeLessThanOrEqual(721)
+    expect(LONG_NEXT_STEPS).toContain('\n\n')
+    expect(meeting.c14).toContain('\n')
+    expect(meeting.c17).toBe(LONG_REPORT)
+    expect(LONG_REPORT.length).toBeGreaterThan(4700)
+    expect(LONG_REPORT.length).toBeLessThanOrEqual(4813)
+    for (const shape of ['<p><br></p>', '<strong>', '<em>', '<u>', '<strong><u>', '<p>\t', '\t\t', '  ']) {
+      expect(LONG_REPORT, shape).toContain(shape)
+    }
+    expect(LONG_INPUT).toHaveLength(255)
+    expect(LONG_INPUT).not.toContain('\n')
   })
 
   it('stores the legacy template shapes: string header levels, a repeated id, no order, choice values, same names', async () => {

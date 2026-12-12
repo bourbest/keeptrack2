@@ -44,6 +44,13 @@ export class PageChampsModele {
     await this.champ(libelle).fill(valeur)
   }
 
+  /** Types `texte` at the end of a text field, its content kept (a rich text's formatting included). */
+  async ajouterALaFin(libelle: string, texte: string) {
+    await this.champ(libelle).focus()
+    await this.page.keyboard.press('Control+End')
+    await this.page.keyboard.type(texte)
+  }
+
   async choisirDansListe(libelle: string, option: string) {
     await this.liste(libelle).click()
     await this.option(option).click()
