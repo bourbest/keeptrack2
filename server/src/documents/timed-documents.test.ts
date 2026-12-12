@@ -60,9 +60,8 @@ describe('documents dated with a time', () => {
     expect((await reported('2019-06-14', '2019-06-14')).ids).toEqual([TIMED_AFTERNOON_ID])
     expect((await reported('2019-03-08', '2019-03-08')).ids).toEqual([TIMED_NOON_ID])
     expect((await reported('2019-03-09', '2019-06-13')).ids).toEqual([])
-    expect(new Set((await reported('2019-01-01', '2019-12-31')).ids)).toEqual(
-      new Set([TIMED_AFTERNOON_ID, TIMED_NOON_ID]),
-    )
+    const ids = (await reported('2019-01-01', '2019-12-31')).ids.map(String)
+    expect(ids.toSorted((a, b) => a.localeCompare(b))).toEqual([TIMED_AFTERNOON_ID, TIMED_NOON_ID])
   })
 
   it('reports a date value as stored: Excel shows its UTC day', async () => {
