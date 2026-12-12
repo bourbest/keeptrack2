@@ -1,0 +1,78 @@
+# Étape 15 — Données réelles : cas hérités
+
+[← plan](../../plan.md)
+
+(2026-12-12). Un dump de l'ancienne app, restauré par `pnpm dev:restore` (`mongod` de dev, `127.0.0.1:27018`, bases `keeptrack` et `keeptrack_old`), a été comparé au seed fictif : structure et comptes seulement. Le dump est petit et ancien : 136 dossiers et 1528 documents, de mars à août 2019, révisions 1 à 11 appliquées. Il n'a aucun fichier, aucun blocage, aucun dossier ni compte archivé : un cas absent du dump n'est pas absent de la prod.
+
+Règle de l'étape : chaque cas réel entre dans le seed (`server/src/testing/seed/`), puis l'app le traite comme l'ancienne app, sauf bris majeur. Un test (vitest ou E2E) prouve chaque cas. On ajoute les cas au seed **après** les tirages faker existants, pour que les noms et contenus actuels du seed, et donc les specs, ne changent pas.
+
+**Confidentialité :** le dump peut contenir des données personnelles réelles. Interroger la base restaurée pour la structure et les comptes seulement : chemins de champs, types BSON, comptes, codes techniques. Ne jamais afficher, copier ni écrire de valeur (nom, courriel, téléphone, adresse, texte libre, nom de fichier) : ni dans un test, ni dans le seed, ni dans un journal, ni dans un commit. Le seed reste fictif (faker).
+
+## Sous-étapes
+
+1. **Documents hérités : affichage et ré-enregistrement.**
+
+   Valeurs stockées par l'ancienne app, inconnues du seed :
+   - radio-list à `false` (73 documents, sur un radio requis aux choix 1/2/3) ;
+   - combobox stocké en tableau d'un élément (1) ;
+   - clés de valeurs absentes du modèle (31 clés, 5 modèles, 255 documents : booléen, Date, chaîne, tableau, null) ;
+   - `''` stocké pour les nœuds titre (3348) et paragraphe (1520) ;
+   - nœuds du modèle absents des valeurs (input 193, checkbox 116, combobox 66, textarea 28, radio-list 1 ; 2 requis) ;
+   - optionnels vides : input `''` (6746), combobox `''` (1133), radio-list `null` (1231) ;
+   - rich text vide (`''`, 49) ou fait de paragraphes vides seulement (4).
+
+   À faire :
+   - un « document hérité » dans le seed pour chaque forme ;
+   - `TemplateView` (fiche, page du document, impression) et le rapport Excel affichent ces documents sans erreur ;
+   - le ré-enregistrement d'un document hérité par `TemplateForm` puis `validateValues` (`shared/src/document-validation.ts`) réussit ou refuse sur le champ fautif. Vérifier d'abord ce que fait le code actuel, puis trancher comme l'ancienne app : clés orphelines gardées telles quelles ou retirées, `false` sur un radio lu comme vide.
+2. **`documentDate` avec une heure.**
+   - 664 documents sur 1528 (modèles en date saisie) ont une heure de 12 h à 21 h UTC ; 3 valeurs `date` sont à 04 h ou 05 h UTC.
+   - Seed : des `documentDate` et des valeurs date à ces heures.
+   - Vérifier le jour affiché (fiche, tableau de bord, impression), les bornes du rapport (`fromDate` / `toDate` inclusives), le tri, et l'aller-retour à l'édition (le jour ne glisse pas).
+3. **Fiche participant : clés absentes et valeurs libres.**
+   - `pronoun` absent sur les 136 dossiers alors que le nœud est requis ; `notes` absent (98) ou en texte brut avec `<span class>` ou `<br>` (12) ; `acceptPublipostageModifiedOn` absent (136).
+   - Téléphone principal : `''` (11), `messageOption` `''` (16), valeur sans `messageOption` (5), formats libres (5). Téléphone secondaire avec préfixe texte (1). Courriel invalide (2) ou vide (28). Code postal en minuscules ou sans format (2). Numéro civique avec lettres ou trait d'union (6). `birthDate` à 05 h UTC (1). Noms avec trait d'union ou apostrophe (26).
+   - Seed : des dossiers avec chacun de ces cas.
+   - Vérifier : la fiche et l'impression s'affichent ; l'export Excel (`server/src/reports/columns.ts`) a des cellules vides et pas d'erreur ; le formulaire d'édition s'ouvre et ne refuse que ce que l'ancienne app refusait (valeur invalide signalée sur le champ, pas d'erreur globale) ; la recherche par nom trouve les noms composés.
+4. **Modèles réels dans le moteur et l'éditeur.**
+   - `headerLevel` en chaîne `'2'`, `'3'` ou `'4'` (69 titres sur 72) ;
+   - HTML dans les libellés de paragraphe (`<p>`, `<br>`, `<b>`, 40 sur 40) ;
+   - **id de nœud en double** dans un modèle actif (une checkbox et un radio-list, 18 documents) ;
+   - nœud sans `order` (1) ;
+   - choix archivés sur des radio-list (87) ;
+   - `choices[].value: ''` (combobox 248, checkbox-list 128, radio-list 3) ;
+   - `isSystem: false` explicite ;
+   - deux modèles de même nom, un archivé et un actif ;
+   - modèles de 100 à 274 nœuds ;
+   - documents sur un modèle archivé (2) ;
+   - note évolutive réelle : un combobox `c2` ajouté par l'organisme, et un ancien champ date `c3` retiré du modèle, gardé dans 171 notes.
+
+   Seed : un modèle hérité qui réunit ces formes et des documents dessus. Vérifier le rendu (saisie, lecture, impression), l'éditeur (ouvrir, enregistrer sans perdre de donnée), le rapport. Pour l'id en double : trancher l'affichage et l'enregistrement sans perte (l'éditeur refuse déjà les ids en double à la création) ; une correction en base passerait par une révision initdb (13), à n'écrire que si elle est sûre et lisible par l'ancien serveur (`doc/deploiement.md`, retour arrière). Corriger aussi le commentaire de `server/src/db/collections.ts` sur la note évolutive : `createdOn` et `modifiedOn` sont des Dates, sans `id`.
+5. **Texte long et mis en forme.**
+   - textareas sur plusieurs lignes (1391, jusqu'à 721 caractères) ; inputs de plus de 100 caractères (74, max 255) ;
+   - texte riche jusqu'à 4813 caractères, avec `<br>`, `<strong>`, `<em>`, `<u>`.
+
+   Seed : ces formes. Vérifier les sauts de ligne en lecture et à l'impression, `sanitize-html` (balises gardées), l'export Excel (cellule texte, sauts de ligne), et l'ouverture dans Tiptap sans perte de mise en forme.
+6. **Comptes et auteurs.**
+   - `email` null (4) ou `''` (1) ; `organismRole` null (1) ; `fullName` différent de prénom + nom (1) ;
+   - hachage `$2a$08$` (8 comptes sur 9) ;
+   - documents avec `authorRole` null (6) ; `authorName` différent du nom actuel du propriétaire (198, compte renommé).
+
+   Seed : ces formes. Vérifier la connexion avec un hachage `$2a$`, la liste et le formulaire des comptes, et l'affichage de l'auteur d'un document (nom stocké ou nom actuel, comme l'ancienne app).
+7. **Cas mineurs et volume.**
+   - notification dont le lien cible n'existe plus (le seed n'a qu'un fichier disparu) ;
+   - notifications en double (même compte, cible et type) ;
+   - raccourci vers le modèle système de la note évolutive ;
+   - abonnements dont `fromDate` précède `createdOn` (4 sur 4) ;
+   - documents archivés à l'état `DRAFT` (1) ; `modifiedOn > createdOn` (197) ;
+   - jusqu'à 58 documents sur un même dossier (le seed en a 6 au plus).
+
+   Seed : ces formes, avec un dossier de 60 documents. Vérifier le tableau de bord, les pastilles, le marquage « lu », la saisie rapide par ce raccourci, la pagination ou le défilement des documents d'un dossier, et la cascade de suppression.
+
+## Décisions
+
+(à consigner par chaque sous-étape)
+
+## Journal
+
+- 2026-12-12 : plan écrit à partir de la comparaison des données restaurées et du seed (structure seulement) ; orchestration en sous-agents séquentiels, un par sous-étape.
