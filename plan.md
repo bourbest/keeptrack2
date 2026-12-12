@@ -70,7 +70,7 @@ Statut : ⬜ à faire · 🟨 brainstorm fait · 🟦 en cours · ✅ terminé
 13. ✅ **Exception `minimumReleaseAge` retirée** pour `@hookform/resolvers@6.0.0` dans `pnpm-workspace.yaml` (2026-11-28 ; lockfile inchangé, `pnpm check` vert).
 14. ✅ [**Retrait du mock MSW**](doc/plan/step-14.md) : le serveur devient le seul backend en dev (`pnpm dev` : API + Vite, seed fictif chargé sur une base neuve, `pnpm dev:reset`) et en E2E (une suite, `pnpm test:e2e`), seed déplacé dans `server/src/testing/seed/`.
 
-15. 🟨 [**Données réelles : cas hérités**](doc/plan/step-15.md) : formes du dump de l'ancienne app absentes du seed (documents, dates avec heure, fiche, modèles, texte, comptes, notifications), ajoutées au seed et traitées comme l'ancienne app ; révision initdb 13 pour les formes simples.
+15. ✅ [**Données réelles : cas hérités**](doc/plan/step-15.md) : formes du dump de l'ancienne app absentes du seed (documents, dates avec heure, fiche, modèles, texte, comptes, notifications), ajoutées au seed et traitées comme l'ancienne app ; révision initdb 13 pour les formes simples.
 
 ## Décisions ouvertes (à brainstormer)
 
