@@ -99,6 +99,21 @@ describe('document conversion', () => {
     expect(toClientDocument(dto).passthrough).toEqual({ intervenantId: 'legacy' })
   })
 
+  // The old app kept the time of day: 12 h to 21 h UTC for a document's day, Montreal midnight for a date value.
+  it.each([
+    ['2019-06-14T20:45:00.000Z', '2024-06-14T04:00:00.000Z', '2019-06-14', '2024-06-14'],
+    ['2019-03-08T17:00:00.000Z', '2024-01-12T05:00:00.000Z', '2019-03-08', '2024-01-12'],
+    ['2019-06-14T23:30:00.000Z', null, '2019-06-14', null],
+    ['2019-06-15T03:30:00.000Z', null, '2019-06-15', null],
+  ])('reads a day stored at %s as its UTC day, written back at its UTC midnight', (stored, value, day, valueDay) => {
+    const document = toClientDocument({ ...dto, documentDate: stored, values: { c6: value } })
+    expect(document).toMatchObject({ documentDate: day, values: { c6: valueDay } })
+    expect(toClientDocumentDto(document)).toMatchObject({
+      documentDate: `${day}T00:00:00.000Z`,
+      values: { c6: valueDay },
+    })
+  })
+
   it('round-trips a complete, archived document', () => {
     const complete = { ...dto, status: 'COMPLETE' as const, isArchived: true }
     const document = toClientDocument(complete)

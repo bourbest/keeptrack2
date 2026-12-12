@@ -13,6 +13,7 @@ import {
   LEGACY_SERVER_ERRORS,
 } from './legacy-documents'
 import { createSeed, loadSeed, seedEntities } from './seed'
+import { TIMED_AFTERNOON_ID, TIMED_DOCUMENT_IDS } from './timed-documents'
 
 const NOW = new Date('2026-10-25T12:00:00.000Z')
 
@@ -73,6 +74,16 @@ describe('seed', () => {
       c22: expect.any(Date) as Date,
     })
     expect(Object.keys(valuesOf(LEGACY_MISSING_FIELDS_ID)).toSorted()).toEqual(['c17', 'c2', 'c3', 'c5'])
+  })
+
+  it('stores days with the time the old app kept, as Dates: the document day and a date value', async () => {
+    const seed = await createSeed(NOW)
+    const timed = seed.clientDocuments.filter(({ _id }) => TIMED_DOCUMENT_IDS.includes(_id.toHexString()))
+    expect(timed).toHaveLength(TIMED_DOCUMENT_IDS.length)
+    expect(new Set(timed.map(({ clientId }) => String(clientId))).size).toBe(1)
+    const afternoon = timed.find(({ _id }) => _id.toHexString() === TIMED_AFTERNOON_ID)!
+    expect(afternoon.documentDate).toEqual(new Date('2019-06-14T20:45:00.000Z'))
+    expect(afternoon.values.c6).toEqual(new Date('2024-06-14T04:00:00.000Z'))
   })
 
   it('stores templates that pass the template validation, quirks of the old data included', () => {

@@ -17,6 +17,7 @@ import { type Entity, valuesToDb } from '../../db/convert'
 import { ADMIN_ID, INTERVENANT_ID, SAISIE_ID, type SeedAccount, seedAccounts, seedListOptions } from './accounts'
 import { meetingTemplate, registrationTemplate, type SeedTemplate, seedFormTemplates } from './form-templates'
 import { legacyDocuments } from './legacy-documents'
+import { timedDocuments } from './timed-documents'
 
 // Fictitious data, reproducible: a fixed faker seed, dates relative to `now`. Written as the API sends it (string ids,
 // ISO dates), then stored by the server's codecs (`createSeed`). Dev and E2E only: nothing in src/ imports it.
@@ -38,6 +39,8 @@ const ACTIVE_PURGEABLE_INDEX = 140
 const DAY_MS = 86_400_000
 /** The active client file holding the legacy documents: past the 70 that get documents, linked to none. */
 const LEGACY_CLIENT_INDEX = 70
+/** The active client file holding the documents dated with a time: past the 80 that links take, followed by none. */
+const TIMED_CLIENT_INDEX = 81
 
 const iso = (date: Date) => date.toISOString()
 
@@ -375,6 +378,10 @@ export const seedEntities = (now = new Date()) => {
       { author: authorOf(admin), noteAuthor: authorOf(intervenant) },
       now,
     ),
+    ...timedDocuments(activeClients[TIMED_CLIENT_INDEX].id, {
+      author: authorOf(admin),
+      draftAuthor: authorOf(intervenant),
+    }),
   )
 
   return {
