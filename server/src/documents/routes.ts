@@ -1,4 +1,4 @@
-import { validateValues } from '@keeptrack/shared/document-validation'
+import { type StoredNode, validateValues } from '@keeptrack/shared/document-validation'
 import { EVOLUTIVE_NOTE_FORM_ID } from '@keeptrack/shared/system-forms'
 import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
@@ -104,6 +104,20 @@ const documentFromBody = async (
     throw badRequest(INVALID_DOCUMENT, { errors: Object.fromEntries(invalidKeys.map((key) => [key, 'invalidKey'])) })
   }
   return { template, fields: { ...others, formId, clientId, status, documentDate, values } }
+}
+
+/**
+ * `values` with the stored values of the keys no node of the template holds (fields since removed: the old app kept
+ * their values), whatever the body sends for them: the form cannot change them, and JSON would turn a stored `Date`
+ * into a string. Other unknown keys of the body are kept as sent.
+ */
+const withStoredOrphans = (
+  fields: readonly StoredNode[],
+  values: Record<string, unknown>,
+  stored: Record<string, unknown> | undefined,
+) => {
+  const keys = new Set(fields.map((node) => node.id.split('.')[0]))
+  return { ...values, ...Object.fromEntries(Object.entries(stored ?? {}).filter(([key]) => !keys.has(key))) }
 }
 
 /**
@@ -214,8 +228,9 @@ export const documentRoutes = (scope: FastifyInstance, _options: unknown, done: 
     }
     const { template, fields } = await documentFromBody(collections, user, request.body, stored.formId)
     // The body's fields only: the author, `createdOn`, `isArchived` and `formId` stay as stored (the old `replaceOne`
-    // took them from the body).
-    const changes = codecs.clientDocuments.toDb({ ...fields, modifiedOn: new Date() }, template)
+    // took them from the body), and so do the values of removed fields.
+    const values = withStoredOrphans(template.fields, fields.values, stored.values)
+    const changes = codecs.clientDocuments.toDb({ ...fields, values, modifiedOn: new Date() }, template)
     const document = await clientDocuments.findOneAndUpdate({ _id: id }, { $set: changes }, { returnDocument: 'after' })
     if (!document) throw notFound()
     await notifyDocument(collections, user, 'CLIENT_DOCUMENT_MODIFIED', document)

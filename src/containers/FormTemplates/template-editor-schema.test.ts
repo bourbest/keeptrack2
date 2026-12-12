@@ -1,6 +1,6 @@
 import '@src/i18n/yup-locale'
 import { toFormTemplate } from '@src/api/form-template-transform'
-import { meetingTemplate, seedFormTemplates } from '@src/api/fixtures/form-templates'
+import { legacyTemplate, meetingTemplate, seedFormTemplates } from '@src/api/fixtures/form-templates'
 import type { FormField, FormTemplate } from '@src/types/form-template'
 import type { FieldErrors } from 'react-hook-form'
 import { set } from 'react-hook-form'
@@ -59,7 +59,9 @@ const fieldErrors = (field: FormField, change?: (field: FormField) => void) => {
 
 describe('templateEditorSchema', () => {
   it('accepts every seed template as is', () => {
-    for (const dto of seedFormTemplates) expect(errorsOf(editorValues(toFormTemplate(dto))), dto.name).toEqual({})
+    for (const dto of [...seedFormTemplates, legacyTemplate]) {
+      expect(errorsOf(editorValues(toFormTemplate(dto))), dto.name).toEqual({})
+    }
   })
 
   it('accepts a new template and a new field of each type', () => {

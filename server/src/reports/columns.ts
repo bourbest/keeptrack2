@@ -1,4 +1,4 @@
-import { getPath, type StoredNode } from '@keeptrack/shared/document-validation'
+import { effectiveNodes, getPath, type StoredNode } from '@keeptrack/shared/document-validation'
 import { ObjectId } from 'mongodb'
 import { htmlToText } from './plain-text'
 
@@ -82,8 +82,12 @@ export const toCell = (value: unknown): Cell => {
   return toCell(JSON.stringify(value))
 }
 
-/** A template's reported controls (the old `REPORTABLE_CONTROL_TYPES`), in the order of its `fields`. */
-const reportedNodes = (fields: readonly StoredNode[]) => fields.filter((node) => REPORTED_TYPES.has(node.controlType))
+/**
+ * A template's reported controls (the old `REPORTABLE_CONTROL_TYPES`), in the order of its `fields`; a repeated id by
+ * its last node, which holds the value (the old report gave each node a column).
+ */
+const reportedNodes = (fields: readonly StoredNode[]) =>
+  effectiveNodes(fields).filter((node) => REPORTED_TYPES.has(node.controlType))
 
 /** The reported `checkbox-list` nodes with an archived choice: their columns depend on the values present. */
 export const nodesWithArchivedChoices = (fields: readonly StoredNode[]) =>

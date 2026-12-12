@@ -590,3 +590,110 @@ export const seedFormTemplates: TemplateFixture[] = [
   oldSurveyTemplate,
   ...smallTemplates,
 ]
+
+/**
+ * The seed's legacy template (server/src/testing/seed/legacy-templates.ts, doc/plan/step-15.md 15.4) without its filler
+ * sections: titles' `headerLevel` as strings, HTML in paragraph labels, an id repeated (a checkbox, then a radio list
+ * without `order`), an archived radio choice, choices with `value: ''`, `isSystem: false` stated.
+ */
+export const legacyTemplate: TemplateFixture = {
+  id: '6a1f0000000000000000c001',
+  name: 'Bilan de participation',
+  isArchived: false,
+  isSystem: false,
+  clientLink: 'MANDATORY',
+  documentStatus: 'NO_DRAFT',
+  documentDate: 'SET_BY_USER',
+  documentDateLabels: labels('Date du bilan', 'Review date'),
+  fields: [
+    { id: 'c1', controlType: 'grid', columnCount: 1, order: 0, parentId: 'c0' },
+    { id: 'c2', controlType: 'title', labels: labels('Bilan', 'Review'), headerLevel: '2', order: 0, parentId: 'c1' },
+    {
+      id: 'c3',
+      controlType: 'paragraph',
+      labels: labels('<p>Remplir avec le participant.<br>Une fois par mois.</p>', 'Fill in with the participant.'),
+      order: 1,
+      parentId: 'c1',
+    },
+    {
+      id: 'c4',
+      controlType: 'paragraph',
+      labels: labels('<b>Important :</b> à garder confidentiel.', '<p><b>Important:</b> keep it confidential.</p>'),
+      order: 2,
+      parentId: 'c1',
+    },
+    { id: 'c5', controlType: 'grid', columnCount: '3', order: 1, parentId: 'c0' },
+    {
+      id: 'c7',
+      controlType: 'radio-list',
+      labels: labels('Assiduité', 'Attendance'),
+      required: true,
+      choices: [
+        choice('1', 'Régulière', 'Regular'),
+        choice('2', 'Irrégulière', 'Irregular', { isArchived: true }),
+        choice('3', 'Rare', 'Rare', { value: '' }),
+      ],
+      order: 0,
+      parentId: 'c5',
+    },
+    {
+      id: 'c8',
+      controlType: 'combobox',
+      labels: labels('Transport', 'Transportation'),
+      required: false,
+      choices: [choice('1', 'Autobus', 'Bus', { value: '' }), choice('2', 'Voiture', 'Car', { value: '' })],
+      order: 1,
+      parentId: 'c5',
+    },
+    {
+      id: 'c9',
+      controlType: 'checkbox-list',
+      labels: labels('Activités', 'Activities'),
+      required: false,
+      choices: [choice('1', 'Cuisine', 'Cooking', { value: '' }), choice('2', 'Jardin', 'Garden', { value: '' })],
+      order: 2,
+      parentId: 'c5',
+    },
+    { id: 'c10', controlType: 'grid', columnCount: 1, order: 2, parentId: 'c0' },
+    { id: 'c11', controlType: 'title', labels: labels('Repas', 'Meals'), headerLevel: '3', order: 0, parentId: 'c10' },
+    { id: 'c12', controlType: 'checkbox', labels: labels('Repas pris', 'Meal taken'), order: 1, parentId: 'c10' },
+    {
+      id: 'c31',
+      controlType: 'checkbox',
+      labels: labels('Collation prise', 'Snack taken'),
+      order: 2,
+      parentId: 'c10',
+    },
+    { id: 'c18', controlType: 'grid', columnCount: 1, order: 3, parentId: 'c0' },
+    {
+      id: 'c19',
+      controlType: 'title',
+      labels: labels('Appréciation', 'Feedback'),
+      headerLevel: '4',
+      order: 0,
+      parentId: 'c18',
+    },
+    {
+      id: 'c31',
+      controlType: 'radio-list',
+      labels: labels('Satisfaction', 'Satisfaction'),
+      required: true,
+      choices: [
+        choice('1', 'Satisfait', 'Satisfied'),
+        choice('2', 'Neutre', 'Neutral'),
+        choice('3', 'Insatisfait', 'Dissatisfied'),
+      ],
+      parentId: 'c18',
+    },
+    {
+      id: 'c20',
+      controlType: 'title',
+      labels: labels('Suivi', 'Follow-up'),
+      headerLevel: 1,
+      order: 1,
+      parentId: 'c18',
+    },
+  ],
+  createdOn: '2019-05-28T14:00:00.000Z',
+  modifiedOn: '2019-07-03T14:00:00.000Z',
+}

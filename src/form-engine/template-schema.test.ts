@@ -1,6 +1,11 @@
 import '@src/i18n/yup-locale'
 import { toFormTemplate } from '@src/api/form-template-transform'
-import { clientFormTemplate, meetingTemplate, registrationTemplate } from '@src/api/fixtures/form-templates'
+import {
+  clientFormTemplate,
+  legacyTemplate,
+  meetingTemplate,
+  registrationTemplate,
+} from '@src/api/fixtures/form-templates'
 import { today } from '@src/types/date-only'
 import type { FieldValues } from '@src/types/field-value'
 import { get, set } from 'react-hook-form'
@@ -153,6 +158,22 @@ describe('a legacy document re-saved', () => {
     expect(errorsOf(meeting, getDefaultValues(meeting, { ...validMeeting(), c17: '<p><br></p><p></p>' }))).toEqual({
       'values.c17': 'validation.required',
     })
+  })
+})
+
+describe('a document of the old editor’s template (step 15.4)', () => {
+  const legacy = toFormTemplate(legacyTemplate)
+  const stored: FieldValues = { c2: '', c3: '', c4: '', c7: '2', c8: '1', c9: ['2'], c11: '', c12: true, c31: '2' }
+
+  it('holds the repeated id’s value as the radio list’s choice, an archived choice included, and saves it as is', () => {
+    const values = getDefaultValues(legacy, stored)
+    expect(values).toEqual(stored)
+    expect(errorsOf(legacy, values)).toEqual({})
+  })
+
+  it('refuses a missing value of the repeated id on that field only', () => {
+    const { c31: _c31, ...missing } = stored
+    expect(errorsOf(legacy, getDefaultValues(legacy, missing))).toEqual({ 'values.c31': 'validation.required' })
   })
 })
 

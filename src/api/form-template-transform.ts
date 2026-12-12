@@ -1,3 +1,4 @@
+import { effectiveNodes } from '@keeptrack/shared/document-validation'
 import type { Labels, Passthrough, Unsaved } from '@src/types/common'
 import { dateOnlyToIso } from '@src/types/date-only'
 import {
@@ -89,8 +90,17 @@ const FIELD_KEYS_BY_TYPE: Record<ControlType, string[]> = {
 
 /** Nodes the domain does not model (unknown control type, no grid parent), sent back as they came. */
 const UNMODELED_NODES = '#unmodeledNodes'
+/**
+ * Nodes shadowed by a later node of the same id (`effectiveNodes`): the old app never showed them. Sent back as they
+ * came, before the others, so that they stay shadowed.
+ */
+const SHADOWED_NODES = '#shadowedNodes'
 
-const byOrder = (a: NodeDto, b: NodeDto) => (toNullableNumber(a.order) ?? 0) - (toNullableNumber(b.order) ?? 0)
+/** A node without a numeric `order` comes last, as lodash `sortBy` put it in the old app. */
+const orderOf = (node: NodeDto) => toNullableNumber(node.order) ?? Number.POSITIVE_INFINITY
+
+/** Two nodes without order compare as `NaN`, which `sort` reads as equal: list order. */
+const byOrder = (a: NodeDto, b: NodeDto) => orderOf(a) - orderOf(b)
 
 const isControlType = (value: string): value is ControlType => (CONTROL_TYPES as readonly string[]).includes(value)
 
@@ -182,9 +192,13 @@ const toFormField = (dto: NodeDto & { controlType: ControlType }): FormField => 
   }
 }
 
-/** Old flat node list → grids and their fields; `order` is replaced by the position in the arrays. */
+/**
+ * Old flat node list → grids and their fields; `order` is replaced by the position in the arrays. A repeated id is the
+ * last node's, as in the old app.
+ */
 export const toFormTemplate = (dto: FormTemplateDto): FormTemplate => {
-  const nodes = dto.fields
+  const nodes = effectiveNodes(dto.fields)
+  const shadowed = dto.fields.filter((node) => !nodes.includes(node))
   const gridNodes = nodes.filter((node) => node.controlType === 'grid' && node.parentId === ROOT_ID).sort(byOrder)
   const gridIds = new Set<string | undefined>(gridNodes.map((grid) => grid.id))
   const isModeledField = (node: NodeDto): node is NodeDto & { controlType: ControlType } =>
@@ -219,6 +233,7 @@ export const toFormTemplate = (dto: FormTemplateDto): FormTemplate => {
     passthrough: {
       ...passthroughOf(dto, TEMPLATE_KEYS),
       ...(unmodeled.length ? { [UNMODELED_NODES]: unmodeled } : {}),
+      ...(shadowed.length ? { [SHADOWED_NODES]: shadowed } : {}),
     },
   }
 }
@@ -248,8 +263,8 @@ const fromFormField = (field: FormField, parentId: string, order: number): NodeD
   }
 }
 
-const unmodeledNodesOf = (passthrough: Passthrough | undefined) =>
-  (passthrough?.[UNMODELED_NODES] as NodeDto[] | undefined) ?? []
+const stashedNodes = (passthrough: Passthrough | undefined, key: string) =>
+  (passthrough?.[key] as NodeDto[] | undefined) ?? []
 
 /** Grids and fields → the old flat node list, `parentId` and `order` regenerated. */
 export const toFormTemplateDto = (template: FormTemplate | Unsaved<FormTemplate>): FormTemplateDto => {
@@ -283,6 +298,6 @@ export const toFormTemplateDto = (template: FormTemplate | Unsaved<FormTemplate>
     documentStatus: template.usesDraft ? 'USE_DRAFT' : 'NO_DRAFT',
     documentDateLabels: template.documentDateLabels,
     preventShortcut: template.preventShortcut,
-    fields: [...nodes, ...unmodeledNodesOf(passthrough)],
+    fields: [...stashedNodes(passthrough, SHADOWED_NODES), ...nodes, ...stashedNodes(passthrough, UNMODELED_NODES)],
   }
 }

@@ -8,7 +8,8 @@ export interface StoredNode {
   id: string
   controlType: string
   parentId: string
-  order: number | string
+  /** Missing on a node of the old editor (production has one). */
+  order?: number | string
   [key: string]: unknown
 }
 
@@ -23,6 +24,16 @@ export class ValidationError extends Error {
 }
 
 const NON_INPUT_TYPES = new Set(['grid', 'title', 'paragraph', 'file'])
+
+/**
+ * The nodes in effect, in their order: the last one of each id. The old app keyed the nodes by id (`keyBy` in its
+ * form, lodash `set` in its schema): an earlier node with the same id is shadowed, never rendered nor validated, and the
+ * value under the id is the last node's.
+ */
+export const effectiveNodes = <T extends { id: string }>(fields: readonly T[]): T[] => {
+  const lastIndex = new Map(fields.map((node, index) => [node.id, index]))
+  return fields.filter((node, index) => lastIndex.get(node.id) === index)
+}
 
 const toNumber = (value: unknown) => (value === null || value === undefined || value === '' ? null : Number(value))
 
@@ -92,7 +103,7 @@ const fieldError = (field: StoredNode, value: unknown): string | null => {
 export const validateValues = (template: { fields: readonly StoredNode[] }, values: Values, prefix = ''): Values => {
   const errors: Record<string, string> = {}
   const transformed = structuredClone(values)
-  for (const field of template.fields) {
+  for (const field of effectiveNodes(template.fields)) {
     if (NON_INPUT_TYPES.has(field.controlType)) continue
     const value = getPath(values, field.id)
     const error = fieldError(field, value)

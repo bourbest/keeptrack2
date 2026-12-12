@@ -130,6 +130,8 @@ Ce que l'ancien serveur relit (vérifié contre `server/src/db/codecs.ts` et l'a
 - **initdb** : la révision 12 ne change qu'un libellé du formulaire de fiche (`labels` du nœud `clientTypeId`), relu tel quel par l'ancien serveur. Une révision suivante devra rester lisible par l'ancien serveur, ou ce paragraphe changer.
 - **Mots de passe** changés ou comptes créés par le nouveau serveur : hash `$2b$`, accepté par l'ancien `bcryptjs` 2.4.3.
 - **Fichiers** envoyés après la bascule : même arborescence ; visibles de l'ancien serveur seulement si `UPLOAD_ROOT` est son `public` (sinon, les recopier).
+- **Modèles** enregistrés par le nouvel éditeur : un id de nœud en double (un modèle en prod) garde ses nœuds, le masqué avant celui qui porte la valeur ; l'ancienne app lit le même (le dernier nœud de l'id). Un `headerLevel` devient un nombre, les `order` sont renumérotés : relus tels quels.
+- **Valeurs d'un champ retiré** (clé sans nœud dans le modèle) : gardées telles que stockées au ré-enregistrement (une `Date` reste une `Date`).
 - **Notifications** supprimées avec leur cible par le nouveau serveur : moins d'orphelines, rien à reprendre.
 
 Limites :

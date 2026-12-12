@@ -1,24 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import { toFormTemplate, toFormTemplateDto } from './form-template-transform'
-import { evolutiveNoteTemplate, meetingTemplate, seedFormTemplates } from './fixtures/form-templates'
+import { effectiveNodes } from '@keeptrack/shared/document-validation'
+import { evolutiveNoteTemplate, legacyTemplate, meetingTemplate, seedFormTemplates } from './fixtures/form-templates'
 
 const fieldsById = (template: ReturnType<typeof toFormTemplate>) =>
   new Map(template.grids.flatMap((grid) => grid.fields).map((field) => [field.id, field]))
 
 describe('form template conversion', () => {
-  it.each(seedFormTemplates.map((dto) => [dto.name, dto] as const))('round-trips %s without loss', (_name, dto) => {
-    const template = toFormTemplate(dto)
-    const back = toFormTemplateDto(template)
+  it.each([...seedFormTemplates, legacyTemplate].map((dto) => [dto.name, dto] as const))(
+    'round-trips %s without loss',
+    (_name, dto) => {
+      const template = toFormTemplate(dto)
+      const back = toFormTemplateDto(template)
 
-    expect(toFormTemplate(back)).toEqual(template)
-    // Every stored attribute of the template and of each node is sent back (values may be normalized).
-    for (const key of Object.keys(dto)) expect(back).toHaveProperty(key)
-    const backNodes = new Map(back.fields.map((node) => [node.id, node]))
-    for (const node of dto.fields) {
-      expect(backNodes.has(node.id), node.id).toBe(true)
-      for (const key of Object.keys(node)) expect(backNodes.get(node.id), `${node.id}.${key}`).toHaveProperty(key)
-    }
-  })
+      expect(toFormTemplate(back)).toEqual(template)
+      // Every stored attribute of the template and of each node is sent back (values may be normalized).
+      for (const key of Object.keys(dto)) expect(back).toHaveProperty(key)
+      const backNodes = new Map(back.fields.map((node) => [node.id, node]))
+      for (const node of dto.fields) {
+        expect(backNodes.has(node.id), node.id).toBe(true)
+        for (const key of Object.keys(node)) expect(backNodes.get(node.id), `${node.id}.${key}`).toHaveProperty(key)
+      }
+    },
+  )
 
   it('builds two levels ordered by `order`, ties in list order', () => {
     const template = toFormTemplate(seedFormTemplates[0])
@@ -374,5 +378,45 @@ describe('form template conversion', () => {
         expect(field.lines[0].passthrough).toEqual(legacy)
       }
     }
+  })
+
+  describe('a template of the old editor (step 15.4)', () => {
+    const template = toFormTemplate(legacyTemplate)
+    const back = toFormTemplateDto(template)
+    const repeated = legacyTemplate.fields.filter((node) => node.id === 'c31')
+
+    it('reads string title levels as numbers, paragraph HTML and choice values as stored', () => {
+      const fields = template.grids.flatMap((grid) => grid.fields)
+      expect(fields.flatMap((field) => (field.controlType === 'title' ? [field.headerLevel] : []))).toEqual([
+        2, 3, 4, 1,
+      ])
+      expect(fieldsById(template).get('c3')?.labels.fr).toBe(
+        '<p>Remplir avec le participant.<br>Une fois par mois.</p>',
+      )
+      expect(back.fields.find((node) => node.id === 'c8')?.choices).toMatchObject(
+        legacyTemplate.fields.find((node) => node.id === 'c8')!.choices as object[],
+      )
+      expect(back).toMatchObject({ isSystem: false })
+      expect(Object.keys(back).toSorted()).toEqual([...Object.keys(legacyTemplate), 'preventShortcut'].toSorted())
+    })
+
+    it('puts a node without order last in its section, as the old app', () => {
+      expect(template.grids.map((grid) => grid.fields.map((field) => field.id))).toEqual([
+        ['c2', 'c3', 'c4'],
+        ['c7', 'c8', 'c9'],
+        ['c11', 'c12'],
+        ['c19', 'c20', 'c31'],
+      ])
+    })
+
+    it('models the last node of a repeated id only, and sends the shadowed one back before it, unchanged', () => {
+      expect(fieldsById(template).get('c31')?.controlType).toBe('radio-list')
+      const sent = back.fields.filter((node) => node.id === 'c31')
+      expect(sent).toHaveLength(2)
+      expect(sent[0]).toEqual(repeated[0])
+      expect(sent[1]).toMatchObject({ controlType: 'radio-list', parentId: 'c18', order: 2 })
+      expect(effectiveNodes(back.fields).find((node) => node.id === 'c31')).toBe(sent[1])
+      expect(toFormTemplate(back)).toEqual(template)
+    })
   })
 })

@@ -18,6 +18,7 @@ import { ADMIN_ID, INTERVENANT_ID, SAISIE_ID, type SeedAccount, seedAccounts, se
 import { meetingTemplate, registrationTemplate, type SeedTemplate, seedFormTemplates } from './form-templates'
 import { legacyClients } from './legacy-clients'
 import { legacyDocuments } from './legacy-documents'
+import { legacyTemplateDocuments, legacyTemplates } from './legacy-templates'
 import { timedDocuments } from './timed-documents'
 
 // Fictitious data, reproducible: a fixed faker seed, dates relative to `now`. Written as the API sends it (string ids,
@@ -42,6 +43,8 @@ const DAY_MS = 86_400_000
 const LEGACY_CLIENT_INDEX = 70
 /** The active client file holding the documents dated with a time: past the 80 that links take, followed by none. */
 const TIMED_CLIENT_INDEX = 81
+/** The active client file holding the documents on the legacy templates: past the links, followed by none. */
+const LEGACY_TEMPLATE_CLIENT_INDEX = 83
 
 const iso = (date: Date) => date.toISOString()
 
@@ -383,12 +386,13 @@ export const seedEntities = (now = new Date()) => {
       author: authorOf(admin),
       draftAuthor: authorOf(intervenant),
     }),
+    ...legacyTemplateDocuments(activeClients[LEGACY_TEMPLATE_CLIENT_INDEX].id, authorOf(admin), now),
   )
   // Client files as the old app stored them (step 15), active, without documents, links nor subscriptions.
   clients.push(...legacyClients(now))
 
   return {
-    formTemplates: structuredClone(seedFormTemplates),
+    formTemplates: structuredClone([...seedFormTemplates, ...legacyTemplates]),
     clients,
     documents,
     files,

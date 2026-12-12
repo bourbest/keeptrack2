@@ -100,4 +100,12 @@ describe('valuesToDb', () => {
   it('does not add an absent date field', () => {
     expect(valuesToDb(fields, { name: 'a' })).toEqual({ name: 'a' })
   })
+
+  it('converts by the last node of a repeated id only, as the old app (step 15.4)', () => {
+    const repeated = [node('due', 'date'), node('due', 'input'), node('seen', 'input'), node('seen', 'date')]
+    expect(valuesToDb(repeated, { due: '2024-01-01', seen: '2024-01-02' })).toEqual({
+      due: '2024-01-01',
+      seen: new Date('2024-01-02'),
+    })
+  })
 })

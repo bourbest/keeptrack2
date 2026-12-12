@@ -63,4 +63,17 @@ describe('sanitizeRichTextValues', () => {
   it('leaves missing or non string values', () => {
     expect(sanitizeRichTextValues(fields, { notes: null })).toEqual({ notes: null })
   })
+
+  it('sanitizes by the last node of a repeated id only, as the old app (step 15.4)', () => {
+    const repeated = [
+      { id: 'a', controlType: 'rich-text', parentId: 'c1', order: 0 },
+      { id: 'a', controlType: 'input', parentId: 'c1', order: 1 },
+      { id: 'b', controlType: 'input', parentId: 'c1', order: 2 },
+      { id: 'b', controlType: 'rich-text', parentId: 'c1', order: 3 },
+    ]
+    expect(sanitizeRichTextValues(repeated, { a: '<p onclick="x()">a</p>', b: '<p onclick="x()">b</p>' })).toEqual({
+      a: '<p onclick="x()">a</p>',
+      b: '<p>b</p>',
+    })
+  })
 })

@@ -2,7 +2,8 @@ import { expect, test } from './fixtures'
 
 // Fictitious seed data (server/src/testing/seed/seed.ts, form-templates.ts): two shortcuts, in this order,
 // "Inscription" / "Registration" to "Inscription à une activité" and "Rencontre" / "Meeting" to "Suivi de rencontre".
-// 24 active templates, of which "Participant" refuses shortcuts; "Ancien questionnaire" is archived.
+// 25 active templates, of which "Participant" refuses shortcuts; "Ancien questionnaire" and a namesake of "Bilan de
+// participation" (legacy-templates.ts) are archived.
 const INCONNU = '000000000000000000000000'
 const MOT_DE_PASSE = 'ok'
 
@@ -114,7 +115,8 @@ test.describe('Nouveau raccourci', () => {
   }) => {
     await pageFormulaireRaccourci.ouvrirListeModeles()
 
-    await expect(pageFormulaireRaccourci.optionsModeles).toHaveCount(21)
+    await expect(pageFormulaireRaccourci.optionsModeles).toHaveCount(22)
+    await expect(pageFormulaireRaccourci.optionModele('Bilan de participation')).toHaveCount(1)
     await expect(pageFormulaireRaccourci.optionModele('Note évolutive')).toBeVisible()
     await expect(pageFormulaireRaccourci.optionModele('Participant')).toHaveCount(0)
     await expect(pageFormulaireRaccourci.optionModele('Suivi de rencontre')).toHaveCount(0)

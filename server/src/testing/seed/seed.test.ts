@@ -13,6 +13,16 @@ import {
   LEGACY_MISSING_FIELDS_ID,
   LEGACY_SERVER_ERRORS,
 } from './legacy-documents'
+import {
+  LEGACY_ARCHIVED_TEMPLATE_ID,
+  LEGACY_ORPHAN_DATE_NOTE_ID,
+  LEGACY_TEMPLATE_DOCUMENT_IDS,
+  LEGACY_TEMPLATE_ID,
+  LEGACY_TEMPLATE_NAME,
+  LEGACY_TEMPLATE_SERVER_ERRORS,
+  legacyTemplates,
+  REPEATED_NODE_ID,
+} from './legacy-templates'
 import { createSeed, loadSeed, seedEntities } from './seed'
 import { TIMED_AFTERNOON_ID, TIMED_DOCUMENT_IDS } from './timed-documents'
 
@@ -36,7 +46,8 @@ describe('seed', () => {
   it('stores values that their template accepts, so that a seeded entry can be saved as is', () => {
     const seed = seedEntities(NOW)
     const templates = new Map(seed.formTemplates.map((template) => [template.id, template]))
-    for (const document of seed.documents.filter(({ id }) => !LEGACY_DOCUMENT_IDS.includes(id))) {
+    const refused = new Set([...LEGACY_DOCUMENT_IDS, ...LEGACY_TEMPLATE_DOCUMENT_IDS])
+    for (const document of seed.documents.filter(({ id }) => !refused.has(id))) {
       expect(
         errorsOf(() => validateValues(templates.get(document.formId)!, document.values)),
         document.id,
@@ -110,8 +121,52 @@ describe('seed', () => {
     expect(afternoon.values.c6).toEqual(new Date('2024-06-14T04:00:00.000Z'))
   })
 
+  it('stores the legacy templates and their documents after every drawn one, on a file of their own', () => {
+    const seed = seedEntities(NOW)
+    expect(seed.formTemplates.slice(-legacyTemplates.length)).toEqual(legacyTemplates)
+    const templates = new Map(seed.formTemplates.map((template) => [template.id, template]))
+    const legacy = seed.documents.slice(-LEGACY_TEMPLATE_DOCUMENT_IDS.length)
+    expect(legacy.map(({ id }) => id)).toEqual(LEGACY_TEMPLATE_DOCUMENT_IDS)
+    for (const document of legacy) {
+      expect(
+        errorsOf(() => validateValues(templates.get(document.formId)!, document.values)),
+        document.id,
+      ).toEqual(LEGACY_TEMPLATE_SERVER_ERRORS[document.id])
+    }
+    const [clientId] = new Set(legacy.map((document) => document.clientId))
+    expect(seed.documents.filter((document) => document.clientId === clientId)).toEqual(legacy)
+    expect(seed.links.some((link) => [link.clientId1, link.clientId2].includes(clientId!))).toBe(false)
+    expect(seed.subscriptions.some((subscription) => subscription.clientId === clientId)).toBe(false)
+    expect(seed.blockedFiles.some((blocked) => blocked.clientId === clientId)).toBe(false)
+  })
+
+  it('stores the legacy template shapes: string header levels, a repeated id, no order, choice values, same names', async () => {
+    const seed = await createSeed(NOW)
+    const stored = (id: string) => seed.formTemplates.find(({ _id }) => _id.toHexString() === id)!
+    const legacy = stored(LEGACY_TEMPLATE_ID)
+    expect(legacy.fields.length).toBeGreaterThan(274)
+    expect(legacy.isSystem).toBe(false)
+    expect(legacy.createdOn).toBeInstanceOf(Date)
+    expect(legacy.fields.filter((node) => node.controlType === 'title').map((node) => node.headerLevel)).toEqual([
+      '2',
+      '3',
+      '4',
+      1,
+    ])
+    const repeated = legacy.fields.filter((node) => node.id === REPEATED_NODE_ID)
+    expect(repeated.map((node) => node.controlType)).toEqual(['checkbox', 'radio-list'])
+    expect(repeated[1]).not.toHaveProperty('order')
+    expect(legacy.fields.some((node) => (node.choices as { value?: string }[] | undefined)?.[0]?.value === '')).toBe(
+      true,
+    )
+    expect(stored(LEGACY_ARCHIVED_TEMPLATE_ID)).toMatchObject({ name: LEGACY_TEMPLATE_NAME, isArchived: true })
+    expect(legacy.name).toBe(LEGACY_TEMPLATE_NAME)
+    const note = seed.clientDocuments.find(({ _id }) => _id.toHexString() === LEGACY_ORPHAN_DATE_NOTE_ID)!
+    expect(note.values.c3).toBeInstanceOf(Date)
+  })
+
   it('stores templates that pass the template validation, quirks of the old data included', () => {
-    for (const template of seedFormTemplates) {
+    for (const template of [...seedFormTemplates, ...legacyTemplates]) {
       expect(
         errorsOf(() => validateTemplate(template)),
         template.id,

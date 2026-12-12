@@ -1,4 +1,4 @@
-import { getPath, setPath, type StoredNode } from '@keeptrack/shared/document-validation'
+import { effectiveNodes, getPath, setPath, type StoredNode } from '@keeptrack/shared/document-validation'
 import sanitize from 'sanitize-html'
 
 // Stored HTML (paragraph labels of a template; rich text values of a client file and of a document) is sanitized on
@@ -21,13 +21,13 @@ const VOID_TAG = /<(br|hr|col)((?: [^<>]*)?) \/>/g
 /** HTML without anything that can run or load: event attributes, `javascript:` links, scripts, styles, frames. */
 export const sanitizeHtml = (html: string) => sanitize(html, OPTIONS).replaceAll(VOID_TAG, '<$1$2>')
 
-/** A template's `rich-text` values (by node id, dotted ids as paths) sanitized; anything else as is. */
+/** A template's `rich-text` values (by node id, dotted ids as paths; a repeated id by its last node) sanitized. */
 export const sanitizeRichTextValues = <T extends Record<string, unknown>>(
   fields: readonly StoredNode[],
   values: T,
 ): T => {
   const sanitized = structuredClone(values)
-  for (const node of fields) {
+  for (const node of effectiveNodes(fields)) {
     const value = node.controlType === 'rich-text' ? getPath(values, node.id) : undefined
     if (typeof value === 'string') setPath(sanitized, node.id, sanitizeHtml(value))
   }

@@ -1,8 +1,9 @@
 import { expect, test } from './fixtures'
 
-// Fictitious seed templates (server/src/testing/seed/form-templates.ts): 24 active ones (the system "Participant" and
-// "Note évolutive", "Suivi de rencontre", "Inscription à une activité" and 20 small ones such as "Zoothérapie", "Suivi
-// téléphonique", "Visite à domicile"), and "Ancien questionnaire", archived. Maurice Aubert's file is in the seed too.
+// Fictitious seed templates (server/src/testing/seed/form-templates.ts, legacy-templates.ts): 25 active ones (the system
+// "Participant" and "Note évolutive", "Suivi de rencontre", "Inscription à une activité", "Bilan de participation" and 20
+// small ones such as "Zoothérapie", "Suivi téléphonique", "Visite à domicile"), and two archived: "Ancien questionnaire"
+// and a namesake of "Bilan de participation". Maurice Aubert's file is in the seed too.
 const MOT_DE_PASSE = 'ok'
 
 test.describe('Liste des modèles', () => {
@@ -12,7 +13,7 @@ test.describe('Liste des modèles', () => {
   })
 
   test('liste les modèles actifs par ordre de nom', async ({ pageModeles }) => {
-    await expect(pageModeles.liste.lignes).toHaveCount(24)
+    await expect(pageModeles.liste.lignes).toHaveCount(25)
     await expect(pageModeles.liste.lignes.first()).toContainText('Accompagnement au logement')
     await expect(pageModeles.liste.lignes.last()).toContainText('Zoothérapie')
     await expect(pageModeles.ligne('Ancien questionnaire')).toHaveCount(0)
@@ -35,8 +36,9 @@ test.describe('Liste des modèles', () => {
   test('affiche les modèles archivés', async ({ pageModeles }) => {
     await pageModeles.liste.afficherArchives()
 
-    await expect(pageModeles.liste.lignes).toHaveCount(1)
+    await expect(pageModeles.liste.lignes).toHaveCount(2)
     await expect(pageModeles.ligne('Ancien questionnaire')).toBeVisible()
+    await expect(pageModeles.ligne('Bilan de participation')).toBeVisible()
   })
 
   test('marque les modèles système, qui ne se cochent pas', async ({ pageModeles }) => {
@@ -54,7 +56,7 @@ test.describe('Liste des modèles', () => {
     await dialogueConfirmation.confirmer('Archiver')
 
     await expect(notification.message).toHaveText('2 modèles archivés')
-    await expect(pageModeles.liste.lignes).toHaveCount(22)
+    await expect(pageModeles.liste.lignes).toHaveCount(23)
     await expect(pageModeles.selection).toBeHidden()
     await pageModeles.liste.afficherArchives()
     await expect(pageModeles.ligne('Zoothérapie')).toBeVisible()
@@ -66,7 +68,7 @@ test.describe('Liste des modèles', () => {
     await pageModeles.archiver()
     await dialogueConfirmation.annuler()
 
-    await expect(pageModeles.liste.lignes).toHaveCount(24)
+    await expect(pageModeles.liste.lignes).toHaveCount(25)
     await expect(pageModeles.caseModele('Zoothérapie')).toBeChecked()
   })
 
@@ -77,7 +79,8 @@ test.describe('Liste des modèles', () => {
     await pageModeles.restaurer()
 
     await expect(notification.message).toHaveText('1 modèle récupéré')
-    await expect(pageModeles.etatVide).toHaveText('Aucun modèle archivé.')
+    await expect(pageModeles.ligne('Ancien questionnaire')).toHaveCount(0)
+    await expect(pageModeles.liste.lignes).toHaveCount(1)
     await pageModeles.liste.afficherActifs()
     await expect(pageModeles.ligne('Ancien questionnaire')).toBeVisible()
   })

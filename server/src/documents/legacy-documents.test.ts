@@ -58,7 +58,8 @@ describe('legacy documents', () => {
     }
   })
 
-  it('saves one as the form sends it: the choice read, unknown keys and titles kept as sent', async () => {
+  it('saves one as the form sends it: the choice read, titles as sent, removed fields as stored (15.4)', async () => {
+    const before = (await stored(LEGACY_RESAVABLE_ID))!.values
     const document = (await get(LEGACY_RESAVABLE_ID)).json<{ values: Record<string, unknown> }>()
     const values = { ...document.values, c5: '1', c22: String(document.values.c22).slice(0, 10) }
     const response = await admin({
@@ -67,7 +68,8 @@ describe('legacy documents', () => {
       payload: { ...document, values },
     })
     expect(response.statusCode).toBe(200)
-    expect((await stored(LEGACY_RESAVABLE_ID))!.values).toEqual({ ...values, c2: '', c3: '' })
+    expect(before.c22).toBeInstanceOf(Date)
+    expect((await stored(LEGACY_RESAVABLE_ID))!.values).toEqual({ ...values, c2: '', c3: '', c22: before.c22 })
   })
 
   it('reports them', async () => {

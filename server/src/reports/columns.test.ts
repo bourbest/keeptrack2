@@ -129,6 +129,25 @@ describe('report columns', () => {
     expect(kindOf(['a', 'a'])).toBeNull()
   })
 
+  it('reports a repeated id once, by its last node (step 15.4), the archived choices of that node only', () => {
+    const archived = [
+      { id: '1', labels: labels('Un', 'One') },
+      { id: '2', labels: labels('Deux', 'Two'), isArchived: true },
+    ]
+    const repeated = [
+      node('dup', 'checkbox', { labels: labels('Case', 'Box') }),
+      node('dup', 'radio-list', { labels: labels('Choix', 'Choice'), choices: archived }),
+      node('list', 'checkbox-list', { labels: labels('Liste', 'List'), choices: archived }),
+      node('list', 'input', { labels: labels('Texte', 'Text') }),
+    ]
+    const columns = documentColumns(repeated, (row: Row) => row, { lang: 'fr' })
+    expect(columns.map((column) => column.header)).toEqual(['Id document', 'Choix', 'Texte'])
+    expect(columns[1].value({ _id: new ObjectId(), values: { dup: '2' } })).toBe('Deux')
+    expect(nodesWithArchivedChoices(repeated)).toEqual([])
+    const client = clientColumns(repeated, (row: { _id: ObjectId; [field: string]: unknown }) => row, { lang: 'fr' })
+    expect(client.map((column) => column.header)).toEqual(['Id participant', 'Choix', 'Texte'])
+  })
+
   describe('odd production data', () => {
     const oddFields = [
       node('onlyEn', 'input', { labels: { en: 'Only en' } }),

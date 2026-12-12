@@ -1,4 +1,4 @@
-import { getPath, setPath, type StoredNode } from '@keeptrack/shared/document-validation'
+import { effectiveNodes, getPath, setPath, type StoredNode } from '@keeptrack/shared/document-validation'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 import { badRequest } from '../errors'
@@ -92,10 +92,13 @@ export const toWire = <T>(value: T): Wire<T> => {
   return value as Wire<T>
 }
 
-/** A template's `date` fields in `values` (by node id, dotted ids as paths): ISO string → `Date`, empty → null. */
+/**
+ * A template's `date` fields in `values` (by node id, dotted ids as paths; a repeated id by its last node):
+ * ISO string → `Date`, empty → null.
+ */
 export const valuesToDb = <T extends Record<string, unknown>>(fields: readonly StoredNode[], values: T): T => {
   const converted = structuredClone(values)
-  for (const node of fields) {
+  for (const node of effectiveNodes(fields)) {
     if (node.controlType !== 'date') continue
     const value = getPath(values, node.id)
     if (value !== undefined) setPath(converted, node.id, value === null || value === '' ? null : toDate(value))

@@ -1,8 +1,9 @@
 import { expect, test } from './fixtures'
 import { lireTableur } from './telechargements'
 
-// Fictitious seed data (server/src/testing/seed/seed.ts, form-templates.ts): 24 active templates, of which
-// "Participant" (the client file, never offered); "Ancien questionnaire" is archived. "Inscription à une activité" has
+// Fictitious seed data (server/src/testing/seed/seed.ts, form-templates.ts, legacy-templates.ts): 25 active templates,
+// of which "Participant" (the client file, never offered); "Ancien questionnaire" and a namesake of "Bilan de
+// participation" are archived. "Inscription à une activité" has
 // 13 documents, all within the last 400 days: 12 completed quick entries and 1 draft. Seed dates are relative to today:
 // the periods used here either hold every document or lie entirely in the future. Reports are Excel files. Accounts:
 // intervenant (Camille Tremblay) may not make reports.
@@ -28,7 +29,7 @@ test.describe('Rapports', () => {
   test('propose les modèles actifs par ordre alphabétique, sans le dossier client', async ({ pageRapports }) => {
     await pageRapports.ouvrirListeModeles()
 
-    await expect(pageRapports.optionsModeles).toHaveCount(23)
+    await expect(pageRapports.optionsModeles).toHaveCount(24)
     await expect(pageRapports.optionModele('Participant')).toHaveCount(0)
     await expect(pageRapports.optionModele('Ancien questionnaire')).toHaveCount(0)
     const noms = await pageRapports.optionsModeles.allTextContents()

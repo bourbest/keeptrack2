@@ -87,8 +87,9 @@ export interface FormTemplateDoc {
   /** Stored as sent: no conversion (a `columnCount: '2'` stays a string). */
   fields: StoredNode[]
   /**
-   * Initdb's system templates: absent on the client form, ISO strings on the evolution note (which also has a stray
-   * `id` field, its own id as a string).
+   * Dates. Absent on the client form created by initdb. The evolution note as initdb creates it (the old data file)
+   * has ISO strings and a stray `id` field (its own id as a string); production's, saved since by the old editor (a
+   * `replaceOne`), has Dates and no `id`.
    */
   createdOn?: Date | string
   modifiedOn?: Date | string

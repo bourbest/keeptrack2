@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { type StoredNode, validateTemplate, ValidationError, validateValues } from './document-validation'
+import {
+  effectiveNodes,
+  type StoredNode,
+  validateTemplate,
+  ValidationError,
+  validateValues,
+} from './document-validation'
 
 // A template as the old server stores it, quirks included: `maxLength: '5'` and `columnCount: '1'` as strings.
 
@@ -384,6 +390,39 @@ describe('validation of document values', () => {
 
   it('accepts an archived choice already stored', () => {
     expect(errorsOf(() => validateValues(template, { ...validValues, c5: '3' }))).toBeUndefined()
+  })
+
+  describe('a node id repeated (doc/plan/step-15.md, 15.4)', () => {
+    // As production: a checkbox, then a required radio list without `order` under the same id.
+    const checkbox = node('c40', 'checkbox')
+    const { order: _order, ...radio } = node('c40', 'radio-list', {
+      required: true,
+      choices: [choice('1', 'A'), choice('2', 'B')],
+    })
+    const repeated = { ...template, fields: [...template.fields, checkbox, radio] }
+    const stored = validateValues(template, validValues)
+
+    it('keeps the last node of each id, as the old app (keyBy, lodash set)', () => {
+      const date = node('c41', 'date')
+      const input = node('c41', 'input')
+      expect(effectiveNodes([checkbox, input, radio, date])).toEqual([radio, date])
+      expect(effectiveNodes([date, input])).toEqual([input])
+      expect(effectiveNodes([])).toEqual([])
+    })
+
+    it('validates the value against the last node only', () => {
+      expect(validateValues(repeated, { ...validValues, c40: '2' })).toEqual({ ...stored, c40: '2' })
+      expect(errorsOf(() => validateValues(repeated, { ...validValues, c40: true }))).toEqual({ c40: 'isOfTypeString' })
+      expect(errorsOf(() => validateValues(repeated, validValues))).toEqual({ c40: 'required' })
+    })
+
+    it('converts a date by the last node only', () => {
+      const shadowedDate = { ...template, fields: [...template.fields, node('c40', 'date'), node('c40', 'input')] }
+      expect(validateValues(shadowedDate, { ...validValues, c40: '2025-06-01' })).toEqual({
+        ...stored,
+        c40: '2025-06-01',
+      })
+    })
   })
 
   it.each(templateCases)('template: %s', (_name, tweak, errors) => {
