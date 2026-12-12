@@ -13,7 +13,7 @@ test.describe('Dossier client', () => {
 
     await expect(pageApplication.titre).toHaveText('Berthe Perez')
     await expect(page).toHaveURL(`/clients/${BERTHE}/notes`)
-    await expect(pageDossierClient.onglet("Notes d'évolution")).toHaveAttribute('aria-selected', 'true')
+    await expect(pageDossierClient.onglet('Notes')).toHaveAttribute('aria-selected', 'true')
   })
 
   test('suit un dossier, qui rejoint le tableau de bord', async ({ pageDossierClient, pageTableauDeBord }) => {

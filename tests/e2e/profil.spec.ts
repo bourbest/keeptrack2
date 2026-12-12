@@ -7,7 +7,7 @@ const NOUVEAU = 'nouveau-secret'
 test.describe('Changement du mot de passe', () => {
   test.beforeEach(async ({ page, pageApplication }) => {
     await page.goto('/clients')
-    await expect(pageApplication.titre).toHaveText('Clients')
+    await expect(pageApplication.titre).toHaveText('Participants')
     await pageApplication.menuProfil.allerAuChangementDeMotDePasse()
     await expect(pageApplication.titre).toHaveText('Modifier mon mot de passe')
   })
@@ -22,7 +22,7 @@ test.describe('Changement du mot de passe', () => {
 
     await expect(notification.message).toHaveText('Modifications enregistrées')
     await expect(page).toHaveURL('/clients')
-    await expect(pageApplication.titre).toHaveText('Clients')
+    await expect(pageApplication.titre).toHaveText('Participants')
   })
 
   test('remplace le mot de passe pour la connexion suivante', async ({
@@ -32,7 +32,7 @@ test.describe('Changement du mot de passe', () => {
     pageConnexion,
   }) => {
     await pageMotDePasse.changerMotDePasse(MOT_DE_PASSE, NOUVEAU)
-    await expect(pageApplication.titre).toHaveText('Clients')
+    await expect(pageApplication.titre).toHaveText('Participants')
     await pageApplication.menuProfil.seDeconnecter()
 
     await pageConnexion.seConnecter('admin', NOUVEAU)
@@ -47,7 +47,7 @@ test.describe('Changement du mot de passe', () => {
     pageConnexion,
   }) => {
     await pageMotDePasse.changerMotDePasse(MOT_DE_PASSE, NOUVEAU)
-    await expect(pageApplication.titre).toHaveText('Clients')
+    await expect(pageApplication.titre).toHaveText('Participants')
     await pageApplication.menuProfil.seDeconnecter()
 
     await pageConnexion.seConnecter('admin', MOT_DE_PASSE)
@@ -59,7 +59,7 @@ test.describe('Changement du mot de passe', () => {
     await pageMotDePasse.annuler()
 
     await expect(page).toHaveURL('/clients')
-    await expect(pageApplication.titre).toHaveText('Clients')
+    await expect(pageApplication.titre).toHaveText('Participants')
   })
 
   test('exige les trois champs', async ({ page, pageMotDePasse }) => {

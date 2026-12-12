@@ -55,14 +55,12 @@ test.describe('Notes d’évolution du dossier', () => {
 test.describe('Notifications du dossier', () => {
   test('marque une note comme lue depuis son badge', async ({ pageDossierClient }) => {
     await pageDossierClient.ouvrir(BERTHE)
-    await expect(pageDossierClient.onglet("Notes d'évolution")).toHaveAccessibleName(
-      "Notes d'évolution 1 notification non lue",
-    )
+    await expect(pageDossierClient.onglet('Notes')).toHaveAccessibleName('Notes 1 notification non lue')
 
     await pageDossierClient.notes.marquerCommeLue('Camille Tremblay', 'Modifiée')
 
     await expect(pageDossierClient.notes.badge('Camille Tremblay', 'Modifiée')).toBeHidden()
-    await expect(pageDossierClient.onglet("Notes d'évolution")).toHaveAccessibleName("Notes d'évolution")
+    await expect(pageDossierClient.onglet('Notes')).toHaveAccessibleName('Notes')
   })
 })
 
@@ -111,7 +109,7 @@ test.describe('Fichiers du dossier', () => {
     await pageDossierClient.fichiers.ajouterFichiers([
       { name: 'compte-rendu-test.txt', mimeType: 'text/plain', buffer: Buffer.from('Contenu fictif') },
     ])
-    await expect(dialogueFormulaire.champ('Nom')).toHaveValue('compte-rendu-test.txt')
+    await expect(dialogueFormulaire.champ('Titre du document')).toHaveValue('compte-rendu-test.txt')
 
     await dialogueFormulaire.soumettre('Envoyer')
 
@@ -123,7 +121,7 @@ test.describe('Fichiers du dossier', () => {
   test('renomme un fichier', async ({ pageDossierClient, dialogueFormulaire, notification }) => {
     await pageDossierClient.fichiers.modifierFichier('hi.docx')
 
-    await dialogueFormulaire.champ('Nom').fill('bilan.docx')
+    await dialogueFormulaire.champ('Titre du document').fill('bilan.docx')
     await dialogueFormulaire.soumettre()
 
     await expect(notification.message).toHaveText('Fichiers enregistrés')
@@ -134,10 +132,10 @@ test.describe('Fichiers du dossier', () => {
   test('exige le nom d’un fichier', async ({ pageDossierClient, dialogueFormulaire }) => {
     await pageDossierClient.fichiers.modifierFichier('hi.docx')
 
-    await dialogueFormulaire.champ('Nom').fill('')
+    await dialogueFormulaire.champ('Titre du document').fill('')
     await dialogueFormulaire.soumettre()
 
-    await expect(dialogueFormulaire.champ('Nom')).toHaveAccessibleDescription('Ce champ est requis')
+    await expect(dialogueFormulaire.champ('Titre du document')).toHaveAccessibleDescription('Ce champ est requis')
     await expect(dialogueFormulaire.dialogue).toBeVisible()
   })
 

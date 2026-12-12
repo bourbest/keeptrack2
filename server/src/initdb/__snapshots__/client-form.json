@@ -341,8 +341,8 @@
     },
     {
       "labels": {
-        "fr": "Type de client",
-        "en": "Client type"
+        "fr": "Type de participant",
+        "en": "Participant type"
       },
       "required": true,
       "choices": [

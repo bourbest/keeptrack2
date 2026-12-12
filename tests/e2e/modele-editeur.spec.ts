@@ -14,7 +14,7 @@ const INCONNU = '000000000000000000000000'
 test.describe('Nouveau modèle', () => {
   test.beforeEach(async ({ pageEditeurModele }) => {
     await pageEditeurModele.ouvrirCreation()
-    await expect(pageEditeurModele.nom).toHaveValue('Nouveau formulaire')
+    await expect(pageEditeurModele.nom).toHaveValue('Nouveau modèle de formulaire')
   })
 
   test('crée le modèle et l’ajoute à la liste', async ({
@@ -32,7 +32,7 @@ test.describe('Nouveau modèle', () => {
     await pageEditeurModele.enregistrer()
 
     await expect(notification.message).toHaveText('Modèle enregistré')
-    await expect(pageApplication.titre).toHaveText('Modèles')
+    await expect(pageApplication.titre).toHaveText('Modèles de formulaire')
     await expect(page).toHaveURL('/form-templates')
     await pageModeles.ouvrirModele('Modèle fictif')
     await expect(pageEditeurModele.champ('Texte court', 'Nom du parent')).toBeVisible()
@@ -199,7 +199,7 @@ test.describe('Modèle existant', () => {
 
     await pageEditeurModele.enregistrer()
     await expect(notification.message).toHaveText('Modèle enregistré')
-    await expect(pageApplication.titre).toHaveText('Modèles')
+    await expect(pageApplication.titre).toHaveText('Modèles de formulaire')
     await pageApplication.navigation.allerA('Rencontre')
 
     await expect(pageApplication.titre).toHaveText('Suivi de rencontre')
@@ -209,14 +209,14 @@ test.describe('Modèle existant', () => {
 
   test('enregistre les propriétés du modèle', async ({ pageEditeurModele, pageModeles, pageApplication }) => {
     await pageEditeurModele.allerAOnglet('Propriétés')
-    await pageEditeurModele.choisirPropriete('Lien avec un dossier client', 'Aucun')
+    await pageEditeurModele.choisirPropriete('Lien avec un dossier participant', 'Aucun')
 
     await pageEditeurModele.enregistrer()
-    await expect(pageApplication.titre).toHaveText('Modèles')
+    await expect(pageApplication.titre).toHaveText('Modèles de formulaire')
     await pageModeles.ouvrirModele('Suivi de rencontre')
     await pageEditeurModele.allerAOnglet('Propriétés')
 
-    await expect(pageEditeurModele.boutonRadio('Lien avec un dossier client', 'Aucun')).toBeChecked()
+    await expect(pageEditeurModele.boutonRadio('Lien avec un dossier participant', 'Aucun')).toBeChecked()
   })
 
   test('abandonne les modifications après confirmation', async ({
@@ -231,7 +231,7 @@ test.describe('Modèle existant', () => {
     await expect(dialogueConfirmation.dialogue).toContainText('Abandonner les modifications ?')
     await dialogueConfirmation.confirmer('Abandonner')
 
-    await expect(pageApplication.titre).toHaveText('Modèles')
+    await expect(pageApplication.titre).toHaveText('Modèles de formulaire')
     await expect(pageModeles.ligne('Suivi de rencontre')).toBeVisible()
     await expect(pageModeles.ligne('Nom fictif')).toHaveCount(0)
   })
@@ -280,8 +280,8 @@ test.describe('Modèle système', () => {
     await pageEditeurModele.allerAOnglet('Propriétés')
 
     await expect(pageEditeurModele.avisModeleSysteme).toBeVisible()
-    await expect(pageEditeurModele.boutonRadio('Lien avec un dossier client', 'Aucun')).toBeDisabled()
-    await expect(pageEditeurModele.caseAttribut('Brouillons permis')).toBeDisabled()
+    await expect(pageEditeurModele.boutonRadio('Lien avec un dossier participant', 'Aucun')).toBeDisabled()
+    await expect(pageEditeurModele.caseAttribut('Peut être marqué « À compléter »')).toBeDisabled()
     await expect(pageEditeurModele.boutonRadio('Date du document', 'Date saisie')).toBeDisabled()
   })
 

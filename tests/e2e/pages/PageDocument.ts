@@ -34,7 +34,7 @@ export class PageDocument {
     this.lienRetour = this.principal.getByRole('link', { name: 'Retour' })
     this.avisLectureSeule = this.principal.getByRole('alert').filter({ hasText: 'Vous ne pouvez pas modifier' })
     this.auteur = this.principal.getByText(/^Le .+, par /)
-    this.client = this.principal.getByRole('combobox', { name: 'Client', exact: true })
+    this.client = this.principal.getByRole('combobox', { name: 'Participant', exact: true })
   }
 
   /** See `PageChampsModele`. */

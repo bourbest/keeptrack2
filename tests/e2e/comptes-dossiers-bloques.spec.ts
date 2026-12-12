@@ -118,7 +118,7 @@ test.describe('Dossiers bloqués d’un compte', () => {
     await pageApplication.menuProfil.seDeconnecter()
     await pageConnexion.seConnecter('intervenant', MOT_DE_PASSE)
     await expect(pageApplication.titre).toHaveText('Tableau de bord')
-    await pageApplication.navigation.allerA('Clients')
+    await pageApplication.navigation.allerA('Participants')
     await pageClients.liste.rechercher('Berthe P')
 
     await expect(pageClients.etatVide).toHaveText('Aucun dossier ne commence par « Berthe P ».')

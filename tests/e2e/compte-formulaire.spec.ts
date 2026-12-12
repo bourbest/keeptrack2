@@ -40,7 +40,7 @@ test.describe('Création d’un compte', () => {
     pageConnexion,
   }) => {
     await pageFormulaireCompte.remplir(NOUVEAU_COMPTE)
-    await pageFormulaireCompte.cocherDroit('Dossiers clients')
+    await pageFormulaireCompte.cocherDroit('Dossiers participants')
     await pageFormulaireCompte.enregistrer()
     await expect(pageComptes.ligne('Compte Test')).toBeVisible()
 
@@ -49,7 +49,7 @@ test.describe('Création d’un compte', () => {
     await expect(pageApplication.titre).toHaveText('Tableau de bord')
     await pageApplication.navigation.ouvrir()
 
-    await expect(pageApplication.navigation.lien('Clients')).toBeVisible()
+    await expect(pageApplication.navigation.lien('Participants')).toBeVisible()
     await expect(pageApplication.navigation.lien('Comptes')).toBeHidden()
   })
 
@@ -107,7 +107,7 @@ test.describe('Modification d’un compte', () => {
     await expect(pageFormulaireCompte.codeUtilisateur).not.toBeEditable()
     await expect(pageFormulaireCompte.role).toHaveText('Bénévole')
     await expect(pageFormulaireCompte.prenom).toHaveValue('Alex')
-    await expect(pageFormulaireCompte.droit('Dossiers clients')).not.toBeChecked()
+    await expect(pageFormulaireCompte.droit('Dossiers participants')).not.toBeChecked()
   })
 
   test('enregistre les modifications et revient à la liste', async ({

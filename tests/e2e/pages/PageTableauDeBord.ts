@@ -10,7 +10,7 @@ export class PageTableauDeBord {
   readonly aucunDocumentACompleter
 
   constructor(private readonly page: Page) {
-    this.dossiersSuivis = page.getByRole('region', { name: 'Mes dossiers suivis' })
+    this.dossiersSuivis = page.getByRole('region', { name: 'Mes participants suivis' })
     this.listeDossiersSuivis = new PageListe(this.dossiersSuivis)
     this.documentsACompleter = page.getByRole('region', { name: 'Documents à compléter' })
     this.listeDocumentsACompleter = new PageListe(this.documentsACompleter)

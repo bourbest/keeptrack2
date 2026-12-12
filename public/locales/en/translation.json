@@ -2,11 +2,11 @@
   "menus": {
     "appTitle": "KeepTrack",
     "dashboard": "Dashboard",
-    "clients": "Clients",
+    "clients": "Participants",
     "reports": "Reports",
     "quickEntry": "Quick entry",
     "administration": "Administration",
-    "formTemplates": "Templates",
+    "formTemplates": "Form templates",
     "formShortcuts": "Shortcuts",
     "accounts": "Accounts",
     "purge": "Purge",
@@ -99,10 +99,10 @@
     "deleted_other": "{{count}} files deleted",
     "firstName": "First name",
     "lastName": "Last name",
-    "type": "Type",
+    "type": "Participant type",
     "list": {
-      "create": "New client file",
-      "export": "Export active clients",
+      "create": "New participant file",
+      "export": "Export active participants",
       "search": "Search by first and last name",
       "view": "Files shown",
       "selectAll": "Select all on this page",
@@ -120,12 +120,12 @@
       "deleteTitle_other": "Permanently delete these {{count}} files?",
       "deleteMessage_one": "The file is erased with its documents, files, notifications, links to other files, blocks and subscriptions. This cannot be undone.",
       "deleteMessage_other": "The files are erased with their documents, files, notifications, links to other files, blocks and subscriptions. This cannot be undone.",
-      "noClient": "No client file yet.",
+      "noClient": "No participant file yet.",
       "noArchived": "No archived file.",
       "noResult": "No file starts with “{{search}}”."
     },
     "edit": {
-      "createTitle": "New client file",
+      "createTitle": "New participant file",
       "title": "Edit {{name}}"
     },
     "view": {
@@ -141,7 +141,7 @@
       "publipostageSince": "{{answer}} (since {{date}})"
     },
     "tabs": {
-      "notes": "Progress notes",
+      "notes": "Notes",
       "documents": "Documents",
       "files": "Files"
     },
@@ -159,7 +159,7 @@
     "documents": {
       "create": "New document",
       "createTitle": "New document",
-      "template": "Template",
+      "template": "Form template",
       "noTemplate": "No template",
       "empty": "No documents.",
       "date": "Date",
@@ -177,7 +177,7 @@
       "dropHint": "Drop files here, or",
       "empty": "No files.",
       "date": "Date",
-      "name": "Name",
+      "name": "Document title",
       "addedBy": "Added by",
       "download": "Download",
       "selectAll": "Select all files",
@@ -220,9 +220,9 @@
     "deleted_other": "{{count}} documents deleted",
     "date": "Document date",
     "status": "Status",
-    "readOnly": "You cannot change this document: a completed progress note can only be changed by its author, any other document by its author or by an account that manages client files.",
+    "readOnly": "You cannot change this document: a completed progress note can only be changed by its author, any other document by its author or by an account that manages participant files.",
     "writtenBy": "On {{date}}, by {{author}}",
-    "client": "Client",
+    "client": "Participant",
     "noAddress": "No address"
   },
   "files": {
@@ -241,11 +241,11 @@
     "unfollow": "Unfollow"
   },
   "dashboard": {
-    "followedClients": "Files I follow",
-    "noFollowedClient": "You do not follow any file. A file's Follow button adds it here.",
+    "followedClients": "Participants I follow",
+    "noFollowedClient": "You do not follow any participant. A file's Follow button adds it here.",
     "lastName": "Last name",
     "firstName": "First name",
-    "clientType": "File type",
+    "clientType": "Participant type",
     "notifications": "Notifications",
     "categories": {
       "newNotes_one": "{{count}} new progress note",
@@ -263,7 +263,7 @@
     },
     "incompleteDocuments": "Documents to complete",
     "noIncompleteDocument": "No document to complete",
-    "template": "Form",
+    "template": "Form template",
     "client": "Participant",
     "createdOn": "Created on",
     "documentDate": "Document date"
@@ -317,8 +317,8 @@
       "noResult": "No template starts with “{{search}}”."
     },
     "editor": {
-      "newName": "New form",
-      "name": "Template name",
+      "newName": "New form template",
+      "name": "Form template name",
       "saved": "Template saved",
       "tabHasErrors": "Has errors",
       "tabs": {
@@ -382,10 +382,10 @@
       "hideArchived": "Hide archived"
     },
     "properties": {
-      "systemLocked": "System template: the client link, drafts and document date cannot be changed.",
-      "clientLink": "Link to a client file",
-      "usesDraft": "Drafts allowed",
-      "usesDraftHelp": "A document can be saved incomplete before being completed.",
+      "systemLocked": "System template: the participant file link, the “To complete” option and the document date cannot be changed.",
+      "clientLink": "Link to a participant file",
+      "usesDraft": "Can be marked “To complete”",
+      "usesDraftHelp": "A document can be saved as to complete before being completed.",
       "documentDate": "Document date",
       "documentDateLabels": "Label of the document date"
     },
@@ -403,7 +403,7 @@
     "createTitle": "New shortcut",
     "editTitle": "Edit shortcut",
     "empty": "No shortcut.",
-    "template": "Template",
+    "template": "Form template",
     "labelFr": "French label",
     "labelEn": "English label",
     "selectAll": "Select all shortcuts",
@@ -465,12 +465,12 @@
   "permissions": {
     "clientFiles": {
       "access": {
-        "label": "Client files",
+        "label": "Participant files",
         "description": "See the list of files, create, edit, archive and delete them, manage their files and links; purge the files older than 7 years."
       },
       "readContent": {
         "label": "Notes and documents",
-        "description": "Read the notes and documents of client files, follow files, print and export the client list."
+        "description": "Read the notes and documents of participant files, follow files, print and export the participant list."
       }
     },
     "formTemplates": {
@@ -514,7 +514,7 @@
     "empty": "No file blocked for this account."
   },
   "purge": {
-    "intro": "Client files, active or archived, whose last change (file, documents or uploaded files) is more than 7 years old. The deletion is permanent: it also erases their documents, uploaded files, notifications, links to other files, blocks and subscriptions.",
+    "intro": "Participant files, active or archived, whose last change (file, documents or uploaded files) is more than 7 years old. The deletion is permanent: it also erases their documents, uploaded files, notifications, links to other files, blocks and subscriptions.",
     "count_one": "{{count}} file older than 7 years to delete",
     "count_other": "{{count}} files older than 7 years to delete",
     "empty": "No file older than 7 years to delete.",
@@ -575,7 +575,7 @@
       "OTHER": "Other"
     },
     "documentStatus": {
-      "draft": "Draft",
+      "draft": "To complete",
       "complete": "Complete"
     },
     "controlType": {
@@ -617,11 +617,11 @@
   "reports": {
     "title": "Reports",
     "intro": "An Excel file of the template's documents dated in the period, both days included: one row per document, one column per field.",
-    "template": "Template",
+    "template": "Form template",
     "fromDate": "From",
     "toDate": "To",
-    "excludeDrafts": "Exclude drafts",
-    "excludeDraftsHelp": "Otherwise, draft documents are counted with the completed ones.",
+    "excludeDrafts": "Exclude documents to complete",
+    "excludeDraftsHelp": "Otherwise, documents to complete are counted with the completed ones.",
     "generate": "Generate",
     "errors": {
       "toBeforeFrom": "Must be on or after the start date",

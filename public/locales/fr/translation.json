@@ -2,11 +2,11 @@
   "menus": {
     "appTitle": "KeepTrack",
     "dashboard": "Tableau de bord",
-    "clients": "Clients",
+    "clients": "Participants",
     "reports": "Rapports",
     "quickEntry": "Saisie rapide",
     "administration": "Administration",
-    "formTemplates": "Modèles",
+    "formTemplates": "Modèles de formulaire",
     "formShortcuts": "Raccourcis",
     "accounts": "Comptes",
     "purge": "Purge",
@@ -93,16 +93,16 @@
   "clients": {
     "archived_one": "{{count}} dossier archivé",
     "archived_other": "{{count}} dossiers archivés",
-    "restored_one": "{{count}} dossier restauré",
-    "restored_other": "{{count}} dossiers restaurés",
+    "restored_one": "{{count}} dossier récupéré",
+    "restored_other": "{{count}} dossiers récupérés",
     "deleted_one": "{{count}} dossier supprimé",
     "deleted_other": "{{count}} dossiers supprimés",
     "firstName": "Prénom",
     "lastName": "Nom",
-    "type": "Type",
+    "type": "Type de participant",
     "list": {
       "create": "Créer un dossier",
-      "export": "Exporter les clients actifs",
+      "export": "Exporter les participants actifs",
       "search": "Rechercher par prénom nom",
       "view": "Dossiers affichés",
       "selectAll": "Tout sélectionner sur la page",
@@ -110,22 +110,22 @@
       "selected_one": "{{count}} dossier sélectionné",
       "selected_other": "{{count}} dossiers sélectionnés",
       "archive": "Archiver",
-      "restore": "Restaurer",
+      "restore": "Récupérer",
       "delete": "Supprimer définitivement",
       "archiveTitle_one": "Archiver ce dossier ?",
       "archiveTitle_other": "Archiver ces {{count}} dossiers ?",
-      "archiveMessage_one": "Le dossier passe dans les dossiers archivés et n’est plus suivi par personne. Il peut être restauré.",
-      "archiveMessage_other": "Les dossiers passent dans les dossiers archivés et ne sont plus suivis par personne. Ils peuvent être restaurés.",
+      "archiveMessage_one": "Le dossier passe dans les dossiers archivés et n’est plus suivi par personne. Il peut être récupéré.",
+      "archiveMessage_other": "Les dossiers passent dans les dossiers archivés et ne sont plus suivis par personne. Ils peuvent être récupérés.",
       "deleteTitle_one": "Supprimer définitivement ce dossier ?",
       "deleteTitle_other": "Supprimer définitivement ces {{count}} dossiers ?",
       "deleteMessage_one": "Le dossier est effacé avec ses documents, ses fichiers, ses notifications, ses liens avec d’autres dossiers, ses blocages et ses abonnements. Cette action est irréversible.",
       "deleteMessage_other": "Les dossiers sont effacés avec leurs documents, leurs fichiers, leurs notifications, leurs liens avec d’autres dossiers, leurs blocages et leurs abonnements. Cette action est irréversible.",
-      "noClient": "Aucun dossier client pour l’instant.",
+      "noClient": "Aucun dossier participant pour l’instant.",
       "noArchived": "Aucun dossier archivé.",
       "noResult": "Aucun dossier ne commence par « {{search}} »."
     },
     "edit": {
-      "createTitle": "Nouveau dossier client",
+      "createTitle": "Nouveau dossier participant",
       "title": "Modifier {{name}}"
     },
     "view": {
@@ -141,13 +141,13 @@
       "publipostageSince": "{{answer}} (depuis le {{date}})"
     },
     "tabs": {
-      "notes": "Notes d'évolution",
+      "notes": "Notes",
       "documents": "Documents",
       "files": "Fichiers"
     },
     "notes": {
       "create": "Nouvelle note",
-      "empty": "Aucune note d'évolution.",
+      "empty": "Aucune note évolutive.",
       "minutes": "{{minutes}} minutes",
       "showMore": "Afficher plus",
       "showLess": "Afficher moins",
@@ -159,7 +159,7 @@
     "documents": {
       "create": "Nouveau document",
       "createTitle": "Nouveau document",
-      "template": "Modèle",
+      "template": "Modèle de formulaire",
       "noTemplate": "Aucun modèle",
       "empty": "Aucun document.",
       "date": "Date",
@@ -177,7 +177,7 @@
       "dropHint": "Déposez des fichiers ici, ou",
       "empty": "Aucun fichier.",
       "date": "Date",
-      "name": "Nom",
+      "name": "Titre du document",
       "addedBy": "Ajouté par",
       "download": "Télécharger",
       "selectAll": "Sélectionner tous les fichiers",
@@ -220,9 +220,9 @@
     "deleted_other": "{{count}} documents supprimés",
     "date": "Date du document",
     "status": "Statut",
-    "readOnly": "Vous ne pouvez pas modifier ce document : une note d'évolution complétée ne se modifie que par son auteur, un autre document par son auteur ou par un compte qui gère les dossiers.",
+    "readOnly": "Vous ne pouvez pas modifier ce document : une note évolutive complétée ne se modifie que par son auteur, un autre document par son auteur ou par un compte qui gère les dossiers.",
     "writtenBy": "Le {{date}}, par {{author}}",
-    "client": "Client",
+    "client": "Participant",
     "noAddress": "Aucune adresse"
   },
   "files": {
@@ -241,17 +241,17 @@
     "unfollow": "Ne plus suivre"
   },
   "dashboard": {
-    "followedClients": "Mes dossiers suivis",
-    "noFollowedClient": "Vous ne suivez aucun dossier. Le bouton Suivre d'un dossier l'ajoute ici.",
+    "followedClients": "Mes participants suivis",
+    "noFollowedClient": "Vous ne suivez aucun participant. Le bouton Suivre d'un dossier l'ajoute ici.",
     "lastName": "Nom",
     "firstName": "Prénom",
-    "clientType": "Type de dossier",
+    "clientType": "Type de participant",
     "notifications": "Notifications",
     "categories": {
-      "newNotes_one": "{{count}} nouvelle note d'évolution",
-      "newNotes_other": "{{count}} nouvelles notes d'évolution",
-      "updatedNotes_one": "{{count}} note d'évolution modifiée",
-      "updatedNotes_other": "{{count}} notes d'évolution modifiées",
+      "newNotes_one": "{{count}} nouvelle note évolutive",
+      "newNotes_other": "{{count}} nouvelles notes évolutives",
+      "updatedNotes_one": "{{count}} note évolutive modifiée",
+      "updatedNotes_other": "{{count}} notes évolutives modifiées",
       "newDocuments_one": "{{count}} nouveau document",
       "newDocuments_other": "{{count}} nouveaux documents",
       "updatedDocuments_one": "{{count}} document modifié",
@@ -263,7 +263,7 @@
     },
     "incompleteDocuments": "Documents à compléter",
     "noIncompleteDocument": "Aucun document à compléter",
-    "template": "Formulaire",
+    "template": "Modèle de formulaire",
     "client": "Participant",
     "createdOn": "Date de création",
     "documentDate": "Date du document"
@@ -295,8 +295,8 @@
     },
     "archived_one": "{{count}} modèle archivé",
     "archived_other": "{{count}} modèles archivés",
-    "restored_one": "{{count}} modèle restauré",
-    "restored_other": "{{count}} modèles restaurés",
+    "restored_one": "{{count}} modèle récupéré",
+    "restored_other": "{{count}} modèles récupérés",
     "system": "Système",
     "list": {
       "create": "Nouveau modèle",
@@ -307,18 +307,18 @@
       "select": "Sélectionner {{name}}",
       "systemNotArchivable": "Un modèle système ne s’archive pas",
       "archive": "Archiver",
-      "restore": "Restaurer",
+      "restore": "Récupérer",
       "archiveTitle_one": "Archiver ce modèle ?",
       "archiveTitle_other": "Archiver ces {{count}} modèles ?",
-      "archiveMessage_one": "Le modèle ne sert plus aux nouveaux documents ; ses documents restent consultables et modifiables. Il peut être restauré.",
-      "archiveMessage_other": "Les modèles ne servent plus aux nouveaux documents ; leurs documents restent consultables et modifiables. Ils peuvent être restaurés.",
+      "archiveMessage_one": "Le modèle ne sert plus aux nouveaux documents ; ses documents restent consultables et modifiables. Il peut être récupéré.",
+      "archiveMessage_other": "Les modèles ne servent plus aux nouveaux documents ; leurs documents restent consultables et modifiables. Ils peuvent être récupérés.",
       "noTemplate": "Aucun modèle pour l’instant.",
       "noArchived": "Aucun modèle archivé.",
       "noResult": "Aucun modèle ne commence par « {{search}} »."
     },
     "editor": {
-      "newName": "Nouveau formulaire",
-      "name": "Nom du modèle",
+      "newName": "Nouveau modèle de formulaire",
+      "name": "Nom du modèle de formulaire",
       "saved": "Modèle enregistré",
       "tabHasErrors": "Contient des erreurs",
       "tabs": {
@@ -382,10 +382,10 @@
       "hideArchived": "Masquer les archivés"
     },
     "properties": {
-      "systemLocked": "Modèle système : le lien client, les brouillons et la date du document ne se modifient pas.",
-      "clientLink": "Lien avec un dossier client",
-      "usesDraft": "Brouillons permis",
-      "usesDraftHelp": "Un document peut être enregistré incomplet avant d’être complété.",
+      "systemLocked": "Modèle système : le lien avec un dossier participant, l’option « À compléter » et la date du document ne se modifient pas.",
+      "clientLink": "Lien avec un dossier participant",
+      "usesDraft": "Peut être marqué « À compléter »",
+      "usesDraftHelp": "Un document peut être enregistré à compléter avant d’être complété.",
       "documentDate": "Date du document",
       "documentDateLabels": "Libellé de la date du document"
     },
@@ -403,7 +403,7 @@
     "createTitle": "Nouveau raccourci",
     "editTitle": "Modifier le raccourci",
     "empty": "Aucun raccourci.",
-    "template": "Modèle",
+    "template": "Modèle de formulaire",
     "labelFr": "Libellé français",
     "labelEn": "Libellé anglais",
     "selectAll": "Sélectionner tous les raccourcis",
@@ -416,8 +416,8 @@
   "accounts": {
     "archived_one": "{{count}} compte archivé",
     "archived_other": "{{count}} comptes archivés",
-    "restored_one": "{{count}} compte restauré",
-    "restored_other": "{{count}} comptes restaurés",
+    "restored_one": "{{count}} compte récupéré",
+    "restored_other": "{{count}} comptes récupérés",
     "username": "Code utilisateur",
     "firstName": "Prénom",
     "lastName": "Nom",
@@ -441,11 +441,11 @@
       "name": "Nom",
       "blockedFilesOf": "Dossiers bloqués de {{name}}",
       "archive": "Archiver",
-      "restore": "Restaurer",
+      "restore": "Récupérer",
       "archiveTitle_one": "Archiver le compte ?",
       "archiveTitle_other": "Archiver {{count}} comptes ?",
-      "archiveMessage_one": "Ce compte ne pourra plus se connecter. Vous pourrez le restaurer depuis les comptes archivés.",
-      "archiveMessage_other": "Ces comptes ne pourront plus se connecter. Vous pourrez les restaurer depuis les comptes archivés.",
+      "archiveMessage_one": "Ce compte ne pourra plus se connecter. Vous pourrez le récupérer depuis les comptes archivés.",
+      "archiveMessage_other": "Ces comptes ne pourront plus se connecter. Vous pourrez les récupérer depuis les comptes archivés.",
       "noAccount": "Aucun compte.",
       "noArchived": "Aucun compte archivé.",
       "noResult": "Aucun compte ne commence par « {{search}} »."
@@ -465,12 +465,12 @@
   "permissions": {
     "clientFiles": {
       "access": {
-        "label": "Dossiers clients",
+        "label": "Dossiers participants",
         "description": "Consulter la liste des dossiers, les créer, modifier, archiver et supprimer, gérer leurs fichiers et leurs liens ; purger les dossiers de plus de 7 ans."
       },
       "readContent": {
         "label": "Notes et documents",
-        "description": "Consulter les notes et documents des dossiers clients, suivre des dossiers, imprimer et exporter la liste des clients."
+        "description": "Consulter les notes et documents des dossiers participants, suivre des dossiers, imprimer et exporter la liste des participants."
       }
     },
     "formTemplates": {
@@ -514,7 +514,7 @@
     "empty": "Aucun dossier bloqué pour ce compte."
   },
   "purge": {
-    "intro": "Dossiers clients, actifs ou archivés, dont la dernière modification (fiche, documents ou fichiers) date de plus de 7 ans. La suppression est définitive : elle efface aussi leurs documents, fichiers, notifications, liens avec d’autres dossiers, blocages et abonnements.",
+    "intro": "Dossiers participants, actifs ou archivés, dont la dernière modification (fiche, documents ou fichiers) date de plus de 7 ans. La suppression est définitive : elle efface aussi leurs documents, fichiers, notifications, liens avec d’autres dossiers, blocages et abonnements.",
     "count_one": "{{count}} dossier de plus de 7 ans à supprimer",
     "count_other": "{{count}} dossiers de plus de 7 ans à supprimer",
     "empty": "Aucun dossier de plus de 7 ans à supprimer.",
@@ -575,7 +575,7 @@
       "OTHER": "Autre"
     },
     "documentStatus": {
-      "draft": "Brouillon",
+      "draft": "À compléter",
       "complete": "Complété"
     },
     "controlType": {
@@ -617,11 +617,11 @@
   "reports": {
     "title": "Rapports",
     "intro": "Un fichier Excel des documents du modèle datés dans la période, bornes comprises : une ligne par document, une colonne par champ.",
-    "template": "Modèle",
+    "template": "Modèle de formulaire",
     "fromDate": "Du",
     "toDate": "Au",
-    "excludeDrafts": "Exclure les brouillons",
-    "excludeDraftsHelp": "Sinon, les documents en brouillon sont comptés avec les documents complétés.",
+    "excludeDrafts": "Exclure les documents à compléter",
+    "excludeDraftsHelp": "Sinon, les documents à compléter sont comptés avec les documents complétés.",
     "generate": "Générer",
     "errors": {
       "toBeforeFrom": "Doit être égale ou postérieure à la date de début",

@@ -22,7 +22,7 @@ test.describe('Connexion', () => {
     await pageConnexion.seConnecter('admin', MOT_DE_PASSE)
 
     await expect(page).toHaveURL('/clients')
-    await expect(pageApplication.titre).toHaveText('Clients')
+    await expect(pageApplication.titre).toHaveText('Participants')
   })
 
   test('exige le nom d’utilisateur et le mot de passe', async ({ page, pageConnexion }) => {
@@ -88,7 +88,7 @@ test.describe('Connexion avec une session', () => {
     pageConnexion,
   }) => {
     await page.goto('/clients')
-    await expect(pageApplication.titre).toHaveText('Clients')
+    await expect(pageApplication.titre).toHaveText('Participants')
     await pageApplication.menuProfil.seDeconnecter()
     await expect(pageConnexion.titre).toBeVisible()
 

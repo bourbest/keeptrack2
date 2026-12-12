@@ -117,7 +117,7 @@ test.describe('Rapports sans le droit de les consulter', () => {
   test('cache l’entrée Rapports du menu', async ({ pageApplication }) => {
     await pageApplication.navigation.ouvrir()
 
-    await expect(pageApplication.navigation.lien('Clients')).toBeVisible()
+    await expect(pageApplication.navigation.lien('Participants')).toBeVisible()
     await expect(pageApplication.navigation.lien('Rapports')).toBeHidden()
   })
 

@@ -79,19 +79,19 @@ test.describe('Banc d’essai du moteur de formulaires', () => {
     await pageBancMoteurFormulaire.valider()
 
     await expect(pageBancMoteurFormulaire.titresValeursSoumises).toHaveText([
-      'Valeurs soumises · Brouillon',
+      'Valeurs soumises · À compléter',
       'Rencontre',
     ])
     await expect(pageBancMoteurFormulaire.tableauValeursSoumises('Présences')).toBeVisible()
   })
 
   test('soumet en brouillon par défaut un modèle qui permet les brouillons', async ({ pageBancMoteurFormulaire }) => {
-    await expect(pageBancMoteurFormulaire.statut).toHaveText('Brouillon')
+    await expect(pageBancMoteurFormulaire.statut).toHaveText('À compléter')
     await remplirLesChampsRequis(pageBancMoteurFormulaire)
 
     await pageBancMoteurFormulaire.valider()
 
-    await expect(pageBancMoteurFormulaire.titreValeursSoumises).toHaveText('Valeurs soumises · Brouillon')
+    await expect(pageBancMoteurFormulaire.titreValeursSoumises).toHaveText('Valeurs soumises · À compléter')
   })
 
   test('préremplit avec le jour même une date qui le demande', async ({ pageBancMoteurFormulaire }) => {

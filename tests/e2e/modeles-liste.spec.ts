@@ -8,7 +8,7 @@ const MOT_DE_PASSE = 'ok'
 test.describe('Liste des modèles', () => {
   test.beforeEach(async ({ pageModeles, pageApplication }) => {
     await pageModeles.ouvrir()
-    await expect(pageApplication.titre).toHaveText('Modèles')
+    await expect(pageApplication.titre).toHaveText('Modèles de formulaire')
   })
 
   test('liste les modèles actifs par ordre de nom', async ({ pageModeles }) => {
@@ -76,7 +76,7 @@ test.describe('Liste des modèles', () => {
 
     await pageModeles.restaurer()
 
-    await expect(notification.message).toHaveText('1 modèle restauré')
+    await expect(notification.message).toHaveText('1 modèle récupéré')
     await expect(pageModeles.etatVide).toHaveText('Aucun modèle archivé.')
     await pageModeles.liste.afficherActifs()
     await expect(pageModeles.ligne('Ancien questionnaire')).toBeVisible()
@@ -95,7 +95,7 @@ test.describe('Liste des modèles', () => {
     await dialogueConfirmation.confirmer('Archiver')
     await expect(notification.message).toHaveText('1 modèle archivé')
 
-    await pageApplication.navigation.allerA('Clients')
+    await pageApplication.navigation.allerA('Participants')
     await pageClients.liste.rechercher('Maurice')
     await pageClients.ouvrirDossier('Maurice Aubert')
     await expect(pageApplication.titre).toHaveText('Maurice Aubert')
@@ -116,7 +116,7 @@ test.describe('Liste des modèles', () => {
   test('ouvre un nouveau modèle à une section vide', async ({ page, pageModeles, pageEditeurModele }) => {
     await pageModeles.creerModele()
 
-    await expect(pageEditeurModele.nom).toHaveValue('Nouveau formulaire')
+    await expect(pageEditeurModele.nom).toHaveValue('Nouveau modèle de formulaire')
     await expect(page).toHaveURL('/form-templates/new')
     await expect(pageEditeurModele.section(1)).toContainText('Section vide')
     await expect(pageEditeurModele.section(2)).toHaveCount(0)
@@ -135,8 +135,8 @@ test.describe('Modèles selon le compte', () => {
   test('cache l’entrée Modèles du menu sans le droit de gérer les formulaires', async ({ pageApplication }) => {
     await pageApplication.navigation.ouvrir()
 
-    await expect(pageApplication.navigation.lien('Clients')).toBeVisible()
-    await expect(pageApplication.navigation.lien('Modèles')).toBeHidden()
+    await expect(pageApplication.navigation.lien('Participants')).toBeVisible()
+    await expect(pageApplication.navigation.lien('Modèles de formulaire')).toBeHidden()
   })
 
   test('refuse la liste sans le droit de gérer les formulaires', async ({ pageModeles, pageApplication }) => {

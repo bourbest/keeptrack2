@@ -18,7 +18,7 @@ export class PageModeles {
     this.lienCreer = principal.getByRole('link', { name: 'Nouveau modèle' })
     this.selection = principal.getByText(/^\d+ éléments? sélectionnés?$/)
     this.boutonArchiver = principal.getByRole('button', { name: 'Archiver', exact: true })
-    this.boutonRestaurer = principal.getByRole('button', { name: 'Restaurer', exact: true })
+    this.boutonRestaurer = principal.getByRole('button', { name: 'Récupérer', exact: true })
     this.etatVide = principal.getByText(/^Aucun modèle/)
   }
 

@@ -83,8 +83,8 @@ test.describe('Purge', () => {
     await pagePurge.supprimerDefinitivement()
     await dialogueConfirmation.confirmer(CONFIRMER)
     await expect(notification.message).toHaveText('8 dossiers supprimés définitivement')
-    await pageApplication.navigation.allerA('Clients')
-    await expect(pageApplication.titre).toHaveText('Clients')
+    await pageApplication.navigation.allerA('Participants')
+    await expect(pageApplication.titre).toHaveText('Participants')
 
     await pageClients.liste.rechercher(ACTIF)
 

@@ -89,7 +89,7 @@ const clientFields: StoredNode[] = [
   {
     id: 'clientTypeId',
     controlType: 'combobox',
-    labels: labels('Type de client', 'Client type'),
+    labels: labels('Type de participant', 'Participant type'),
     required: true,
     choices: [
       choice('1', 'Participant', 'Participant'),

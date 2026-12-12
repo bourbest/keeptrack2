@@ -8,7 +8,7 @@ const ADRESSE = { numero: '123', rue: 'rue Fictive', ville: 'Québec', codePosta
 test.describe('Création d’un dossier client', () => {
   test.beforeEach(async ({ pageFormulaireClient, pageApplication }) => {
     await pageFormulaireClient.ouvrirCreation()
-    await expect(pageApplication.titre).toHaveText('Nouveau dossier client')
+    await expect(pageApplication.titre).toHaveText('Nouveau dossier participant')
   })
 
   test('crée le dossier et l’ouvre', async ({ page, pageFormulaireClient, pageApplication, notification }) => {
@@ -35,7 +35,7 @@ test.describe('Création d’un dossier client', () => {
 
     // In the app: a reload would boot it again.
     await pageDossierClient.retourner()
-    await expect(pageApplication.titre).toHaveText('Clients')
+    await expect(pageApplication.titre).toHaveText('Participants')
     await pageClients.liste.rechercher('Client Test')
 
     await expect(pageClients.ligne('Client Test')).toBeVisible()
@@ -97,7 +97,7 @@ test.describe('Création d’un dossier client', () => {
     await pageFormulaireClient.annuler()
 
     await expect(page).toHaveURL('/clients')
-    await expect(pageApplication.titre).toHaveText('Clients')
+    await expect(pageApplication.titre).toHaveText('Participants')
   })
 })
 

@@ -72,7 +72,7 @@ test.describe('Liste des comptes', () => {
 
     await pageComptes.restaurer()
 
-    await expect(notification.message).toHaveText('1 compte restauré')
+    await expect(notification.message).toHaveText('1 compte récupéré')
     await expect(pageComptes.etatVide).toHaveText('Aucun compte archivé.')
     await pageComptes.liste.afficherActifs()
     await expect(pageComptes.ligne('Sam Roy')).toBeVisible()
@@ -147,7 +147,7 @@ test.describe('Liste des comptes selon le compte', () => {
   test('cache l’entrée Comptes du menu sans le droit de gérer les comptes', async ({ pageApplication }) => {
     await pageApplication.navigation.ouvrir()
 
-    await expect(pageApplication.navigation.lien('Clients')).toBeVisible()
+    await expect(pageApplication.navigation.lien('Participants')).toBeVisible()
     await expect(pageApplication.navigation.lien('Comptes')).toBeHidden()
   })
 

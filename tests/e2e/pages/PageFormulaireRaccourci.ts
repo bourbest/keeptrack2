@@ -14,8 +14,8 @@ export class PageFormulaireRaccourci {
   constructor(private readonly page: Page) {
     const principal = page.getByRole('main')
     // Required fields carry "*" in their label: exact names. The list is named after the label, "*" included.
-    this.modele = principal.getByRole('combobox', { name: 'Modèle', exact: true })
-    this.listeModeles = page.getByRole('listbox', { name: 'Modèle *', exact: true })
+    this.modele = principal.getByRole('combobox', { name: 'Modèle de formulaire', exact: true })
+    this.listeModeles = page.getByRole('listbox', { name: 'Modèle de formulaire *', exact: true })
     this.optionsModeles = this.listeModeles.getByRole('option')
     this.libelleFrancais = principal.getByRole('textbox', { name: 'Libellé français', exact: true })
     this.libelleAnglais = principal.getByRole('textbox', { name: 'Libellé anglais', exact: true })

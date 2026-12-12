@@ -10,12 +10,12 @@ test.describe('Navigation', () => {
   test('ouvre la page choisie dans le menu et la marque comme courante', async ({ page, pageApplication }) => {
     await pageApplication.ouvrir()
 
-    await pageApplication.navigation.allerA('Clients')
+    await pageApplication.navigation.allerA('Participants')
 
     await expect(page).toHaveURL('/clients')
-    await expect(pageApplication.titre).toHaveText('Clients')
+    await expect(pageApplication.titre).toHaveText('Participants')
     await pageApplication.navigation.ouvrir()
-    await expect(pageApplication.navigation.lien('Clients')).toHaveAttribute('aria-current', 'page')
+    await expect(pageApplication.navigation.lien('Participants')).toHaveAttribute('aria-current', 'page')
   })
 })
 

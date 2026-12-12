@@ -37,7 +37,7 @@ export class PageFormulaireClient {
     this.prenom = principal.getByRole('textbox', { name: 'Prénom', exact: true })
     this.nom = principal.getByRole('textbox', { name: 'Nom', exact: true })
     this.sexe = principal.getByRole('group', { name: 'Sexe' })
-    this.typeClient = principal.getByRole('combobox', { name: 'Type de client' })
+    this.typeClient = principal.getByRole('combobox', { name: 'Type de participant' })
     this.pronom = principal.getByRole('group', { name: 'Pronom' })
     this.courriel = principal.getByRole('textbox', { name: 'Courriel', exact: true })
     this.telephonePrincipal = principal.getByRole('textbox', { name: 'Téléphone principal', exact: true })

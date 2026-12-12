@@ -31,7 +31,7 @@ export class PageEditeurModele {
   constructor(private readonly page: Page) {
     this.principal = page.getByRole('main')
     // Required fields carry "*" in their label: exact names.
-    this.nom = this.principal.getByRole('textbox', { name: 'Nom du modèle', exact: true })
+    this.nom = this.principal.getByRole('textbox', { name: 'Nom du modèle de formulaire', exact: true })
     this.lienRetour = this.principal.getByRole('link', { name: 'Retour' })
     this.boutonEnregistrer = this.principal.getByRole('button', { name: 'Enregistrer' })
     this.boutonAjouterSection = this.principal.getByRole('button', { name: 'Ajouter une section' })

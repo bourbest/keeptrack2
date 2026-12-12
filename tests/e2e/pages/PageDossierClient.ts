@@ -35,7 +35,7 @@ export class PageDossierClient {
     this.boutonAjouterLien = principal.getByRole('button', { name: 'Ajouter', exact: true })
     this.aucunLien = principal.getByText('Aucun dossier lié.')
     this.dossierALier = page.getByRole('dialog').getByRole('combobox', { name: 'Dossier à lier' })
-    this.titreNotesImpression = principal.getByRole('heading', { level: 2, name: "Notes d'évolution" })
+    this.titreNotesImpression = principal.getByRole('heading', { level: 2, name: 'Notes' })
   }
 
   /** A content tab, by its label; its name goes on with the count of unread notifications. */

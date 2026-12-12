@@ -102,7 +102,7 @@ test.describe('Liste des clients', () => {
 
     await pageClients.restaurer()
 
-    await expect(notification.message).toHaveText('1 dossier restauré')
+    await expect(notification.message).toHaveText('1 dossier récupéré')
     await expect(pageClients.ligne('Acanthe Royer')).toBeHidden()
     await pageClients.liste.afficherActifs()
     await expect(pageClients.ligne('Acanthe Royer')).toBeVisible()
@@ -152,7 +152,7 @@ test.describe('Liste des clients', () => {
     await pageClients.creerDossier()
 
     await expect(page).toHaveURL('/clients/new')
-    await expect(pageApplication.titre).toHaveText('Nouveau dossier client')
+    await expect(pageApplication.titre).toHaveText('Nouveau dossier participant')
   })
 })
 

@@ -27,7 +27,7 @@ test.describe('Tableau de bord', () => {
 
   test('résume les changements non lus de chaque dossier suivi', async ({ pageTableauDeBord }) => {
     await expect(pageTableauDeBord.notifications('Berthe')).toHaveText([
-      "1 note d'évolution modifiée",
+      '1 note évolutive modifiée',
       '1 nouveau document',
       '1 nouveau fichier',
     ])

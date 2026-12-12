@@ -237,13 +237,13 @@ describe('prod-counts.js', () => {
   it('prints the counts of each case', () => {
     expect(runScript(shell.host, db.databaseName)).toEqual([
       `KeepTrack counts, MongoDB 4.0.28, database ${db.databaseName}`,
-      'DbRevision._id: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11',
+      'DbRevision._id: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12',
       'count BlockedFile: 2',
       'count ClientDocument: 10',
       'count ClientFeedSubscription: 0',
       'count ClientFile: 2',
       'count ClientFileLink: 0',
-      'count DbRevision: 11',
+      'count DbRevision: 12',
       'count FormTemplate: 5',
       'count ListOption: 13',
       'count Notification: 1',

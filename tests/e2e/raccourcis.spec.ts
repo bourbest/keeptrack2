@@ -188,7 +188,7 @@ test.describe('Raccourci vers un modèle archivé', () => {
     notification,
   }) => {
     await pageModeles.ouvrir()
-    await expect(pageApplication.titre).toHaveText('Modèles')
+    await expect(pageApplication.titre).toHaveText('Modèles de formulaire')
     await pageModeles.cocher('Suivi de rencontre')
     await pageModeles.archiver()
     await dialogueConfirmation.confirmer('Archiver')

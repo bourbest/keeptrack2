@@ -15,12 +15,12 @@ export class PageRapports {
   constructor(private readonly page: Page) {
     const principal = page.getByRole('main')
     // Required fields carry "*" in their label: exact names. The list is named after the label, "*" included.
-    this.modele = principal.getByRole('combobox', { name: 'Modèle', exact: true })
-    this.listeModeles = page.getByRole('listbox', { name: 'Modèle *', exact: true })
+    this.modele = principal.getByRole('combobox', { name: 'Modèle de formulaire', exact: true })
+    this.listeModeles = page.getByRole('listbox', { name: 'Modèle de formulaire *', exact: true })
     this.optionsModeles = this.listeModeles.getByRole('option')
     this.du = principal.getByRole('group', { name: 'Du', exact: true })
     this.au = principal.getByRole('group', { name: 'Au', exact: true })
-    this.caseExclureBrouillons = principal.getByRole('checkbox', { name: 'Exclure les brouillons' })
+    this.caseExclureBrouillons = principal.getByRole('checkbox', { name: 'Exclure les documents à compléter' })
     this.boutonGenerer = principal.getByRole('button', { name: 'Générer' })
   }
 

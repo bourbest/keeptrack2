@@ -33,7 +33,7 @@ test.describe('Nouvelle note d’évolution', () => {
     await expect(notification.message).toHaveText('Modifications enregistrées')
     await expect(page).toHaveURL(`/clients/${MAURICE}/notes`)
     await expect(pageDossierClient.notes.notes).toHaveCount(4)
-    await expect(pageDossierClient.notes.note('Rencontre fictive de suivi.')).toContainText('Brouillon')
+    await expect(pageDossierClient.notes.note('Rencontre fictive de suivi.')).toContainText('À compléter')
   })
 
   test('exige les champs obligatoires du modèle', async ({ page, pageDocument }) => {
@@ -82,7 +82,7 @@ test.describe('Nouveau document à tous les types de champs', () => {
     await expect(notification.message).toHaveText('Modifications enregistrées')
     await expect(page).toHaveURL(`/clients/${MAURICE}/documents`)
     await expect(pageDossierClient.documents.liste.lignes).toHaveCount(2)
-    await expect(pageDossierClient.documents.liste.tableau).not.toContainText('Brouillon')
+    await expect(pageDossierClient.documents.liste.tableau).not.toContainText('À compléter')
   })
 
   test('ne propose pas les choix archivés du modèle', async ({ pageDocument }) => {
