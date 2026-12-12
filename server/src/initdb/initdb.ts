@@ -5,6 +5,7 @@ import { createdb } from './revisions/createdb'
 import { revision10 } from './revisions/revision10'
 import { revision11 } from './revisions/revision11'
 import { revision12 } from './revisions/revision12'
+import { revision13 } from './revisions/revision13'
 import { revision2 } from './revisions/revision2'
 import { revision3 } from './revisions/revision3'
 import { revision4 } from './revisions/revision4'
@@ -16,7 +17,7 @@ import { revision9 } from './revisions/revision9'
 
 // The old `tools/initdb.js`, whole chain: before, revisions 2 to 9 were commented out, so a new database lacked the
 // client type, the organism roles of revision 8 and the indexes of revisions 3, 4 and 9. A new index or data change
-// goes in a revision 13.
+// goes in a revision 14.
 
 export const REVISIONS: Revision[] = [
   createdb,
@@ -31,6 +32,7 @@ export const REVISIONS: Revision[] = [
   revision10,
   revision11,
   revision12,
+  revision13,
 ]
 
 /** The highest recorded revision, 0 for a new database. */
@@ -41,7 +43,7 @@ const currentRevision = async (db: Db) => {
 
 /**
  * Brings `db` up to the last revision: each revision above the current one (read once, at the start) is applied in
- * order, then recorded in `DbRevision`. Production (revision 11) receives revision 12 only. Returns the applied revisions.
+ * order, then recorded in `DbRevision`. Production (revision 11) receives revisions 12 and 13. Returns the applied revisions.
  */
 export const runInitDb = async (db: Db, log: Log = () => {}) => {
   const revision = await currentRevision(db)

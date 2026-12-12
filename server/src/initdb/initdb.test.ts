@@ -36,8 +36,8 @@ const fieldsOf = (form: Document | null) => (form?.fields ?? []) as Document[]
 const fieldOf = (form: Document | null, id: string) => fieldsOf(form).find((field) => field.id === id)
 
 describe('initdb', () => {
-  it('creates a new database: revisions 1 to 12', async () => {
-    expect(await runInitDb(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+  it('creates a new database: revisions 1 to 13', async () => {
+    expect(await runInitDb(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])
 
     const revisions = await collections.dbRevisions.find({}).sort({ _id: 1 }).toArray()
     expect(revisions.map(({ _id, description }) => ({ _id, description }))).toEqual(
@@ -143,7 +143,7 @@ describe('initdb', () => {
     expect(await snapshot()).toEqual(before)
   })
 
-  it('writes nothing on a database at revision 11 (production)', async () => {
+  it('writes nothing on a database at the last revision', async () => {
     await collections.dbRevisions.insertMany(
       REVISIONS.map(({ number, description }) => ({ _id: number, appliedOn: '2021-05-01T12:00:00.000Z', description })),
     )
@@ -165,7 +165,7 @@ describe('initdb', () => {
     await db
       .collection('FormTemplate')
       .insertOne({ _id: new ObjectId(CLIENT_FORM_ID), name: 'Participant', fields: [] })
-    expect(await runInitDb(db)).toEqual([10, 11, 12])
+    expect(await runInitDb(db)).toEqual([10, 11, 12, 13])
     expect(await collections.listOptions.find({}).toArray()).toEqual([
       { _id: 208, value: 'OTHER', listId: 'OrganismRole', name: 'Autre' },
     ])
@@ -187,7 +187,7 @@ describe('initdb', () => {
       fields: [other, { id: 'clientTypeId', labels: { fr: 'Type de client', en: 'Client type' }, order: 2.5 }],
     })
 
-    expect(await runInitDb(db)).toEqual([12])
+    expect(await runInitDb(db)).toEqual([12, 13])
     expect((await db.collection('FormTemplate').findOne({}))?.fields).toEqual([
       other,
       { id: 'clientTypeId', labels: { fr: 'Type de participant', en: 'Participant type' }, order: 2.5 },

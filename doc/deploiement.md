@@ -70,11 +70,11 @@ Le compte du service doit pouvoir lire, écrire et créer des dossiers dans `UPL
 
 ```sh
 cd <app>/server
-node --env-file=.env dist/initdb.js     # idempotent : la prod (révision 11) reçoit la révision 12
+node --env-file=.env dist/initdb.js     # idempotent : la prod (révision 11) reçoit les révisions 12 et 13
 node --env-file=.env dist/main.js       # ou `npm start`
 ```
 
-- `initdb` lit `DbRevision` (révision courante = le plus grand `_id`), applique chaque révision supérieure dans l'ordre et la consigne ; en prod, il affiche `current revision: 11` puis applique la révision 12 (libellé « Type de participant » du formulaire de fiche, sans effet si la prod n'a pas le champ `clientTypeId`) ; relancé, `database up to date`. Code de sortie 1 en cas d'échec : ne pas lancer le serveur.
+- `initdb` lit `DbRevision` (révision courante = le plus grand `_id`), applique chaque révision supérieure dans l'ordre et la consigne ; en prod, il affiche `current revision: 11` puis applique la révision 12 (libellé « Type de participant » du formulaire de fiche, sans effet si la prod n'a pas le champ `clientTypeId`) et la révision 13 (formes héritées normalisées : `headerLevel` en chaîne numérique → nombre dans tous les modèles, archivés et formulaire de fiche compris ; dans les documents et les dossiers, une valeur `false` d'un radio-list → `null`, une valeur combobox en tableau d'une seule chaîne → cette chaîne ; le type du nœud vient du modèle du document, le dernier nœud d'un id en double ; rien d'autre, `modifiedOn` inchangé ; par lots de 500 ; elle affiche des comptes seulement : modèles, documents, dossiers modifiés) ; relancé, `database up to date`. Code de sortie 1 en cas d'échec : ne pas lancer le serveur.
 - Le serveur écoute sur `0.0.0.0:PORT` ; `SIGINT` / `SIGTERM` : arrêt propre (requêtes en cours terminées, connexion Mongo fermée, sortie 0).
 
 ### Service
@@ -117,7 +117,7 @@ keeptrack-service.exe start
 2. Connexion avec un vrai compte (les mots de passe existants restent valides) ; tableau de bord, liste des dossiers.
 3. Un dossier : ses documents, un **fichier existant** ouvert (vérifie `UPLOAD_ROOT` : un 404 sur tous les anciens fichiers = mauvais dossier), un fichier envoyé puis supprimé, un rapport Excel.
 4. Journal : aucune ligne `"level":50`.
-5. Comptage : `comptage-apres.txt` ; les totaux par collection doivent être ceux d'avant (la révision 12 ajoute seulement une ligne à `DbRevision`), au trafic près.
+5. Comptage : `comptage-apres.txt` ; les totaux par collection doivent être ceux d'avant (les révisions 12 et 13 ajoutent seulement deux lignes à `DbRevision` ; la 13 modifie des valeurs sans ajouter ni supprimer de document), au trafic près.
 
 ## Retour arrière
 
@@ -127,7 +127,7 @@ Ce que l'ancien serveur relit (vérifié contre `server/src/db/codecs.ts` et l'a
 
 - **Types stockés** : identiques (ObjectId, Date, ids numériques de `ListOption`, `ClientDocument.clientId` en ObjectId pour un modèle `MANDATORY` et tel que reçu sinon, champs `date` des valeurs en Date, nœuds de modèle tels quels).
 - **Champs ajoutés**, ignorés par l'ancien code : `UserAccount.passwordChangedOn` (Date ; l'ancien le renvoie avec le compte, son `PUT` le garde, son changement de mot de passe ne le met pas à jour : sans effet), `UploadedFile.mimeType`.
-- **initdb** : la révision 12 ne change qu'un libellé du formulaire de fiche (`labels` du nœud `clientTypeId`), relu tel quel par l'ancien serveur. Une révision suivante devra rester lisible par l'ancien serveur, ou ce paragraphe changer.
+- **initdb** : la révision 12 ne change qu'un libellé du formulaire de fiche (`labels` du nœud `clientTypeId`), relu tel quel par l'ancien serveur. La révision 13 n'écrit que des formes que l'ancienne app écrit et relit elle-même : un `headerLevel` nombre (le défaut de son éditeur, `1`), `null` sur un radio-list (sa valeur d'un radio non répondu, déjà dans les données), une chaîne sur un combobox (ce qu'écrit son menu). Seul effet visible : un radio requis passé de `false` à `null` est refusé « requis » au ré-enregistrement par l'ancien formulaire, là où `false` l'était comme type invalide. Rien à défaire : après un retour arrière, l'ancien éditeur peut réécrire ces formes, que la nouvelle app lit toujours (tolérance de l'étape 15) ; la révision 13 ne repasse pas. Une révision suivante devra rester lisible par l'ancien serveur, ou ce paragraphe changer.
 - **Mots de passe** changés ou comptes créés par le nouveau serveur : hash `$2b$`, accepté par l'ancien `bcryptjs` 2.4.3.
 - **Fichiers** envoyés après la bascule : même arborescence ; visibles de l'ancien serveur seulement si `UPLOAD_ROOT` est son `public` (sinon, les recopier).
 - **Modèles** enregistrés par le nouvel éditeur : un id de nœud en double (un modèle en prod) garde ses nœuds, le masqué avant celui qui porte la valeur ; l'ancienne app lit le même (le dernier nœud de l'id). Un `headerLevel` devient un nombre, les `order` sont renumérotés : relus tels quels.

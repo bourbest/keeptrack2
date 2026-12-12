@@ -143,6 +143,40 @@ test.describe('Nouveau raccourci', () => {
   })
 })
 
+test.describe('Raccourci vers un modèle système', () => {
+  test('propose la note évolutive une fois son raccourci supprimé et crée le raccourci', async ({
+    page,
+    pageRaccourcis,
+    pageApplication,
+    pageFormulaireRaccourci,
+    dialogueConfirmation,
+    notification,
+  }) => {
+    // The seed's "Note rapide" takes the evolution note: removed first, the system template is offered again.
+    await pageRaccourcis.ouvrir()
+    await expect(pageApplication.titre).toHaveText('Raccourcis')
+    await pageRaccourcis.cocher('Note rapide')
+    await pageRaccourcis.supprimer()
+    await dialogueConfirmation.confirmer('Supprimer')
+    await expect(notification.message).toHaveText('1 raccourci supprimé')
+    await pageRaccourcis.creerRaccourci()
+    await expect(pageApplication.titre).toHaveText('Nouveau raccourci')
+
+    await pageFormulaireRaccourci.ouvrirListeModeles()
+    await expect(pageFormulaireRaccourci.optionsModeles).toHaveCount(22)
+    await expect(pageFormulaireRaccourci.optionModele('Note évolutive')).toBeVisible()
+    await pageFormulaireRaccourci.optionModele('Note évolutive').click()
+    await pageFormulaireRaccourci.libelleFrancais.fill('Note de suivi')
+    await pageFormulaireRaccourci.libelleAnglais.fill('Follow-up note')
+    await pageFormulaireRaccourci.enregistrer()
+
+    await expect(page).toHaveURL('/form-shortcuts')
+    await expect(pageRaccourcis.liste.lignes).toHaveCount(3)
+    await pageRaccourcis.ouvrirRaccourci('Note de suivi')
+    await expect(pageFormulaireRaccourci.modele).toHaveText('Note évolutive')
+  })
+})
+
 test.describe('Modification d’un raccourci', () => {
   test.beforeEach(async ({ pageRaccourcis, pageApplication, pageFormulaireRaccourci }) => {
     await pageRaccourcis.ouvrir()
