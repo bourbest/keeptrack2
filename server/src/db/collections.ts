@@ -57,7 +57,7 @@ export interface ClientDocumentDoc extends Timestamps, Author {
 export interface UserAccountDoc extends Timestamps {
   _id: ObjectId
   username: string
-  /** bcrypt, cost 8; never sent. */
+  /** bcrypt (the old server: cost 8, raised on sign-in to `BCRYPT_COST`); never sent. */
   passwordHash: string
   firstName: string
   lastName: string

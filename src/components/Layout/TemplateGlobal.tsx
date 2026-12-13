@@ -1,6 +1,7 @@
 import {
   AppBar,
   Box,
+  Button,
   Drawer,
   IconButton,
   Link,
@@ -21,7 +22,7 @@ import { Outlet, useLocation } from 'react-router'
 import LanguagePicker from './LanguagePicker'
 import ProfileMenu from './ProfileMenu'
 import ThemeModePicker from './ThemeModePicker'
-import { useNavSections } from './TemplateGlobal-hooks'
+import { isNavItemSelected, useNavSections } from './TemplateGlobal-hooks'
 import Wordmark from './Wordmark'
 
 const DRAWER_WIDTH = 240
@@ -32,6 +33,7 @@ const TemplateGlobal = () => {
   const [open, setOpen] = useState(false)
   const sections = useNavSections()
   const { pathname } = useLocation()
+  const barItems = sections.flatMap((section) => section.items.filter((item) => item.inAppBar))
 
   const navigation = (
     <Stack sx={{ height: '100%' }}>
@@ -51,7 +53,7 @@ const TemplateGlobal = () => {
             }
           >
             {section.items.map(({ id, to, label, icon: Icon }) => {
-              const selected = to === dashboardPaths.home() ? pathname === to : pathname.startsWith(to)
+              const selected = isNavItemSelected(to, pathname)
               return (
                 <ListItemButton
                   key={id ?? to}
@@ -91,7 +93,29 @@ const TemplateGlobal = () => {
           <Link href={dashboardPaths.home()} underline="none" aria-label={t('menus.appTitle')}>
             <Wordmark />
           </Link>
-          <Box sx={{ flex: 1 }} />
+          <Stack
+            component="nav"
+            direction="row"
+            aria-label={t('common.appBarNavigation')}
+            sx={{ display: { xs: 'none', md: 'flex' }, flex: 1, minWidth: 0, gap: 0.5, ml: 2, overflow: 'hidden' }}
+          >
+            {barItems.map(({ id, to, label, icon: Icon }) => {
+              const selected = isNavItemSelected(to, pathname)
+              return (
+                <Button
+                  key={id ?? to}
+                  href={to}
+                  color="inherit"
+                  startIcon={<Icon />}
+                  aria-current={selected ? 'page' : undefined}
+                  sx={{ flexShrink: 0, whiteSpace: 'nowrap', ...(selected && { bgcolor: 'action.selected' }) }}
+                >
+                  {label}
+                </Button>
+              )
+            })}
+          </Stack>
+          <Box sx={{ flex: 1, display: { md: 'none' } }} />
           <LanguagePicker />
           <ThemeModePicker />
           <ProfileMenu />

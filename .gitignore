@@ -39,3 +39,7 @@ server/.dev-data/
 # StrykerJS: sandboxes and reports (pnpm mutate)
 .stryker-tmp/
 **/reports/mutation/
+
+
+# test data
+test-data/

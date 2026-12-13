@@ -31,6 +31,8 @@ export interface NavItem {
   icon: LucideIcon
   /** Shown only with this permission; the route has the same guard. */
   permission?: Permission
+  /** Also in the app bar, from `md`: one click instead of two. */
+  inAppBar?: boolean
 }
 
 export interface NavSection {
@@ -39,6 +41,10 @@ export interface NavSection {
   title?: string
   items: NavItem[]
 }
+
+/** The current page's entry: the dashboard on its exact path, the others on their subtree. */
+export const isNavItemSelected = (to: string, pathname: string) =>
+  to === dashboardPaths.home() ? pathname === to : pathname.startsWith(to)
 
 /** The drawer's sections, keeping only the links the user may open; a section left empty is hidden. */
 export const useNavSections = (): NavSection[] => {
@@ -53,8 +59,14 @@ export const useNavSections = (): NavSection[] => {
       {
         id: 'main',
         items: [
-          { to: dashboardPaths.home(), label: t('menus.dashboard'), icon: LayoutDashboard },
-          { to: clientPaths.list(), label: t('menus.clients'), icon: Users, permission: 'clientFiles.access' },
+          { to: dashboardPaths.home(), label: t('menus.dashboard'), icon: LayoutDashboard, inAppBar: true },
+          {
+            to: clientPaths.list(),
+            label: t('menus.clients'),
+            icon: Users,
+            permission: 'clientFiles.access',
+            inAppBar: true,
+          },
           { to: reportPaths.generate(), label: t('menus.reports'), icon: ChartColumn, permission: 'reports.generate' },
         ],
       },
@@ -66,6 +78,7 @@ export const useNavSections = (): NavSection[] => {
           to: documentPaths.fill(shortcut.formTemplateId),
           label: shortcut.labels[language],
           icon: FilePen,
+          inAppBar: true,
         })),
       },
       {

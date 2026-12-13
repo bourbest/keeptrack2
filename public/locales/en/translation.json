@@ -22,6 +22,7 @@
     "reload": "Reload",
     "logout": "Sign out",
     "openNavigation": "Open navigation",
+    "appBarNavigation": "Main navigation",
     "openProfile": "Open profile menu",
     "language": "Language",
     "themeToDark": "Switch to dark theme",

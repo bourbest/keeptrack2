@@ -1,7 +1,7 @@
 {
   "name": "keeptrack2",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "preinstall": "npx only-allow pnpm",
@@ -13,6 +13,9 @@
     "run:withdb": "pnpm run \"/^(dev:web|dev:server:local-db)$/\"",
     "dev:server:local-db": "pnpm --filter @keeptrack/server dev:local-db",
     "dev:reset": "pnpm --filter @keeptrack/server dev:reset",
+    "dev:restore": "pnpm --filter @keeptrack/server dev:restore",
+    "dev:old": "pnpm --filter @keeptrack/server dev:old",
+    "dev:old:build": "pnpm --filter @keeptrack/server dev:old:build",
     "initdb": "pnpm --filter @keeptrack/server initdb",
     "check": "tsc && tsc -p checks && pnpm -r run check",
     "build": "vite build && pnpm -r --if-present run build",

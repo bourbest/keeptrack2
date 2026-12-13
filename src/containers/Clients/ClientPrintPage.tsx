@@ -13,6 +13,7 @@ import PrintDocumentCard from './components/PrintDocumentCard'
 
 // Block boxes, not flex: browsers do not honour page breaks between flex items.
 const keepTogetherSx = { breakInside: 'avoid', mb: 2 } as const
+const firstDocumentSx = { ...keepTogetherSx, mt: 4, breakBefore: 'page' } as const
 
 /**
  * The whole client file for printing: summary, evolution notes unfolded, then each document from a new page. The
@@ -63,20 +64,19 @@ const ClientPrintPage = () => {
           <NoteCard note={note} print />
         </Box>
       ))}
-      {groups.length > 0 && (
-        <>
-          <Typography variant="h2" sx={{ mt: 4, mb: 2, breakBefore: 'page' }}>
-            {t('clients.tabs.documents')}
-          </Typography>
-          {groups.flatMap(({ template, documents }) =>
-            documents.map((document) => (
-              <Box key={document.id} sx={keepTogetherSx}>
-                <PrintDocumentCard document={document} template={template} />
-              </Box>
-            )),
-          )}
-        </>
-      )}
+      {groups
+        .flatMap(({ template, documents }) => documents.map((document) => ({ template, document })))
+        .map(({ template, document }, index) => (
+          // The title in the first document's block: a document taller than a page no longer leaves it alone on one.
+          <Box key={document.id} sx={index === 0 ? firstDocumentSx : keepTogetherSx}>
+            {index === 0 && (
+              <Typography variant="h2" sx={{ mb: 2 }}>
+                {t('clients.tabs.documents')}
+              </Typography>
+            )}
+            <PrintDocumentCard document={document} template={template} />
+          </Box>
+        ))}
     </PageContainer>
   )
 }

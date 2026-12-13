@@ -1,4 +1,5 @@
 import '@src/i18n/yup-locale'
+import { MIN_PASSWORD_LENGTH } from '@keeptrack/shared/passwords'
 import { describe, expect, it } from 'vitest'
 import { ValidationError } from 'yup'
 import { changePasswordSchema } from './components/change-password-schema'
@@ -29,7 +30,7 @@ const typesOf = (input: object) => {
 }
 
 describe('change password schema', () => {
-  const values = { oldPassword: 'old', newPassword: 'new', confirmPassword: 'new' }
+  const values = { oldPassword: 'old', newPassword: 'nouveau-mdp', confirmPassword: 'nouveau-mdp' }
 
   it('requires the three fields', () => {
     expect(errorsOf(changePasswordSchema.getDefault())).toEqual({
@@ -39,9 +40,20 @@ describe('change password schema', () => {
     })
   })
 
-  it('requires the confirmation to equal the new password, nothing more', () => {
+  it('requires a new password of MIN_PASSWORD_LENGTH characters or more', () => {
+    const short = 'a'.repeat(MIN_PASSWORD_LENGTH - 1)
+    const exact = 'a'.repeat(MIN_PASSWORD_LENGTH)
+    expect(errorsOf({ ...values, newPassword: short, confirmPassword: short })).toEqual({
+      newPassword: ['validation.minLength'],
+    })
+    expect(errorsOf({ ...values, newPassword: exact, confirmPassword: exact })).toEqual({})
+  })
+
+  it('requires the confirmation to equal the new password, the old one accepted', () => {
     expect(errorsOf(values)).toEqual({})
-    expect(errorsOf({ ...values, newPassword: 'old', confirmPassword: 'old' })).toEqual({})
+    expect(
+      errorsOf({ ...values, oldPassword: 'ancien-mdp', newPassword: 'ancien-mdp', confirmPassword: 'ancien-mdp' }),
+    ).toEqual({})
     expect(errorsOf({ ...values, confirmPassword: 'other' })).toEqual({
       confirmPassword: ['validation.passwordMismatch'],
     })
@@ -54,6 +66,20 @@ describe('change password schema', () => {
 
   it('starts with empty fields', () => {
     expect(changePasswordSchema.getDefault()).toEqual({ oldPassword: '', newPassword: '', confirmPassword: '' })
+  })
+
+  it('names the length rule `min` and gives the minimum to the message', () => {
+    const short = 'a'.repeat(MIN_PASSWORD_LENGTH - 1)
+    try {
+      changePasswordSchema.validateSyncAt('newPassword', { ...values, newPassword: short })
+      expect.unreachable()
+    } catch (error) {
+      if (!(error instanceof ValidationError)) throw error
+      expect({ type: error.type, message: error.message as unknown }).toEqual({
+        type: 'min',
+        message: { key: 'validation.minLength', values: { min: MIN_PASSWORD_LENGTH } },
+      })
+    }
   })
 
   it('names the mismatch rule `equal`', () => {

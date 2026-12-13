@@ -46,20 +46,22 @@ describe('account schema', () => {
 
   it('requires the password and its confirmation on creation', () => {
     expect(errorsOf(true, values)).toEqual({ password: ['validation.required'] })
-    expect(errorsOf(true, { ...values, password: 'secret' })).toEqual({ confirmPassword: ['validation.required'] })
-    expect(errorsOf(true, { ...values, password: 'secret', confirmPassword: 'secret' })).toEqual({})
+    expect(errorsOf(true, { ...values, password: 'secret-long' })).toEqual({ confirmPassword: ['validation.required'] })
+    expect(errorsOf(true, { ...values, password: 'secret-long', confirmPassword: 'secret-long' })).toEqual({})
   })
 
   it('leaves the password optional on edit, its confirmation required and equal once typed', () => {
     expect(errorsOf(false, values)).toEqual({})
-    expect(errorsOf(false, { ...values, password: 'secret' })).toEqual({ confirmPassword: ['validation.required'] })
-    expect(errorsOf(false, { ...values, password: 'secret', confirmPassword: 'other' })).toEqual({
+    expect(errorsOf(false, { ...values, password: 'secret-long' })).toEqual({
+      confirmPassword: ['validation.required'],
+    })
+    expect(errorsOf(false, { ...values, password: 'secret-long', confirmPassword: 'other' })).toEqual({
       confirmPassword: ['validation.passwordMismatch'],
     })
   })
 
   it('stays quiet about the confirmation while the password is empty', () => {
-    expect(errorsOf(false, { ...values, confirmPassword: 'secret' })).toEqual({})
+    expect(errorsOf(false, { ...values, confirmPassword: 'secret-long' })).toEqual({})
   })
 
   it('requires the names, the username and the organism role', () => {

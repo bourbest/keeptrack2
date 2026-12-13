@@ -1,4 +1,5 @@
 import { hashSync } from 'bcryptjs'
+import { BCRYPT_COST } from '../auth/passwords'
 import type { InjectOptions, LightMyRequestResponse } from 'fastify'
 import { ObjectId } from 'mongodb'
 import type { App } from '../app'
@@ -9,8 +10,8 @@ import type { UserAccountDoc } from '../db/collections'
 
 export const TEST_PASSWORD = 'ok'
 
-// Cost 4: fast tests; any cost compares the same.
-const PASSWORD_HASH = hashSync(TEST_PASSWORD, 4)
+// At `BCRYPT_COST`: a lower cost would be rehashed (and written) on every sign-in.
+const PASSWORD_HASH = hashSync(TEST_PASSWORD, BCRYPT_COST)
 
 const CREATED_ON = new Date('2019-02-17T03:00:00.000Z')
 

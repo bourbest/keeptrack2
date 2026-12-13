@@ -114,7 +114,7 @@ keeptrack-service.exe start
 ## Vérifications
 
 1. `GET /` → 200 (le front) ; `GET /api/me` sans session → 401 `{"message":"Not authenticated"}`.
-2. Connexion avec un vrai compte (les mots de passe existants restent valides) ; tableau de bord, liste des dossiers.
+2. Connexion avec un vrai compte (les mots de passe existants restent valides, même de moins de 10 caractères : la longueur minimale ne vaut que pour un nouveau mot de passe ; la première connexion de chaque compte remonte son hash au coût 11, quelques centaines de ms de plus, une seule fois) ; tableau de bord, liste des dossiers.
 3. Un dossier : ses documents, un **fichier existant** ouvert (vérifie `UPLOAD_ROOT` : un 404 sur tous les anciens fichiers = mauvais dossier), un fichier envoyé puis supprimé, un rapport Excel.
 4. Journal : aucune ligne `"level":50`.
 5. Comptage : `comptage-apres.txt` ; les totaux par collection doivent être ceux d'avant (les révisions 12 et 13 ajoutent seulement deux lignes à `DbRevision` ; la 13 modifie des valeurs sans ajouter ni supprimer de document), au trafic près.
@@ -128,7 +128,7 @@ Ce que l'ancien serveur relit (vérifié contre `server/src/db/codecs.ts` et l'a
 - **Types stockés** : identiques (ObjectId, Date, ids numériques de `ListOption`, `ClientDocument.clientId` en ObjectId pour un modèle `MANDATORY` et tel que reçu sinon, champs `date` des valeurs en Date, nœuds de modèle tels quels).
 - **Champs ajoutés**, ignorés par l'ancien code : `UserAccount.passwordChangedOn` (Date ; l'ancien le renvoie avec le compte, son `PUT` le garde, son changement de mot de passe ne le met pas à jour : sans effet), `UploadedFile.mimeType`.
 - **initdb** : la révision 12 ne change qu'un libellé du formulaire de fiche (`labels` du nœud `clientTypeId`), relu tel quel par l'ancien serveur. La révision 13 n'écrit que des formes que l'ancienne app écrit et relit elle-même : un `headerLevel` nombre (le défaut de son éditeur, `1`), `null` sur un radio-list (sa valeur d'un radio non répondu, déjà dans les données), une chaîne sur un combobox (ce qu'écrit son menu). Seul effet visible : un radio requis passé de `false` à `null` est refusé « requis » au ré-enregistrement par l'ancien formulaire, là où `false` l'était comme type invalide. Rien à défaire : après un retour arrière, l'ancien éditeur peut réécrire ces formes, que la nouvelle app lit toujours (tolérance de l'étape 15) ; la révision 13 ne repasse pas. Une révision suivante devra rester lisible par l'ancien serveur, ou ce paragraphe changer.
-- **Mots de passe** changés ou comptes créés par le nouveau serveur : hash `$2b$`, accepté par l'ancien `bcryptjs` 2.4.3.
+- **Mots de passe** changés ou comptes créés par le nouveau serveur : hash `$2b$11$`, accepté par l'ancien `bcryptjs` 2.4.3 (le coût est lu dans le hash). À la connexion, le nouveau serveur remplace un hash de coût 8 (l'ancien) par un hash de coût 11 du même mot de passe : l'ancien serveur l'accepte aussi, rien à défaire.
 - **Fichiers** envoyés après la bascule : même arborescence ; visibles de l'ancien serveur seulement si `UPLOAD_ROOT` est son `public` (sinon, les recopier).
 - **Modèles** enregistrés par le nouvel éditeur : un id de nœud en double (un modèle en prod) garde ses nœuds, le masqué avant celui qui porte la valeur ; l'ancienne app lit le même (le dernier nœud de l'id). Un `headerLevel` devient un nombre, les `order` sont renumérotés : relus tels quels.
 - **Valeurs d'un champ retiré** (clé sans nœud dans le modèle) : gardées telles que stockées au ré-enregistrement (une `Date` reste une `Date`).

@@ -11,6 +11,10 @@ import { useTranslation } from 'react-i18next'
 import { printColorSchemeStyles } from './print-color-scheme'
 import { createAppTheme } from './theme'
 
+// Paper as dense as the old app's (Bootstrap's 992px print min-width shrunk to a Letter page: ~75%). Media queries
+// still see the page's own width.
+const printScaleStyles = { '@media print': { body: { zoom: 0.75 } } }
+
 /** Rebuilt on language change for MUI's component locale and the date pickers' date-fns locale. */
 const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const { i18n } = useTranslation()
@@ -20,6 +24,7 @@ const ThemeProvider = ({ children }: { children: ReactNode }) => {
     <MuiThemeProvider theme={theme}>
       <CssBaseline />
       <GlobalStyles styles={printColorSchemeStyles} />
+      <GlobalStyles styles={printScaleStyles} />
       <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={i18n.resolvedLanguage === 'en' ? enCA : frCA}>
         {children}
       </LocalizationProvider>

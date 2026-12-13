@@ -1,4 +1,4 @@
-import { compare, hashSync } from 'bcryptjs'
+import { compare, hash, hashSync } from 'bcryptjs'
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
@@ -7,7 +7,7 @@ import { codecs } from '../db/codecs'
 import type { UserAccountDoc } from '../db/collections'
 import { badRequest, HttpError } from '../errors'
 import { currentUser } from './guards'
-import { BCRYPT_COST, passwordFields } from './passwords'
+import { BCRYPT_COST, isLongEnough, needsRehash, passwordFields } from './passwords'
 import type { Sessions } from './session'
 
 /** Compared when the username is unknown, so the answer takes as long as a wrong password. */
@@ -50,6 +50,13 @@ export const authRoutes =
         const isValid = await compare(password, account?.passwordHash ?? UNKNOWN_USER_HASH)
         if (!account || !isValid) throw invalidCredentials()
         if (account.isArchived) throw accountDisabled()
+        // Same password, stronger hash: no `passwordChangedOn` (the other sessions stay); a concurrent change wins.
+        if (needsRehash(account.passwordHash)) {
+          await app.collections.userAccounts.updateOne(
+            { _id: account._id, passwordHash: account.passwordHash },
+            { $set: { passwordHash: await hash(password, BCRYPT_COST) } },
+          )
+        }
 
         const blockedFiles = await sessions.signIn(request, reply, account)
         return { success: true, user: signedInUser(account, blockedFiles) }
@@ -71,6 +78,9 @@ export const authRoutes =
       const { oldPassword, newPassword, confirmPassword } = request.body
       if (!newPassword || newPassword !== confirmPassword) {
         throw badRequest('Given entity does not respect Schema', { errors: { confirmPassword: 'isEqualToField' } })
+      }
+      if (!isLongEnough(newPassword)) {
+        throw badRequest('Given entity does not respect Schema', { errors: { newPassword: 'minLength' } })
       }
       const accounts = app.collections.userAccounts
       const account = await accounts.findOne({ _id: currentUser(request)._id })

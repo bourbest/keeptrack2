@@ -1,6 +1,7 @@
 import { compare } from 'bcryptjs'
 import { ObjectId } from 'mongodb'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { BCRYPT_COST } from '../auth/passwords'
 import { type Inject, signIn, TEST_PASSWORD } from '../testing/accounts'
 import {
   LEGACY_FORMER_NAME,
@@ -34,12 +35,18 @@ describe('legacy accounts', () => {
     app().inject({ method: 'POST', url: '/api/authenticate', payload: { username, password } })
 
   describe('sign-in', () => {
-    it('accepts the password of an old server hash ($2a$08$) and leaves the hash as it is', async () => {
+    it('accepts the password of an old server hash ($2a$08$) and raises its cost, same password', async () => {
+      expect((await stored(LEGACY_RENAMED_ID))!.passwordHash).toBe(LEGACY_PASSWORD_HASH)
+
       const response = await authenticate('gpelletier', TEST_PASSWORD)
 
       expect(response.statusCode).toBe(200)
       expect(response.json<{ user: object }>().user).toMatchObject({ id: LEGACY_RENAMED_ID, firstName: 'Gisèle' })
-      expect((await stored(LEGACY_RENAMED_ID))!.passwordHash).toBe(LEGACY_PASSWORD_HASH)
+      const { passwordHash, passwordChangedOn } = (await stored(LEGACY_RENAMED_ID))!
+      expect(passwordHash).toMatch(new RegExp(String.raw`^\$2b\$${BCRYPT_COST}\$`))
+      expect(await compare(TEST_PASSWORD, passwordHash)).toBe(true)
+      expect(passwordChangedOn).toBeUndefined()
+      expect((await authenticate('gpelletier', TEST_PASSWORD)).statusCode).toBe(200)
     })
 
     it('refuses a wrong password against an old server hash', async () => {
@@ -55,20 +62,20 @@ describe('legacy accounts', () => {
       expect(me.json<{ user: object }>().user).toMatchObject({ organismRole: null, email: '' })
     })
 
-    it('replaces the old hash by a $2b$08$ one on a password change, readable by bcryptjs (the old server too)', async () => {
+    it('replaces the old hash by a $2b$ one on a password change, readable by bcryptjs (the old server too)', async () => {
       const gisele = await signIn(app(), 'gpelletier')
 
       const response = await gisele({
         method: 'POST',
         url: '/api/my-account/change-password',
-        payload: { oldPassword: TEST_PASSWORD, newPassword: 'nouveau', confirmPassword: 'nouveau' },
+        payload: { oldPassword: TEST_PASSWORD, newPassword: 'nouveau-mdp', confirmPassword: 'nouveau-mdp' },
       })
 
       expect(response.statusCode).toBe(200)
       const { passwordHash } = (await stored(LEGACY_RENAMED_ID))!
-      expect(passwordHash).toMatch(/^\$2b\$08\$/)
-      expect(await compare('nouveau', passwordHash)).toBe(true)
-      expect((await authenticate('gpelletier', 'nouveau')).statusCode).toBe(200)
+      expect(passwordHash).toMatch(new RegExp(String.raw`^\$2b\$${BCRYPT_COST}\$`))
+      expect(await compare('nouveau-mdp', passwordHash)).toBe(true)
+      expect((await authenticate('gpelletier', 'nouveau-mdp')).statusCode).toBe(200)
       expect((await authenticate('gpelletier', TEST_PASSWORD)).statusCode).toBe(401)
     })
   })

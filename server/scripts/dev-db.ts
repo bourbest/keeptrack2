@@ -20,3 +20,6 @@ export const seedDevDb = async (db: Db) => {
   await loadSeed(collectionsOf(db), await createSeed())
   await rm(join(UPLOAD_ROOT, 'uploaded-files'), { recursive: true, force: true })
 }
+
+/** The old app's database (`pnpm dev:old`), on the same mongod: `pnpm dev:restore` fills it with the same dump. */
+export const OLD_MONGO_DB = 'keeptrack_old'

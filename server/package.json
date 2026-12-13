@@ -15,6 +15,9 @@
     "dev": "tsx scripts/dev.ts",
     "dev:local-db": "tsx scripts/dev.ts --local-db",
     "dev:reset": "tsx scripts/dev-reset.ts",
+    "dev:restore": "tsx scripts/dev-restore.ts",
+    "dev:old": "tsx scripts/dev-old.ts",
+    "dev:old:build": "tsx scripts/dev-old-build.ts",
     "start": "node --env-file=.env dist/main.js",
     "initdb": "tsx --env-file-if-exists=.env src/initdb/main.ts"
   },

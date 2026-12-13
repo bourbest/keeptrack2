@@ -11,7 +11,7 @@ const NOUVEAU_COMPTE = {
   prenom: 'Compte',
   nom: 'Test',
   role: 'Stagiaire',
-  motDePasse: 'secret',
+  motDePasse: 'secret-long',
 }
 
 test.describe('Création d’un compte', () => {
@@ -133,7 +133,7 @@ test.describe('Modification d’un compte', () => {
   test('exige la confirmation d’un nouveau mot de passe', async ({ page, pageFormulaireCompte, pageApplication }) => {
     await pageFormulaireCompte.ouvrirModification(SAISIE)
     await expect(pageApplication.titre).toHaveText('Modifier Alex Gagnon')
-    await pageFormulaireCompte.motDePasse.fill('nouveau')
+    await pageFormulaireCompte.motDePasse.fill('nouveau-mdp')
 
     await pageFormulaireCompte.enregistrer()
 
@@ -150,13 +150,13 @@ test.describe('Modification d’un compte', () => {
     await pageComptes.ouvrir()
     await pageComptes.ouvrirCompte('saisie')
     await expect(pageApplication.titre).toHaveText('Modifier Alex Gagnon')
-    await pageFormulaireCompte.motDePasse.fill('nouveau')
-    await pageFormulaireCompte.confirmation.fill('nouveau')
+    await pageFormulaireCompte.motDePasse.fill('nouveau-mdp')
+    await pageFormulaireCompte.confirmation.fill('nouveau-mdp')
     await pageFormulaireCompte.enregistrer()
     await expect(pageApplication.titre).toHaveText('Comptes')
 
     await pageApplication.menuProfil.seDeconnecter()
-    await pageConnexion.seConnecter('saisie', 'nouveau')
+    await pageConnexion.seConnecter('saisie', 'nouveau-mdp')
 
     await expect(pageApplication.titre).toHaveText('Tableau de bord')
   })

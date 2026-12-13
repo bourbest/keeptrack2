@@ -4,7 +4,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 import { currentUser, requirePermission } from '../auth/guards'
-import { passwordFields } from '../auth/passwords'
+import { isLongEnough, passwordFields } from '../auth/passwords'
 import type { Sessions } from '../auth/session'
 import { codecs } from '../db/codecs'
 import { badRequest, isDuplicateKey, notFound } from '../errors'
@@ -33,10 +33,11 @@ type AccountBody = z.output<typeof accountSchema>
 const invalidAccount = (errors: Record<string, string>, code?: string) =>
   badRequest('Given entity does not respect Schema', { errors, ...(code && { code }) })
 
-/** The password to set, if any: confirmed by `confirmPassword`, as the old schema. */
+/** The password to set, if any: confirmed by `confirmPassword`, as the old schema, and long enough (added). */
 const newPasswordOf = ({ password, confirmPassword }: AccountBody) => {
   if (!password) return undefined
   if (password !== confirmPassword) throw invalidAccount({ confirmPassword: 'isEqualToField' })
+  if (!isLongEnough(password)) throw invalidAccount({ password: 'minLength' })
   return password
 }
 

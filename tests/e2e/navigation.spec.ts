@@ -17,6 +17,28 @@ test.describe('Navigation', () => {
     await pageApplication.navigation.ouvrir()
     await expect(pageApplication.navigation.lien('Participants')).toHaveAttribute('aria-current', 'page')
   })
+
+  test("ouvre le tableau de bord, les participants et la saisie rapide d'un clic dans la barre", async ({
+    page,
+    pageApplication,
+  }) => {
+    await pageApplication.ouvrir()
+    const barre = pageApplication.navigation.barre
+
+    await expect(barre.getByRole('link')).toHaveText([
+      'Tableau de bord',
+      'Participants',
+      'Inscription',
+      'Rencontre',
+      'Note rapide',
+    ])
+    await barre.getByRole('link', { name: 'Participants' }).click()
+
+    await expect(page).toHaveURL('/clients')
+    await expect(barre.getByRole('link', { name: 'Participants' })).toHaveAttribute('aria-current', 'page')
+    await barre.getByRole('link', { name: 'Note rapide' }).click()
+    await expect(page).toHaveURL(/\/fill-form\//)
+  })
 })
 
 test.describe('Navigation sans session', () => {

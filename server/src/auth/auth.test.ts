@@ -1,4 +1,5 @@
-import { compare, hashSync } from 'bcryptjs'
+import { MIN_PASSWORD_LENGTH } from '@keeptrack/shared/passwords'
+import { compare, getRounds, hashSync } from 'bcryptjs'
 import type { FastifyRequest, InjectOptions, LightMyRequestResponse } from 'fastify'
 import { decodeJwt, SignJWT } from 'jose'
 import { ObjectId } from 'mongodb'
@@ -7,10 +8,12 @@ import { type App, buildApp } from '../app'
 import type { UserAccountDoc } from '../db/collections'
 import { setupTestApp, testConfig } from '../testing/test-app'
 import { assertNotBlocked, currentUser, notBlocked, requirePermission, withoutBlocked } from './guards'
+import { BCRYPT_COST } from './passwords'
 import { createSessions, SESSION_COOKIE } from './session'
 
 // Fictitious accounts, as the seed's (password `ok`).
-const PASSWORD_HASH = hashSync('ok', 8)
+const PASSWORD_HASH = hashSync('ok', BCRYPT_COST)
+const NEW_PASSWORD = 'nouveau-secret'
 const BLOCKED = [new ObjectId(), new ObjectId()]
 const T0 = new Date('2026-03-02T14:00:00.000Z')
 const MINUTE = 60_000
@@ -190,6 +193,53 @@ describe('auth', () => {
       expect(right.statusCode).toBe(401)
       expect(right.json()).toEqual({ message: 'Le compte a été désactivé', code: 'accountDisabled' })
       expect(cookieOf(right)).toBeUndefined()
+    })
+
+    it('raises a hash below BCRYPT_COST (the old server: 8) on sign-in, same password, the other sessions kept', async () => {
+      setClock(T0)
+      const user = account('ancien-hash', { passwordHash: hashSync('ok', 8) })
+      await app.collections.userAccounts.insertOne(user)
+      const other = await sessionOf(app, user.username)
+
+      const stored = await app.collections.userAccounts.findOne({ _id: user._id })
+      expect(getRounds(stored!.passwordHash)).toBe(BCRYPT_COST)
+      expect(await compare('ok', stored!.passwordHash)).toBe(true)
+      expect(stored?.passwordChangedOn).toBeUndefined()
+      setClock(T0.getTime() + 6 * MINUTE)
+      expect((await app.inject(withSession(other, { method: 'GET', url: '/probe/whoami' }))).statusCode).toBe(200)
+      expect((await signIn(app, user.username)).statusCode).toBe(200)
+      expect((await signIn(app, user.username, 'wrong')).statusCode).toBe(401)
+    })
+
+    it('leaves a low-cost hash as it is on a refused sign-in', async () => {
+      const passwordHash = hashSync('ok', 8)
+      const user = account('ancien-refuse', { passwordHash })
+      const archived = account('ancien-archive', { passwordHash, isArchived: true })
+      await app.collections.userAccounts.insertMany([user, archived])
+
+      expect((await signIn(app, user.username, 'wrong')).statusCode).toBe(401)
+      expect((await signIn(app, archived.username)).statusCode).toBe(401)
+
+      for (const { _id } of [user, archived]) {
+        expect((await app.collections.userAccounts.findOne({ _id }))?.passwordHash).toBe(passwordHash)
+      }
+    })
+
+    it('does not overwrite a password changed between the check and the rehash', async () => {
+      const user = account('ancien-concurrent', { passwordHash: hashSync('ok', 8) })
+      await app.collections.userAccounts.insertOne(user)
+      const changed = hashSync(NEW_PASSWORD, BCRYPT_COST)
+      const accounts = app.collections.userAccounts
+      const findOne = accounts.findOne.bind(accounts)
+      vi.spyOn(accounts, 'findOne').mockImplementationOnce(async (...args: Parameters<typeof findOne>) => {
+        const found = await findOne(...args)
+        await accounts.updateOne({ _id: user._id }, { $set: { passwordHash: changed } })
+        return found
+      })
+
+      expect((await signIn(app, user.username)).statusCode).toBe(200)
+
+      expect((await accounts.findOne({ _id: user._id }))?.passwordHash).toBe(changed)
     })
 
     it('answers a malformed body with a 400', async () => {
@@ -455,7 +505,11 @@ describe('auth', () => {
     it('refuses a wrong current password with invalidPassword', async () => {
       const token = await sessionOf(app, 'saisie')
 
-      const response = await change(token, { oldPassword: 'wrong', newPassword: 'neuf', confirmPassword: 'neuf' })
+      const response = await change(token, {
+        oldPassword: 'wrong',
+        newPassword: NEW_PASSWORD,
+        confirmPassword: NEW_PASSWORD,
+      })
 
       expect(response.statusCode).toBe(400)
       expect(response.json()).toEqual({ message: 'Mot de passe invalide', code: 'invalidPassword' })
@@ -464,7 +518,7 @@ describe('auth', () => {
     it('refuses a confirmation that differs, as the mock', async () => {
       const token = await sessionOf(app, 'saisie')
 
-      const response = await change(token, { oldPassword: 'ok', newPassword: 'neuf', confirmPassword: 'autre' })
+      const response = await change(token, { oldPassword: 'ok', newPassword: NEW_PASSWORD, confirmPassword: 'autre' })
 
       expect(response.statusCode).toBe(400)
       expect(response.json()).toEqual({
@@ -473,10 +527,25 @@ describe('auth', () => {
       })
     })
 
+    it('refuses a new password shorter than MIN_PASSWORD_LENGTH, the stored one kept', async () => {
+      const token = await sessionOf(app, 'saisie')
+      const short = 'a'.repeat(MIN_PASSWORD_LENGTH - 1)
+
+      const response = await change(token, { oldPassword: 'ok', newPassword: short, confirmPassword: short })
+
+      expect(response.statusCode).toBe(400)
+      expect(response.json()).toEqual({
+        message: 'Given entity does not respect Schema',
+        errors: { newPassword: 'minLength' },
+      })
+      const stored = await app.collections.userAccounts.findOne({ _id: ACCOUNTS.saisie._id })
+      expect(stored?.passwordHash).toBe(PASSWORD_HASH)
+    })
+
     it('answers a body without a field with a 400', async () => {
       const token = await sessionOf(app, 'saisie')
 
-      const response = await change(token, { newPassword: 'neuf', confirmPassword: 'neuf' })
+      const response = await change(token, { newPassword: NEW_PASSWORD, confirmPassword: NEW_PASSWORD })
 
       expect(response.statusCode).toBe(400)
     })
@@ -487,14 +556,18 @@ describe('auth', () => {
       const token = await sessionOf(app, gone.username)
       await app.collections.userAccounts.deleteOne({ _id: gone._id })
 
-      const response = await change(token, { oldPassword: 'ok', newPassword: 'neuf', confirmPassword: 'neuf' })
+      const response = await change(token, {
+        oldPassword: 'ok',
+        newPassword: NEW_PASSWORD,
+        confirmPassword: NEW_PASSWORD,
+      })
 
       expect(response.statusCode).toBe(401)
       expect(response.json()).toEqual({ message: 'Not authenticated' })
       expect(cookieOf(response)?.value).toBe('')
     })
 
-    it('changes the password (bcrypt, cost 8), keeps this session and ends the others at their recheck', async () => {
+    it('changes the password (bcrypt, BCRYPT_COST), keeps this session and ends the others at their recheck', async () => {
       setClock(T0)
       const user = account('change-mdp')
       await app.collections.userAccounts.insertOne(user)
@@ -502,13 +575,17 @@ describe('auth', () => {
       const other = await sessionOf(app, user.username)
 
       setClock(T0.getTime() + MINUTE)
-      const response = await change(current, { oldPassword: 'ok', newPassword: 'neuf', confirmPassword: 'neuf' })
+      const response = await change(current, {
+        oldPassword: 'ok',
+        newPassword: NEW_PASSWORD,
+        confirmPassword: NEW_PASSWORD,
+      })
 
       expect(response.statusCode).toBe(200)
       expect(response.json()).toEqual({})
       const stored = await app.collections.userAccounts.findOne({ _id: user._id })
-      expect(stored?.passwordHash).toMatch(/^\$2[ab]\$08\$/)
-      expect(await compare('neuf', stored!.passwordHash)).toBe(true)
+      expect(getRounds(stored!.passwordHash)).toBe(BCRYPT_COST)
+      expect(await compare(NEW_PASSWORD, stored!.passwordHash)).toBe(true)
       expect(stored?.passwordChangedOn).toEqual(new Date(T0.getTime() + MINUTE))
       const kept = cookieOf(response)!.value
       expect(decodeJwt(kept)).toMatchObject({ authAt: T0.getTime() + MINUTE, exp: decodeJwt(current).exp })
@@ -523,7 +600,7 @@ describe('auth', () => {
       expect(cookieOf(keptResponse)).toBeDefined()
 
       expect((await signIn(app, user.username, 'ok')).statusCode).toBe(401)
-      expect((await signIn(app, user.username, 'neuf')).statusCode).toBe(200)
+      expect((await signIn(app, user.username, NEW_PASSWORD)).statusCode).toBe(200)
     })
   })
 

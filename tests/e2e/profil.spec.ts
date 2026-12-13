@@ -78,6 +78,13 @@ test.describe('Changement du mot de passe', () => {
     await expect(page).toHaveURL('/profile/password')
   })
 
+  test('refuse un nouveau mot de passe de moins de 10 caractères', async ({ page, pageMotDePasse }) => {
+    await pageMotDePasse.changerMotDePasse(MOT_DE_PASSE, 'court-123')
+
+    await expect(pageMotDePasse.nouveauMotDePasse).toHaveAccessibleDescription('10 caractères minimum')
+    await expect(page).toHaveURL('/profile/password')
+  })
+
   test('signale un mot de passe actuel invalide sur son champ', async ({
     page,
     pageMotDePasse,

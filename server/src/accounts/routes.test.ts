@@ -1,6 +1,8 @@
+import { MIN_PASSWORD_LENGTH } from '@keeptrack/shared/passwords'
 import { compare, getRounds } from 'bcryptjs'
 import { MongoServerError, ObjectId } from 'mongodb'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { BCRYPT_COST } from '../auth/passwords'
 import { SESSION_COOKIE } from '../auth/session'
 import { type Inject, signIn, testAccount, testAccounts } from '../testing/accounts'
 import { setupTestApp } from '../testing/test-app'
@@ -12,8 +14,8 @@ const newAccount = (fields: Record<string, unknown> = {}) => ({
   organismRole: 'STAG',
   roles: ['canInteractWithClient'],
   isArchived: false,
-  password: 'secret',
-  confirmPassword: 'secret',
+  password: 'secret-long',
+  confirmPassword: 'secret-long',
   ...fields,
 })
 
@@ -160,8 +162,8 @@ describe('accounts', () => {
       expect(doc.modifiedOn).toBeInstanceOf(Date)
       expect(doc.passwordChangedOn).toBeInstanceOf(Date)
       expect(doc.fullName).toBe('Léa Fortin')
-      expect(getRounds(doc.passwordHash)).toBe(8)
-      expect(await compare('secret', doc.passwordHash)).toBe(true)
+      expect(getRounds(doc.passwordHash)).toBe(BCRYPT_COST)
+      expect(await compare('secret-long', doc.passwordHash)).toBe(true)
       expect(Object.keys(doc).sort()).toEqual(
         [
           '_id',
@@ -182,7 +184,7 @@ describe('accounts', () => {
       const signedIn = await app().inject({
         method: 'POST',
         url: '/api/authenticate',
-        payload: { username: 'nouveau', password: 'secret' },
+        payload: { username: 'nouveau', password: 'secret-long' },
       })
       expect(signedIn.statusCode).toBe(200)
     })
@@ -225,6 +227,23 @@ describe('accounts', () => {
       expect(response.statusCode).toBe(500)
       expect(response.json()).toEqual({ message: 'Internal server error' })
       expect(await stored('panne')).toBeNull()
+    })
+
+    it('refuses a password shorter than MIN_PASSWORD_LENGTH, accepts one of that length', async () => {
+      const post = (username: string, password: string) =>
+        admin({
+          method: 'POST',
+          url: '/api/accounts',
+          payload: newAccount({ username, password, confirmPassword: password }),
+        })
+      const short = await post('court', 'a'.repeat(MIN_PASSWORD_LENGTH - 1))
+      expect(short.statusCode).toBe(400)
+      expect(short.json()).toEqual({
+        message: 'Given entity does not respect Schema',
+        errors: { password: 'minLength' },
+      })
+      expect(await stored('court')).toBeNull()
+      expect((await post('juste', 'a'.repeat(MIN_PASSWORD_LENGTH))).statusCode).toBe(200)
     })
 
     it('refuses an unconfirmed password', async () => {
@@ -306,16 +325,16 @@ describe('accounts', () => {
       })
     })
 
-    it('changes the password: bcrypt cost 8 and passwordChangedOn', async () => {
+    it('changes the password: bcrypt BCRYPT_COST and passwordChangedOn', async () => {
       const response = await put(admin, others[0]._id, {
-        ...newAccount({ username: 'camille', password: 'nouveau', confirmPassword: 'nouveau' }),
+        ...newAccount({ username: 'camille', password: 'nouveau-mdp', confirmPassword: 'nouveau-mdp' }),
       })
       expect(response.statusCode).toBe(200)
       expect(response.json()).not.toHaveProperty('passwordHash')
       expect(response.json()).not.toHaveProperty('passwordChangedOn')
       const doc = (await stored('camille'))!
-      expect(getRounds(doc.passwordHash)).toBe(8)
-      expect(await compare('nouveau', doc.passwordHash)).toBe(true)
+      expect(getRounds(doc.passwordHash)).toBe(BCRYPT_COST)
+      expect(await compare('nouveau-mdp', doc.passwordHash)).toBe(true)
       expect(doc.passwordChangedOn).toBeInstanceOf(Date)
     })
 
@@ -334,12 +353,29 @@ describe('accounts', () => {
       expect(response.json()).toMatchObject({ errors: { confirmPassword: 'isEqualToField' } })
     })
 
+    it('refuses a password shorter than MIN_PASSWORD_LENGTH, the stored one kept', async () => {
+      const before = (await stored('elodie'))!
+      const short = 'a'.repeat(MIN_PASSWORD_LENGTH - 1)
+      const response = await put(admin, others[1]._id, newAccount({ password: short, confirmPassword: short }))
+      expect(response.statusCode).toBe(400)
+      expect(response.json()).toEqual({
+        message: 'Given entity does not respect Schema',
+        errors: { password: 'minLength' },
+      })
+      expect((await stored('elodie'))!.passwordHash).toBe(before.passwordHash)
+    })
+
     it('keeps the session of a manager changing their own password', async () => {
       const manager = testAccount('gestionnaire', ['usersManager'])
       await app().collections.userAccounts.insertOne(manager)
       const session = await signIn(app(), 'gestionnaire')
       const response = await put(session, manager._id, {
-        ...newAccount({ username: 'gestionnaire', roles: ['usersManager'], password: 'neuf', confirmPassword: 'neuf' }),
+        ...newAccount({
+          username: 'gestionnaire',
+          roles: ['usersManager'],
+          password: 'neuf-neuf-neuf',
+          confirmPassword: 'neuf-neuf-neuf',
+        }),
       })
       expect(response.statusCode).toBe(200)
       expect(response.cookies.find(({ name }) => name === SESSION_COOKIE)?.value).toBeTruthy()
