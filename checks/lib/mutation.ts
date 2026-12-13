@@ -33,6 +33,7 @@ export interface Report {
 }
 
 export interface Seal {
+  /** Git blob id of the sealed content (written to the object store: the next run diffs against it). */
   source: string
   tests: Record<string, string>
   support: string
@@ -42,6 +43,19 @@ export interface Seal {
 
 /** A file's content, or null when absent. */
 export type Read = (file: string) => string | null
+
+/** A file's git blob id (line endings normalized by git), or null when absent. */
+export type Blob = (file: string) => string | null
+
+/** What a seal is checked against: contents and blob ids (working tree or index), the package's support hash. */
+export interface SealContext {
+  read: Read
+  blob: Blob
+  support: string
+}
+
+/** Inclusive line range, 1-based. */
+export type Range = [number, number]
 
 /** The packages Stryker mutates: repo-relative folder (prefix), files of their tests' support (fixtures, helpers). */
 export const PACKAGES: Package[] = [
@@ -133,22 +147,71 @@ export const testFileIndex = (report: Report, pkg: Package) => {
 
 export const toPosix = (file: string) => file.replaceAll('\\', '/')
 
+const changedTest = (seal: Seal, read: Read) =>
+  Object.entries(seal.tests).find(([test, testHash]) => testHash !== hash(read(test) ?? ''))?.[0]
+
 /**
- * Whether `file`'s seal still holds for the contents `read` gives: same source, same tests behind its verdicts, same
+ * Whether `file`'s seal still holds for the contents `context` gives: same source, same tests behind its verdicts, same
  * support and config, and no mutant left when it sits in a clean layer. Returns the reason it does not, or null.
  */
 export const staleReason = (
   file: string,
   seal: Seal | undefined,
-  { read, support, clean }: { read: Read; support: string; clean: boolean },
+  { read, blob, support, clean }: SealContext & { clean: boolean },
 ): string | null => {
   if (!seal) return 'never sealed'
-  if (seal.source !== hash(read(file) ?? '')) return 'source changed'
+  if (seal.source !== blob(file)) return 'source changed'
   if (seal.support !== support) return 'test support, Stryker config or version changed'
-  for (const [test, testHash] of Object.entries(seal.tests))
-    if (testHash !== hash(read(test) ?? '')) return `${test} changed`
+  const test = changedTest(seal, read)
+  if (test) return `${test} changed`
   if (clean && seal.remaining > 0) return `${seal.remaining} mutant(s) left in a clean layer`
   return null
+}
+
+/**
+ * The sealed blob of a file whose source alone changed since a seal with no mutant left: the run mutates only the
+ * declarations changed since then. Null otherwise (no seal, mutants left, tests or support changed): the declarations
+ * changed since the base are mutated.
+ */
+export const sealedSource = (file: string, seal: Seal | undefined, { read, blob, support }: SealContext) =>
+  seal?.remaining === 0 && seal.source !== blob(file) && seal.support === support && !changedTest(seal, read)
+    ? seal.source
+    : null
+
+/**
+ * The line ranges of the new side of a `git diff -W` (function context: the top-level declarations changed), merged;
+ * none for a pure deletion, null for a new file (all of it).
+ */
+export const changedLines = (diff: string): Range[] | null => {
+  if (/^--- \/dev\/null$/m.test(diff)) return null
+  const ranges: Range[] = []
+  for (const [, start, count] of diff.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) {
+    const length = count === undefined ? 1 : Number(count)
+    if (length === 0) continue
+    const range: Range = [Number(start), Number(start) + length - 1]
+    const last = ranges.at(-1)
+    if (last && range[0] <= last[1] + 1) last[1] = Math.max(last[1], range[1])
+    else ranges.push(range)
+  }
+  return ranges
+}
+
+/** Stryker's `mutate` patterns for a package-relative source: one per line range, the file alone for all of it. */
+export const mutatePatterns = (relative: string, ranges: Range[] | null) =>
+  ranges === null ? [relative] : ranges.map(([a, b]) => `${relative}:${a}-${b}`)
+
+/**
+ * The test files a run of `sources` needs: those behind their seals, plus the test files changed since the base (one
+ * may now kill their mutants). Null, every related test, when a source has none on record.
+ */
+export const selectTestFiles = (sources: string[], seals: Record<string, Seal>, changedTests: string[]) => {
+  const files = new Set(changedTests)
+  for (const source of sources) {
+    const tests = Object.keys(seals[source]?.tests ?? {})
+    if (!tests.length) return null
+    for (const test of tests) files.add(test)
+  }
+  return [...files].sort()
 }
 
 export const formatMutant = (file: string, m: Mutant) =>

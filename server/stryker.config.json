@@ -12,7 +12,8 @@
     "!src/testing/**",
     "!src/initdb/**",
     "!src/main.ts",
-    "!scripts/dev*.ts"
+    "!scripts/dev*.ts",
+    "!scripts/seed-remote.ts"
   ],
   "ignorers": ["log"],
   "concurrency": 8,

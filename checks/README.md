@@ -22,17 +22,31 @@ Scope of the control (what may enter the list): `shared/src`, `server/src` as mu
 ### Control
 
 ```
-node checks/mutation.ts [--dry]
+node checks/mutation.ts [--dry] [--base <commit>] [--package web|shared|server]
 ```
 
-Mutates every source whose **seal** is missing or stale, one Stryker run per package (reports in
+The sources changed since the **base** (merge-base with `origin/master`, committed or not, untracked included) that
+Stryker mutates and whose **seal** is missing or stale, one Stryker run per package (reports in
 `<package>/reports/mutation/control/`). Every source that does not block is sealed in `reports/mutation/seal.json`
-(git-ignored): the hash of its content, of the test files that killed its mutants (those covering a timeout), of the
-package's test support (`server/src/testing/`, `src/api/fixtures/`, the vitest config), of its Stryker config and
-ignorers, Stryker's version, and the number of mutants left. A change to any of them makes the seal stale; so does a
-mutant left once its layer is clean. A test added or edited elsewhere leaves it current: it can only kill more.
+(git-ignored, per worktree): its content's git blob id (the blob written to the object store), the hash of the test
+files that killed its mutants (those covering a timeout), of the package's test support (`server/src/testing/`,
+`src/api/fixtures/`, the vitest config), of its Stryker config and ignorers, Stryker's version, and the number of
+mutants left. A change to any of them makes the seal stale; so does a mutant left once its layer is clean. A test added
+or edited elsewhere leaves it current: it can only kill more. A stale seal outside the sources changed since the base
+is not rerun (the inventory catches that drift).
 
-- `--dry` lists the sources to mutate and why, and stops.
+- Only the **top-level declarations changed since the base** are mutated (`git diff -W`: git's default function
+  context, a line starting with a letter, `_` or `$`); a new file is mutated whole, and a file whose only change deletes
+  declarations is sealed without a run.
+- A sealed file whose **source alone** changed since its seal, with no mutant left, is mutated only on the declarations
+  changed since that seal (the sealed blob diffed against the current one), as if its sealed content were merged.
+- A run whose sources all have tests on record at their seal runs only **those test files** plus the test files
+  changed since the base (Stryker's `testFiles`); otherwise every related test (`vitest.related`). A source left with a
+  mutant then runs again with every related test (`control/all-tests/`): a test outside the filter may kill it, and
+  only that run decides.
+- A test edited since the base can stop killing a mutant of a declaration it did not change: run `--inventory` on the
+  package before each pass to catch that drift.
+- `--dry` lists the sources to mutate, why and which lines, and stops. `--package` limits the run to one package.
 - `--inventory [--package web|shared|server]`: every source of the package, reports in `<package>/reports/mutation/`,
   sealed the same way. The server takes about 40 minutes, the frontend 2, `shared` 15 seconds.
 - `--mutate "server/src/app.ts,server/src/errors.ts:40-60"` reruns files or a line range while fixing. A whole file is

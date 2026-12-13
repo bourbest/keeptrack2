@@ -32,6 +32,7 @@ if (existsSync(join(root, '.git', 'MERGE_HEAD'))) process.exit(0)
 
 try {
   const fromIndex: Read = (file) => git('show', `:${file}`)
+  const indexBlob = (file: string) => git('rev-parse', `:${file}`)?.trim() ?? null
   const fromHead: Read = (file) => git('show', `HEAD:${file}`)
   const changed = gitOut('diff', '--cached', '--name-only', '--no-renames').split('\n').filter(Boolean)
   const staged = gitOut('diff', '--cached', '--name-only', '--diff-filter=ACMR').split('\n').filter(Boolean)
@@ -60,7 +61,12 @@ try {
   )) {
     const support = supportHash(pkg, indexFiles, fromIndex, strykerVersion)
     for (const file of sources) {
-      const reason = staleReason(file, seals[file], { read: fromIndex, support, clean: isClean(file, clean) })
+      const reason = staleReason(file, seals[file], {
+        read: fromIndex,
+        blob: indexBlob,
+        support,
+        clean: isClean(file, clean),
+      })
       if (reason) findings.push(`${file}: no current mutation seal of its staged content (${reason})`)
     }
   }

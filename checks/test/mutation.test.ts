@@ -1,16 +1,21 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'vitest'
 import {
+  changedLines,
   hash,
   inMutateScope,
   isClean,
+  mutatePatterns,
   mutatedSources,
   packageOf,
   parseCleanList,
   ratchetFindings,
+  sealedSource,
+  selectTestFiles,
   staleReason,
   supportHash,
   testFilesOf,
+  type Blob,
   type Mutant,
   type Read,
 } from '../lib/mutation.ts'
@@ -65,27 +70,29 @@ describe('seals', () => {
     'server/src/a.test.ts': 'test',
     'server/src/testing/app.ts': 'helper',
   }
+  /** A fake blob id: git's would differ by content the same way. */
+  const blobOf =
+    (r: Read): Blob =>
+    (file) => {
+      const text = r(file)
+      return text === null ? null : `blob:${text}`
+    }
   const read: Read = (file) => files[file] ?? null
+  const changed =
+    (file: string, text: string): Read =>
+    (f) =>
+      f === file ? text : read(f)
   const support = supportHash(server, Object.keys(files), read, '10.1.1')
-  const seal = { source: hash('a'), tests: { 'server/src/a.test.ts': hash('test') }, support, remaining: 0 }
+  const context = (r: Read, s = support) => ({ read: r, blob: blobOf(r), support: s })
+  const seal = { source: 'blob:a', tests: { 'server/src/a.test.ts': hash('test') }, support, remaining: 0 }
 
   it('holds for the same source, tests and support', () => {
-    assert.equal(staleReason('server/src/a.ts', seal, { read, support, clean: true }), null)
-  })
-
-  it('ignores line endings', () => {
-    const crlf: Read = (file) => (file === 'server/src/a.ts' ? 'a\r\n' : read(file))
-    const lf = { ...seal, source: hash('a\n') }
-    assert.equal(staleReason('server/src/a.ts', lf, { read: crlf, support, clean: true }), null)
+    assert.equal(staleReason('server/src/a.ts', seal, { ...context(read), clean: true }), null)
   })
 
   it('goes stale on a changed source, killing test, support or Stryker version', () => {
-    const changed =
-      (file: string, text: string): Read =>
-      (f) =>
-        f === file ? text : read(f)
-    assert.equal(staleReason('server/src/a.ts', undefined, { read, support, clean: false }), 'never sealed')
-    const options = (r: Read) => ({ read: r, support, clean: false })
+    const options = (r: Read) => ({ ...context(r), clean: false })
+    assert.equal(staleReason('server/src/a.ts', undefined, options(read)), 'never sealed')
     assert.equal(staleReason('server/src/a.ts', seal, options(changed('server/src/a.ts', 'b'))), 'source changed')
     assert.match(
       staleReason('server/src/a.ts', seal, options(changed('server/src/a.test.ts', 'x'))) ?? '',
@@ -94,17 +101,28 @@ describe('seals', () => {
     const helper = changed('server/src/testing/app.ts', 'other')
     const newSupport = supportHash(server, Object.keys(files), helper, '10.1.1')
     assert.match(
-      staleReason('server/src/a.ts', seal, { read: helper, support: newSupport, clean: false }) ?? '',
+      staleReason('server/src/a.ts', seal, { ...context(helper, newSupport), clean: false }) ?? '',
       /support/,
     )
     const version = supportHash(server, Object.keys(files), read, '10.2.0')
-    assert.match(staleReason('server/src/a.ts', seal, { read, support: version, clean: false }) ?? '', /version/)
+    assert.match(staleReason('server/src/a.ts', seal, { ...context(read, version), clean: false }) ?? '', /version/)
   })
 
   it('accepts mutants left outside a clean layer, not inside one', () => {
     const left = { ...seal, remaining: 2 }
-    assert.equal(staleReason('server/src/a.ts', left, { read, support, clean: false }), null)
-    assert.match(staleReason('server/src/a.ts', left, { read, support, clean: true }) ?? '', /2 mutant/)
+    assert.equal(staleReason('server/src/a.ts', left, { ...context(read), clean: false }), null)
+    assert.match(staleReason('server/src/a.ts', left, { ...context(read), clean: true }) ?? '', /2 mutant/)
+  })
+
+  it('gives the sealed blob to diff against when the source alone changed, with no mutant left', () => {
+    const edited = changed('server/src/a.ts', 'b')
+    assert.equal(sealedSource('server/src/a.ts', seal, context(edited)), 'blob:a')
+    assert.equal(sealedSource('server/src/a.ts', seal, context(read)), null)
+    assert.equal(sealedSource('server/src/a.ts', undefined, context(edited)), null)
+    assert.equal(sealedSource('server/src/a.ts', { ...seal, remaining: 1 }, context(edited)), null)
+    const testEdited: Read = (f) => (f === 'server/src/a.test.ts' ? 'x' : edited(f))
+    assert.equal(sealedSource('server/src/a.ts', seal, context(testEdited)), null)
+    assert.equal(sealedSource('server/src/a.ts', seal, context(edited, 'other support')), null)
   })
 
   it('rests on the tests that killed a mutant, and those covering a timeout', () => {
@@ -121,6 +139,55 @@ describe('seals', () => {
       { status: 'NoCoverage', coveredBy: [] },
     ]
     assert.deepEqual(testFilesOf(mutants, byId), ['a.test.ts', 'c.test.ts'])
+  })
+
+  it('runs the tests behind the seals and those changed since the base, every test for a source without any', () => {
+    const seals = {
+      'a.ts': { ...seal, tests: { 'a.test.ts': '1', 'shared.test.ts': '2' } },
+      'b.ts': { ...seal, tests: { 'shared.test.ts': '2' } },
+      'c.ts': { ...seal, tests: {} },
+    }
+    assert.deepEqual(selectTestFiles(['a.ts', 'b.ts'], seals, ['new.test.ts']), [
+      'a.test.ts',
+      'new.test.ts',
+      'shared.test.ts',
+    ])
+    assert.equal(selectTestFiles(['a.ts', 'c.ts'], seals, []), null)
+    assert.equal(selectTestFiles(['never-sealed.ts'], seals, []), null)
+  })
+})
+
+describe('changed declarations', () => {
+  it('takes the new side of each hunk, merging adjacent ones', () => {
+    const diff = [
+      '--- a/x.ts',
+      '+++ b/x.ts',
+      '@@ -1,3 +1,4 @@ import',
+      '@@ -10,2 +11,3 @@ export const a',
+      '@@ -20 +22 @@ export const b',
+      '@@ -40,5 +40,0 @@ export const c',
+    ].join('\n')
+    assert.deepEqual(changedLines(diff), [
+      [1, 4],
+      [11, 13],
+      [22, 22],
+    ])
+  })
+
+  it('mutates all of a new file, nothing for a pure deletion', () => {
+    assert.equal(changedLines('--- /dev/null\n+++ b/x.ts\n@@ -0,0 +1,5 @@\n'), null)
+    assert.deepEqual(changedLines('--- a/x.ts\n+++ b/x.ts\n@@ -3,4 +2,0 @@\n'), [])
+  })
+
+  it('gives Stryker one pattern per range, the file alone for all of it', () => {
+    assert.deepEqual(mutatePatterns('src/a.ts', null), ['src/a.ts'])
+    assert.deepEqual(
+      mutatePatterns('src/a.ts', [
+        [1, 4],
+        [11, 13],
+      ]),
+      ['src/a.ts:1-4', 'src/a.ts:11-13'],
+    )
   })
 })
 
